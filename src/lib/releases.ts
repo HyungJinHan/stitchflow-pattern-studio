@@ -26,6 +26,12 @@ export interface Release {
   sections: ReleaseSection[];
 }
 
+/** 앱 «새 소식» 창에 담는 최대 버전 수 — 그보다 오래된 소식은 GitHub 릴리스에서 본다 */
+export const MAX_IN_APP = 10;
+
+/** 전체 릴리스 목록 (GitHub) */
+export const RELEASES_URL = 'https://github.com/HyungJinHan/stitchflow-pattern-studio/releases';
+
 export const SECTION_TITLE: Record<SectionKind, string> = {
   new: '✨ 할 수 있는 것',
   ui: '🎨 화면 정리',
@@ -33,6 +39,20 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    version: '1.1.2',
+    date: '2026-12-14',
+    title: '새 소식 정리',
+    sections: [
+      {
+        kind: 'ui',
+        items: [
+          { text: '«새 소식»은 최신 버전만 펼쳐 두고, 이전 버전은 제목만 보여요. 누르면 펼쳐져요.' },
+          { text: '앱에서는 최근 10개 버전까지 보여 주고, 전체 업데이트 내역은 맨 아래 GitHub 릴리스 링크에서 볼 수 있어요.' },
+        ],
+      },
+    ],
+  },
   {
     version: '1.1.1',
     date: '2026-12-14',
