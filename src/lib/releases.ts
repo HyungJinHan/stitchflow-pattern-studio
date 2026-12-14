@@ -40,6 +40,20 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.1.2',
+    date: '2026-12-14',
+    title: '새 소식 정리',
+    sections: [
+      {
+        kind: 'ui',
+        items: [
+          { text: '«새 소식»은 최신 버전만 펼쳐 두고, 이전 버전은 제목만 보여요. 누르면 펼쳐져요.' },
+          { text: '앱에서는 최근 10개 버전까지 보여 주고, 전체 업데이트 내역은 맨 아래 GitHub 릴리스 링크에서 볼 수 있어요.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.1.1',
     date: '2026-12-14',
     title: '새 소식 창 넓히기',
