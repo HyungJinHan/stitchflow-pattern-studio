@@ -225,6 +225,99 @@ function pinCorners(norm: Span[], groups: [number, number][], g: number, seam: S
     : { spans: warpAll(endTargets), rot: rotEnd };
 }
 
+/**
+ * 사각 모티브 모서리 다듬기 (보내 주신 일본식 도안처럼, 12-14 형진님)
+ *  - 모서리 사슬은 꼭짓점을 감싸는 아치: 단 바깥쪽 가장자리에서 한 변의 방향에서 다음 변의 방향으로
+ *    둥글게 이어 놓고, 사슬 기호는 아치를 따라 눕힌다.
+ *  - 꼭짓점 가까운 코는 부채꼴: 코 발은 제자리에 두고 머리를 꼭짓점(대각선) 쪽으로 기울인다.
+ *    꼭짓점에 가까울수록 많이(최대 약 35°), 코 간격 2.5개 밖은 그대로.
+ */
+function shapeSquareCorners(
+  stitches: PlacedStitch[],
+  spans: Span[],
+  groups: [number, number][],
+  cornerU: number[],
+  ctx: { track: Track; rot: number; dBase: number; dTop: number; pitch: number; per: number },
+): void {
+  const { track, rot, dBase, dTop, pitch, per } = ctx;
+  const thick = dTop - dBase;
+  const wrap = (v: number) => ((v % 1) + 1) % 1;
+  /** 꼭짓점의 바깥 대각선 방향 */
+  const diagAt = (cu: number) => {
+    const c = track.at(cu, dBase);
+    const len = Math.hypot(c.x, c.y) || 1;
+    return { x: c.x / len, y: c.y / len };
+  };
+  /** 변의 바깥 법선 (모서리 보정 전) */
+  const sideNormal = (x: number, y: number) => (Math.abs(x) >= Math.abs(y) ? { x: Math.sign(x), y: 0 } : { x: 0, y: Math.sign(y) });
+
+  const inGroup = new Set<number>();
+  for (const [i, j] of groups) for (let k = i; k <= j; k++) inGroup.add(k);
+
+  // 1. 부채꼴
+  stitches.forEach((st, s) => {
+    if (inGroup.has(s) || st.sym === 'ch') return;
+    const uAbs = wrap((spans[s].a + spans[s].b) / 2 + rot);
+    let best = Infinity;
+    let cu = 0;
+    for (const c of cornerU) {
+      const dist = Math.min(Math.abs(uAbs - c), 1 - Math.abs(uAbs - c));
+      if (dist < best) [best, cu] = [dist, c];
+    }
+    const distPx = best * per;
+    const w = clamp(1 - distPx / (2.5 * pitch), 0, 1) * 0.7;
+    if (w <= 0) return;
+    const base = track.at(uAbs, dBase + 2);
+    const n = sideNormal(base.x, base.y);
+    const dg = diagAt(cu);
+    const bx = n.x * (1 - w) + dg.x * w;
+    const by = n.y * (1 - w) + dg.y * w;
+    const len = Math.hypot(bx, by) || 1;
+    const dir = { x: bx / len, y: by / len };
+    const half = (thick - 4) / 2;
+    st.x = base.x + dir.x * half;
+    st.y = base.y + dir.y * half;
+    st.rot = rotationFor(dir.x, dir.y);
+  });
+
+  // 2. 아치: 사슬 묶음마다 꼭짓점 둘레의 원호 위에 놓는다
+  for (const [i, j] of groups) {
+    const m = j - i + 1;
+    const uMid = wrap((spans[i].a + spans[j].b) / 2 + rot);
+    let cu = cornerU[0];
+    for (const c of cornerU) if (Math.min(Math.abs(uMid - c), 1 - Math.abs(uMid - c)) < Math.min(Math.abs(uMid - cu), 1 - Math.abs(uMid - cu))) cu = c;
+    const dg = diagAt(cu);
+    // 이 꼭짓점 앞 변(진행 방향으로 먼저 오는 변)과 뒤 변의 법선
+    const before = track.at(cu - 0.02, dBase);
+    const after = track.at(cu + 0.02, dBase);
+    const nA = sideNormal(before.x, before.y);
+    const nB = sideNormal(after.x, after.y);
+    const aMid = Math.atan2(dg.y, dg.x);
+    const angle = (v: { x: number; y: number }) => {
+      let d = Math.atan2(v.y, v.x) - aMid;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      return d;
+    };
+    const dA = angle(nA);
+    const dB = angle(nB);
+    // 사슬 수에 맞춰 원호 길이를 정하고, 아치 바깥 끝이 단 바깥 가장자리에 닿도록 중심을 잡는다
+    const sweep = Math.min(Math.PI / 2, Math.max(Math.PI / 4, (m * Math.PI) / 6));
+    const radius = Math.max(6, (m * 9) / sweep);
+    const corner = track.at(cu, dTop - 4);
+    const cx = corner.x - dg.x * radius;
+    const cy = corner.y - dg.y * radius;
+    for (let k = 0; k < m; k++) {
+      const t = m === 1 ? 0.5 : k / (m - 1);
+      const a = aMid + (dA + (dB - dA) * t) * (sweep / (Math.PI / 2));
+      const st = stitches[i + k];
+      st.x = cx + Math.cos(a) * radius;
+      st.y = cy + Math.sin(a) * radius;
+      st.rot = rotationFor(Math.cos(a), Math.sin(a));
+    }
+  }
+}
+
 function blendSpans(from: Span[], to: Span[], w: number): Span[] {
   return from.map((f, i) => ({ a: f.a * w + to[i].a * (1 - w), b: f.b * w + to[i].b * (1 - w) }));
 }
@@ -309,10 +402,8 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     const g = Math.min(0.2, gapPx / per);
     /** 단을 트랙 위에서 돌리는 양 (사각 모티브 모서리 맞춤에서만 0 이 아니다) */
     let rot = 0;
-    if (opts.shape === 'square') {
-      const groups = cornerGroups(tokens, round.repeat);
-      if (groups) ({ spans: norm, rot } = pinCorners(norm, groups, g, squareSeam));
-    }
+    const corners = opts.shape === 'square' ? cornerGroups(tokens, round.repeat) : null;
+    if (corners) ({ spans: norm, rot } = pinCorners(norm, corners, g, squareSeam));
     const at = (u: number, d: number) => track.at(u + rot, d);
     const spans = norm.map(({ a, b }) => ({ a: g + a * (1 - 2 * g), b: g + b * (1 - 2 * g) }));
 
@@ -333,6 +424,10 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
         spread: clamp(spanPx * 0.8, 9, 22),
       };
     });
+    if (corners) {
+      const cornerU = (squareSeam === 'side' ? [0.125, 0.375, 0.625, 0.875] : [0, 0.25, 0.5, 0.75]);
+      shapeSquareCorners(stitches, spans, corners, cornerU, { track, rot, dBase, dTop, pitch, per });
+    }
 
     // 기둥 사슬 (12시 이음선 위로 세로 정렬)
     const turningChains: PlacedChain[] = [];

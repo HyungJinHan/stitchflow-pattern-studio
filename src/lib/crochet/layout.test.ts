@@ -200,6 +200,22 @@ describe('computeLayout - 사각 모티브 모서리', () => {
     }
   });
 
+  it('모서리 사슬은 아치로 눕고, 꼭짓점 가까운 코는 부채꼴로 기울고, 변 가운데 코는 곧게 선다', () => {
+    const text = '시작: 매직링\n1단: (한길긴뜨기 3, 사슬 2) x 4\n2단: (한길긴뜨기 5, 사슬 2) x 4\n3단: (한길긴뜨기 9, 사슬 2) x 4';
+    const layout = computeLayout(parsePattern(text), { shape: 'square', join: 'joined' });
+    const st = layout.rounds[2].stitches;
+    const tilt = (rot: number) => Math.abs((((rot % 90) + 135) % 90) - 45); // 0 = 변과 수직, 45 = 대각선
+    // 모서리 사슬 2코는 서로 다른 방향 (원호를 따라 돈다)
+    const ch = st.filter((x) => x.sym === 'ch');
+    expect(Math.abs(ch[0].rot - ch[1].rot)).toBeGreaterThan(10);
+    // 둘째 변 9코(첫 모서리 사슬 다음): 양 끝 코는 기울고 가운데 코는 곧다
+    const side = st.slice(11, 20);
+    expect(side.every((x) => x.sym === 'dc')).toBe(true);
+    expect(tilt(side[0].rot)).toBeGreaterThan(10);
+    expect(tilt(side[8].rot)).toBeGreaterThan(10);
+    expect(tilt(side[4].rot)).toBeLessThan(1);
+  });
+
   it('원형 도안에는 적용하지 않는다', () => {
     const text = '시작: 매직링\n1단: (한길긴뜨기 3, 사슬 2) x 4';
     const a = computeLayout(parsePattern(text), { shape: 'circle', join: 'joined' });
