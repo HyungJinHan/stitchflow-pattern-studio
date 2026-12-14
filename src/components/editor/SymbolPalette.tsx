@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DRAG_MIME } from '@/components/chart/ChartCanvas';
 import { StitchGlyph } from '@/components/chart/StitchGlyph';
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, glyphHeight } from '@/lib/crochet/stitches';
@@ -26,9 +26,6 @@ const DEFAULT_OPEN: Record<string, boolean> = { used: true, basic: true, incdec:
  */
 export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
   const [open, setOpen] = useState(DEFAULT_OPEN);
-  const boxRef = useRef<HTMLDivElement>(null);
-  /** 아래(좁은 화면은 오른쪽)에 기호가 더 있으면 끝에 페이드를 깐다 */
-  const [more, setMore] = useState(false);
 
   useEffect(() => {
     try {
@@ -38,23 +35,6 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
       /* 저장값이 깨졌으면 기본값 */
     }
   }, []);
-
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const check = () =>
-      setMore(
-        el.scrollTop + el.clientHeight < el.scrollHeight - 2 || el.scrollLeft + el.clientWidth < el.scrollWidth - 2,
-      );
-    check();
-    el.addEventListener('scroll', check, { passive: true });
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener('scroll', check);
-      ro.disconnect();
-    };
-  }, [open, used.length]);
 
   const toggle = (id: string) =>
     setOpen((o) => {
@@ -71,7 +51,7 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
   const groups = [...(usedSyms.length ? [{ id: 'used', title: '이 도안', syms: usedSyms }] : []), ...STITCH_GROUPS];
 
   return (
-    <div ref={boxRef} className={styles.palette}>
+    <div className={styles.palette}>
       <div className={styles.title}>기호</div>
       {groups.map((g) => (
         <section key={g.id} className={styles.group}>
@@ -108,7 +88,6 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
           )}
         </section>
       ))}
-      {more && <div className={styles.moreFade} aria-hidden />}
     </div>
   );
 }
