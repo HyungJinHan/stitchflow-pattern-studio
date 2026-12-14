@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { api } from '@/lib/client/api';
+import { useEffect, useState } from 'react';
+import { api, type Me } from '@/lib/client/api';
 import type { useProjectStore } from '@/hooks/useProjectStore';
 import styles from './Studio.module.css';
 
@@ -26,6 +26,10 @@ const SAVE_LABEL: Record<Store['saveState'], string> = {
 
 export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue }: Props) {
   const [menu, setMenu] = useState(false);
+  const [me, setMe] = useState<Me | null>(null);
+  useEffect(() => {
+    api.me().then(setMe).catch(() => undefined);
+  }, []);
   const { project, projects, config, saveState } = store;
   if (!project) return null;
 
@@ -100,7 +104,12 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue 
         <button className="btn btn-primary" onClick={onIssue}>
           GitHub 문의
         </button>
-        {config?.locked && (
+        {me?.username && (
+          <a className="btn btn-ghost" href="/account/password" title="비밀번호 변경">
+            👤 {me.username}
+          </a>
+        )}
+        {me?.username && (
           <button
             className="btn btn-ghost"
             onClick={async () => {

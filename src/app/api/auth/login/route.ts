@@ -1,24 +1,37 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { env } from '@/lib/server/env';
+import { DUMMY_HASH, verifyPassword } from '@/lib/auth/password';
+import { getUserStore, LOCK_AFTER, LOCK_MS, sessionCookie } from '@/lib/server/auth';
 import { handle, jsonError } from '@/lib/server/http';
-import { SESSION_COOKIE, SESSION_MAX_AGE, signSession } from '@/lib/server/session';
 
-// 임시 비밀번호 잠금 로그인. 개인 계정 기능 도입 시 교체 예정.
+const bodySchema = z.object({
+  username: z.string().min(1).max(60),
+  password: z.string().min(1).max(200),
+});
+
+const FAIL = '아이디 또는 비밀번호가 맞지 않습니다.';
+
 export const POST = handle(async (req: Request) => {
-  const { password } = z.object({ password: z.string().min(1).max(200) }).parse(await req.json());
-  if (!env.appPassword) return jsonError(400, '잠금이 설정되어 있지 않습니다.');
-  if (password !== env.appPassword) {
-    await new Promise((r) => setTimeout(r, 600));
-    return jsonError(401, '비밀번호가 맞지 않습니다.');
+  const { username, password } = bodySchema.parse(await req.json());
+  const users = getUserStore();
+  const user = await users.findByUsername(username);
+
+  // 아이디가 없어도 같은 시간이 걸리게 (아이디 존재 여부를 흘리지 않는다)
+  const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
+
+  if (user?.lockedUntil && user.lockedUntil > Date.now()) {
+    const min = Math.ceil((user.lockedUntil - Date.now()) / 60000);
+    return jsonError(429, `로그인 실패가 많아 잠겼습니다. ${min}분 뒤에 다시 시도해 주세요.`);
   }
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE, await signSession(env.sessionSecret), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: SESSION_MAX_AGE,
-  });
+  if (!user || !ok) {
+    if (user) await users.recordFailure(user.id, LOCK_AFTER, LOCK_MS);
+    await new Promise((r) => setTimeout(r, 400));
+    return jsonError(401, FAIL);
+  }
+
+  await users.clearFailures(user.id);
+  const cookie = await sessionCookie(user);
+  const res = NextResponse.json({ ok: true, mustChangePassword: user.mustChangePassword });
+  res.cookies.set(cookie.name, cookie.value, cookie.options);
   return res;
 });

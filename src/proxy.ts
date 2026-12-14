@@ -1,28 +1,43 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { SESSION_COOKIE, verifySession } from '@/lib/server/session';
+import { authDisabled, SESSION_COOKIE, sessionSecret, verifySession } from '@/lib/server/session';
 
 /**
  * 접근 제어 (Next.js 16 proxy, 구 middleware)
- * APP_PASSWORD 가 설정된 경우에만 동작한다. 로컬 개발에서는 비워두면 잠금 없음.
- * 개인 계정 기능이 붙으면 이 파일에서 세션 검증 방식을 교체한다.
+ *  - 로그인 안 됨 → /login
+ *  - 비밀번호 변경이 필요한 계정 → /account/password 만 열어 준다
+ * 여기서는 쿠키 서명만 본다(빠름). 비밀번호 버전 대조(DB)는 API 의 requireUser 가 한다.
+ * 로컬 개발에서 AUTH_DISABLED=true 면 통과 (운영에서는 무시).
  */
-const PUBLIC = ['/login', '/api/auth/login', '/api/health'];
+const PUBLIC = ['/login', '/api/auth/login', '/api/auth/logout', '/api/health'];
+const CHANGE_PASSWORD = ['/account/password', '/api/auth/password', '/api/auth/me'];
+
+const match = (list: string[], p: string) => list.some((x) => p === x || p.startsWith(`${x}/`));
 
 export async function proxy(req: NextRequest) {
-  const password = process.env.APP_PASSWORD;
-  if (!password) return NextResponse.next();
-
+  if (authDisabled()) return NextResponse.next();
   const { pathname } = req.nextUrl;
-  if (PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.next();
+  if (match(PUBLIC, pathname)) return NextResponse.next();
 
-  const secret = process.env.SESSION_SECRET ?? password;
-  if (await verifySession(secret, req.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
+  const secret = sessionSecret();
+  const claims = secret ? await verifySession(secret, req.cookies.get(SESSION_COOKIE)?.value) : null;
+  const isApi = pathname.startsWith('/api/');
 
-  if (pathname.startsWith('/api/')) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
-  const url = req.nextUrl.clone();
-  url.pathname = '/login';
-  url.searchParams.set('next', pathname);
-  return NextResponse.redirect(url);
+  if (!claims) {
+    if (isApi) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
+    const url = req.nextUrl.clone();
+    url.pathname = '/login';
+    url.search = pathname === '/' ? '' : `?next=${encodeURIComponent(pathname)}`;
+    return NextResponse.redirect(url);
+  }
+
+  if (claims.mustChange && !match(CHANGE_PASSWORD, pathname)) {
+    if (isApi) return NextResponse.json({ error: '비밀번호를 먼저 변경해 주세요.' }, { status: 403 });
+    const url = req.nextUrl.clone();
+    url.pathname = '/account/password';
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
+  return NextResponse.next();
 }
 
 export const config = {
