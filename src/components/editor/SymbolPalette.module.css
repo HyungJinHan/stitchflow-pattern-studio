@@ -100,47 +100,64 @@
   font-weight: 700;
 }
 
-/* 좁은 화면: 가로로 넘기는 막대 — 분류 제목은 세로 칩, 그 옆에 기호가 한 줄로 */
+/* 좁은 화면 전용 — 넓은 화면에서는 숨긴다 */
+.mobile {
+  display: none;
+}
+
+/*
+ * 좁은 화면: 이모지 키보드(아이폰 · Gboard)처럼 위에 분류 탭, 아래에 고른 분류의 기호 한 줄.
+ * 분류는 작은 알약, 기호는 네모 버튼이라 모양과 자리가 갈린다 (12-14 형진님 권장안)
+ */
 @media (max-width: 900px) {
   .palette {
-    width: auto;
-    flex-direction: row;
-    align-items: stretch;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    overflow-x: auto;
-  }
-  .title {
     display: none;
   }
-  .group {
-    flex-direction: row;
-    align-items: center;
-    flex-shrink: 0;
-  }
-  .groupHead {
-    flex-direction: column;
-    justify-content: center;
-    width: 46px;
-    min-height: 52px;
-    padding: 4px 2px;
-    background: var(--panel-2);
-    font-size: 10px;
-    text-align: center;
-    word-break: keep-all;
-  }
-  .groupHead small {
-    margin: 0;
-  }
-  .grid {
+  .mobile {
     display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+    padding: 6px 8px 8px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs,
+  .row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .tab {
+    display: inline-flex;
     align-items: center;
     gap: 4px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    cursor: pointer;
   }
-  .item {
+  .tab small {
+    font-size: 10px;
+    font-weight: 500;
+    opacity: 0.8;
+  }
+  .tab[aria-selected='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--text);
+    font-weight: 700;
+  }
+  .row .item {
+    flex-shrink: 0;
     min-width: 52px;
-  }
-  .groupHead[aria-expanded='true'] .caret {
-    transform: none;
   }
 }
