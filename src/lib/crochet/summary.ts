@@ -1,0 +1,80 @@
+import { parsePattern } from './parser';
+import type { JoinMode, Part, Project, ProjectData, Shape } from './types';
+import { validatePattern } from './validate';
+
+/** 종합 정리 화면(작품 목록)에 보여 줄 파츠 한 줄 요약 */
+export interface PartSummary {
+  id: string;
+  name: string;
+  qty: number;
+  shape: Shape;
+  join: JoinMode;
+  rounds: number;
+  /** 마지막 단 콧수 */
+  lastStitches: number;
+  /** 파츠 하나를 뜨는 데 드는 전체 콧수 (기둥 사슬·빼뜨기 제외) */
+  totalStitches: number;
+  /** 콧수 검증 오류가 있는지 */
+  hasError: boolean;
+}
+
+export interface ProjectDigest {
+  parts: PartSummary[];
+  /** 파츠 종류 수 */
+  kinds: number;
+  /** 수량까지 곱한 전체 조각 수 (예: 팔 ×2 → 2) */
+  pieces: number;
+  /** 수량까지 곱한 전체 콧수 */
+  totalStitches: number;
+  hasError: boolean;
+}
+
+export function summarizePart(part: Part): PartSummary {
+  const parsed = parsePattern(part.text);
+  const report = validatePattern(parsed, { shape: part.shape, join: part.join });
+  return {
+    id: part.id,
+    name: part.name,
+    qty: part.qty,
+    shape: part.shape,
+    join: part.join,
+    rounds: report.rounds.length,
+    lastStitches: report.rounds.at(-1)?.stitches ?? 0,
+    totalStitches: report.total,
+    hasError: !report.ok,
+  };
+}
+
+export function summarizeProject(data: ProjectData): ProjectDigest {
+  const parts = data.parts.map(summarizePart);
+  return {
+    parts,
+    kinds: parts.length,
+    pieces: parts.reduce((n, p) => n + p.qty, 0),
+    totalStitches: parts.reduce((n, p) => n + p.totalStitches * p.qty, 0),
+    hasError: parts.some((p) => p.hasError),
+  };
+}
+
+/** GET /api/projects 가 돌려주는 작품 목록 한 칸 */
+export interface ProjectSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+  photoUrl: string | null;
+  digest: ProjectDigest;
+  /** 사진이 없을 때 카드에 그릴 대표 파츠(첫 파츠) 도안 */
+  preview: Pick<Part, 'shape' | 'join' | 'text' | 'colors'> | null;
+}
+
+export function toProjectSummary(p: Project): ProjectSummary {
+  const first = p.data.parts[0];
+  return {
+    id: p.id,
+    title: p.title,
+    updatedAt: p.updatedAt,
+    photoUrl: p.photoUrl,
+    digest: summarizeProject(p.data),
+    preview: first ? { shape: first.shape, join: first.join, text: first.text, colors: first.colors } : null,
+  };
+}

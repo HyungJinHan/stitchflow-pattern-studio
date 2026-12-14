@@ -1,15 +1,11 @@
 import 'server-only';
+import type { ProjectSummary } from '@/lib/crochet/summary';
 import type { Project, ProjectData } from '@/lib/crochet/types';
 import { hasSupabase } from './env';
 import { FileRepository } from './repository.file';
 import { SupabaseRepository } from './repository.supabase';
 
-export interface ProjectSummary {
-  id: string;
-  title: string;
-  updatedAt: string;
-  hasPhoto: boolean;
-}
+export type { ProjectSummary };
 
 export interface PhotoResult {
   /** 외부 URL 로 리다이렉트 (Supabase signed URL) */

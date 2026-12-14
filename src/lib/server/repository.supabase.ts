@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { toProjectSummary } from '@/lib/crochet/summary';
 import type { Project, ProjectData } from '@/lib/crochet/types';
 import { env } from './env';
 import type { PhotoResult, ProjectRepository, ProjectSummary } from './repository';
@@ -37,10 +38,10 @@ export class SupabaseRepository implements ProjectRepository {
   async list(): Promise<ProjectSummary[]> {
     const { data, error } = await this.db
       .from('projects')
-      .select('id,title,updated_at,photo_path')
+      .select('id,title,data,updated_at,photo_path')
       .order('updated_at', { ascending: false });
     if (error) throw error;
-    return (data ?? []).map((r) => ({ id: r.id, title: r.title, updatedAt: r.updated_at, hasPhoto: !!r.photo_path }));
+    return ((data ?? []) as Row[]).map((r) => toProjectSummary(toProject(r)));
   }
 
   async get(id: string): Promise<Project | null> {

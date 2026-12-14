@@ -275,3 +275,12 @@
     display: none !important;
   }
 }
+
+.fatalActions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.back {
+  white-space: nowrap;
+}

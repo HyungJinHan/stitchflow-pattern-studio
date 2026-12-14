@@ -1,5 +1,5 @@
-import { Studio } from '@/components/studio/Studio';
+import { Gallery } from '@/components/gallery/Gallery';
 
 export default function Home() {
-  return <Studio />;
+  return <Gallery />;
 }

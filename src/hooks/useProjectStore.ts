@@ -1,20 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type AppConfig, type ProjectSummary } from '@/lib/client/api';
+import { api, ApiError, type AppConfig, type ProjectSummary } from '@/lib/client/api';
 import { defaultProjectData } from '@/lib/crochet/presets';
 import type { Part, Project, ProjectData } from '@/lib/crochet/types';
 
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
-const LAST_KEY = 'stitchflow:lastProject';
 const AUTOSAVE_MS = 800;
 
 /**
- * 작품(프로젝트) 상태 + 서버 자동 저장.
+ * 편집 화면(/projects/[id])의 작품 상태 + 서버 자동 저장.
  * 편집은 즉시 로컬 상태에 반영하고, 800ms 동안 입력이 없으면 서버에 저장한다.
+ * 다른 작품으로 옮길 때는 flush() 후 주소를 바꾼다 (페이지가 작품마다 새로 마운트됨).
  */
-export function useProjectStore() {
+export function useProjectStore(projectIdParam: string) {
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [project, setProject] = useState<Project | null>(null);
@@ -58,61 +58,42 @@ export function useProjectStore() {
     [flush],
   );
 
-  const open = useCallback(
-    async (id: string) => {
+  /** 새 작품을 만들고 돌려준다 — 호출한 쪽이 그 주소로 이동한다 */
+  const create = useCallback(
+    async (title = '새 작품') => {
       await flush();
-      const p = await api.getProject(id);
-      projectId.current = p.id;
-      setProject(p);
-      setSaveState('idle');
-      localStorage.setItem(LAST_KEY, p.id);
+      return api.createProject(title, defaultProjectData());
     },
     [flush],
   );
 
-  const create = useCallback(
-    async (title = '새 작품') => {
-      await flush();
-      const p = await api.createProject(title, defaultProjectData());
-      projectId.current = p.id;
-      setProject(p);
-      localStorage.setItem(LAST_KEY, p.id);
-      await refreshList();
-      return p;
-    },
-    [flush, refreshList],
-  );
-
+  /** 작품 삭제 — 지금 보고 있는 작품이면 호출한 쪽이 목록으로 이동한다 */
   const remove = useCallback(
     async (id: string) => {
-      await api.deleteProject(id);
-      const list = await api.listProjects();
-      setProjects(list);
-      if (projectId.current === id) {
-        if (list[0]) await open(list[0].id);
-        else await create();
+      if (id === projectId.current) {
+        if (timer.current) clearTimeout(timer.current);
+        pending.current = null;
       }
+      await api.deleteProject(id);
+      await refreshList();
     },
-    [open, create],
+    [refreshList],
   );
 
   // 최초 로드
   useEffect(() => {
     (async () => {
       try {
-        setConfig(await api.config());
-        const list = await api.listProjects();
+        const [cfg, p, list] = await Promise.all([api.config(), api.getProject(projectIdParam), api.listProjects()]);
+        setConfig(cfg);
+        projectId.current = p.id;
+        setProject(p);
         setProjects(list);
-        const last = localStorage.getItem(LAST_KEY);
-        const target = list.find((p) => p.id === last) ?? list[0];
-        if (target) await open(target.id);
-        else await create('아기 곰돌이 인형');
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        setError(e instanceof ApiError && e.status === 404 ? '작품을 찾을 수 없습니다. 삭제되었을 수 있습니다.' : e instanceof Error ? e.message : String(e));
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [projectIdParam]);
 
   // 탭을 닫기 전 저장
   useEffect(() => {
@@ -157,7 +138,6 @@ export function useProjectStore() {
     error,
     clearError: () => setError(null),
     setProject,
-    open,
     create,
     remove,
     flush,

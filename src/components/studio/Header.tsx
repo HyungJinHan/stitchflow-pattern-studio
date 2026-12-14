@@ -14,6 +14,8 @@ interface Props {
   onPhoto: () => void;
   onPrint: () => void;
   onIssue: () => void;
+  /** 저장을 마친 뒤 다른 화면으로 이동 */
+  onNavigate: (href: string) => void;
 }
 
 const SAVE_LABEL: Record<Store['saveState'], string> = {
@@ -24,7 +26,7 @@ const SAVE_LABEL: Record<Store['saveState'], string> = {
   error: '저장 실패',
 };
 
-export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue }: Props) {
+export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue, onNavigate }: Props) {
   const [menu, setMenu] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
@@ -36,6 +38,9 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue 
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
+        <button className={`btn btn-sm ${styles.back}`} onClick={() => onNavigate('/')} title="전체 작품 정리 화면으로">
+          ← 전체 작품
+        </button>
         <span className={styles.logo}>🧶 StitchFlow</span>
         <input
           className={styles.title}
@@ -55,7 +60,7 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue 
                   <button
                     onClick={() => {
                       setMenu(false);
-                      void store.open(p.id);
+                      if (p.id !== project.id) onNavigate(`/projects/${p.id}`);
                     }}
                   >
                     {p.title}
@@ -64,7 +69,11 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue 
                   <button
                     className={styles.menuDel}
                     title="삭제"
-                    onClick={() => confirm(`'${p.title}' 작품을 삭제할까요? 되돌릴 수 없습니다.`) && void store.remove(p.id)}
+                    onClick={async () => {
+                      if (!confirm(`'${p.title}' 작품을 삭제할까요? 되돌릴 수 없습니다.`)) return;
+                      await store.remove(p.id);
+                      if (p.id === project.id) onNavigate('/');
+                    }}
                   >
                     ✕
                   </button>
@@ -72,9 +81,10 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue 
               ))}
               <button
                 className={styles.menuNew}
-                onClick={() => {
+                onClick={async () => {
                   setMenu(false);
-                  void store.create();
+                  const p = await store.create();
+                  onNavigate(`/projects/${p.id}`);
                 }}
               >
                 + 새 작품
