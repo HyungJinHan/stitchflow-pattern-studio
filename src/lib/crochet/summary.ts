@@ -62,6 +62,7 @@ export interface ProjectSummary {
   title: string;
   updatedAt: string;
   photoUrl: string | null;
+  thumbUrl: string | null;
   digest: ProjectDigest;
   /** 사진이 없을 때 카드에 그릴 대표 파츠(첫 파츠) 도안 */
   preview: Pick<Part, 'shape' | 'join' | 'text' | 'colors'> | null;
@@ -74,6 +75,7 @@ export function toProjectSummary(p: Project): ProjectSummary {
     title: p.title,
     updatedAt: p.updatedAt,
     photoUrl: p.photoUrl,
+    thumbUrl: p.thumbUrl ?? p.photoUrl,
     digest: summarizeProject(p.data),
     preview: first ? { shape: first.shape, join: first.join, text: first.text, colors: first.colors } : null,
   };

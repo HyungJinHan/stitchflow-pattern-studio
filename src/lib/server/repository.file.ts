@@ -4,7 +4,28 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Project, ProjectData } from '@/lib/crochet/types';
 import { toProjectSummary } from '@/lib/crochet/summary';
-import type { PhotoResult, ProjectRepository, ProjectSummary } from './repository';
+import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
+import type { PhotoResult, PhotoUpload, ProjectRepository, ProjectSummary } from './repository';
+
+const extOf = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
+const typeOf = (file: string) => {
+  const ext = file.split('.').pop();
+  return ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+};
+/** 사진 파일 이름 (사진마다 폴더를 나누지 않으므로 id 를 앞에 붙인다) */
+const photoFile = (id: string, name: string) => `${id}/${name}`;
+
+async function removeFiles(photo: string | null): Promise<void> {
+  if (!photo) return;
+  const files = hasThumb(photo) ? [photo, thumbPathOf(photo)] : [photo];
+  // 예전 형식(id.jpg)도 지워지도록 basename 대신 PHOTOS 아래 상대 경로를 그대로 쓴다
+  await Promise.all(files.map((f) => fs.rm(path.join(PHOTOS, safe(f)), { force: true })));
+}
+
+/** 저장된 상대 경로가 PHOTOS 밖을 가리키지 않게 한다 */
+function safe(rel: string): string {
+  return rel.split('/').map((seg) => path.basename(seg)).join('/');
+}
 
 /**
  * 로컬 개발용 파일 저장소 (.data/ 폴더).
@@ -41,7 +62,7 @@ const toProject = (r: Stored): Project => ({
   id: r.id,
   title: r.title,
   data: r.data,
-  photoUrl: r.photo ? `/api/projects/${r.id}/photo?v=${encodeURIComponent(r.updatedAt)}` : null,
+  ...photoUrls(r.id, r.photo),
   updatedAt: r.updatedAt,
 });
 
@@ -84,33 +105,34 @@ export class FileRepository implements ProjectRepository {
     await save((await load()).filter((x) => x.id !== id));
   }
 
-  async putPhoto(id: string, bytes: Uint8Array, contentType: string): Promise<void> {
-    await fs.mkdir(PHOTOS, { recursive: true });
-    const ext = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
-    const file = `${id}.${ext}`;
-    await fs.writeFile(path.join(PHOTOS, file), bytes);
+  async putPhoto(id: string, photo: PhotoUpload, thumb?: PhotoUpload): Promise<void> {
     const rows = await load();
     const row = rows.find((x) => x.id === id);
-    if (row) {
-      row.photo = file;
-      row.updatedAt = new Date().toISOString();
-      await save(rows);
-    }
+    if (!row) return;
+    const file = photoFile(id, `${newPhotoName()}.${extOf(photo.contentType)}`);
+    await fs.mkdir(path.join(PHOTOS, id), { recursive: true });
+    await fs.writeFile(path.join(PHOTOS, file), photo.bytes);
+    await fs.writeFile(path.join(PHOTOS, thumbPathOf(file)), (thumb ?? photo).bytes);
+    const old = row.photo;
+    row.photo = file;
+    row.updatedAt = new Date().toISOString();
+    await save(rows);
+    if (old && old !== file) await removeFiles(old);
   }
 
-  async getPhoto(id: string): Promise<PhotoResult | null> {
+  async getPhoto(id: string, size: PhotoSize = 'full'): Promise<PhotoResult | null> {
     const row = (await load()).find((x) => x.id === id);
     if (!row?.photo) return null;
-    const bytes = new Uint8Array(await fs.readFile(path.join(PHOTOS, path.basename(row.photo))));
-    const ext = row.photo.split('.').pop();
-    return { bytes, contentType: ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg' };
+    const file = size === 'thumb' && hasThumb(row.photo) ? thumbPathOf(row.photo) : row.photo;
+    const bytes = new Uint8Array(await fs.readFile(path.join(PHOTOS, safe(file))));
+    return { version: photoVersion(row.photo), bytes, contentType: typeOf(file) };
   }
 
   async removePhoto(id: string): Promise<void> {
     const rows = await load();
     const row = rows.find((x) => x.id === id);
     if (!row?.photo) return;
-    await fs.rm(path.join(PHOTOS, path.basename(row.photo)), { force: true });
+    await removeFiles(row.photo);
     row.photo = null;
     await save(rows);
   }

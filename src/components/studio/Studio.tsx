@@ -317,7 +317,7 @@ export function Studio({ projectId }: { projectId: string }) {
         onClose={() => setPhotoOpen(false)}
         project={project}
         onUpdated={(p) => {
-          store.setProject((cur) => (cur ? { ...cur, photoUrl: p.photoUrl, updatedAt: p.updatedAt } : cur));
+          store.setProject((cur) => (cur ? { ...cur, photoUrl: p.photoUrl, thumbUrl: p.thumbUrl, updatedAt: p.updatedAt } : cur));
           show('사진을 저장했습니다.');
         }}
       />

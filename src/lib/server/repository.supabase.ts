@@ -3,7 +3,12 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { toProjectSummary } from '@/lib/crochet/summary';
 import type { Project, ProjectData } from '@/lib/crochet/types';
 import { env } from './env';
-import type { PhotoResult, ProjectRepository, ProjectSummary } from './repository';
+import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
+import type { PhotoResult, PhotoUpload, ProjectRepository, ProjectSummary } from './repository';
+
+/** Vercel 함수 응답 한도(4.5MB)보다 큰 예전 사진은 signed URL 로 넘긴다 */
+const MAX_INLINE_BYTES = 4 * 1024 * 1024;
+const extOf = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
 
 interface Row {
   id: string;
@@ -17,7 +22,7 @@ const toProject = (r: Row): Project => ({
   id: r.id,
   title: r.title,
   data: r.data,
-  photoUrl: r.photo_path ? `/api/projects/${r.id}/photo?v=${encodeURIComponent(r.updated_at)}` : null,
+  ...photoUrls(r.id, r.photo_path),
   updatedAt: r.updated_at,
 });
 
@@ -68,30 +73,62 @@ export class SupabaseRepository implements ProjectRepository {
     if (error) throw error;
   }
 
-  async putPhoto(id: string, bytes: Uint8Array, contentType: string): Promise<void> {
-    const path = `${id}/cover`;
-    const { error } = await this.db.storage
-      .from(env.supabaseBucket)
-      .upload(path, bytes, { contentType, upsert: true });
+  private get bucket() {
+    return this.db.storage.from(env.supabaseBucket);
+  }
+
+  private async photoPath(id: string): Promise<string | null> {
+    const { data, error } = await this.db.from('projects').select('photo_path').eq('id', id).maybeSingle();
     if (error) throw error;
+    return data?.photo_path ?? null;
+  }
+
+  /** 사진과 (있으면) 썸네일 파일을 지운다 */
+  private async removeFiles(path: string | null): Promise<void> {
+    if (!path) return;
+    await this.bucket.remove(hasThumb(path) ? [path, thumbPathOf(path)] : [path]);
+  }
+
+  async putPhoto(id: string, photo: PhotoUpload, thumb?: PhotoUpload): Promise<void> {
+    const old = await this.photoPath(id);
+    const path = `${id}/${newPhotoName()}.${extOf(photo.contentType)}`;
+    const { error } = await this.bucket.upload(path, photo.bytes, { contentType: photo.contentType });
+    if (error) throw error;
+    // 썸네일이 없으면 원본을 같은 이름의 썸네일로 둔다 (hasThumb 규칙을 지키기 위해)
+    const t = thumb ?? photo;
+    const { error: e1 } = await this.bucket.upload(thumbPathOf(path), t.bytes, { contentType: t.contentType });
+    if (e1) {
+      await this.bucket.remove([path]);
+      throw e1;
+    }
     const { error: e2 } = await this.db
       .from('projects')
       .update({ photo_path: path, updated_at: new Date().toISOString() })
       .eq('id', id);
-    if (e2) throw e2;
+    if (e2) {
+      await this.removeFiles(path);
+      throw e2;
+    }
+    if (old && old !== path) await this.removeFiles(old).catch(() => undefined);
   }
 
-  async getPhoto(id: string): Promise<PhotoResult | null> {
-    const { data } = await this.db.from('projects').select('photo_path').eq('id', id).maybeSingle();
-    if (!data?.photo_path) return null;
-    const { data: signed, error } = await this.db.storage.from(env.supabaseBucket).createSignedUrl(data.photo_path, 60 * 10);
+  async getPhoto(id: string, size: PhotoSize = 'full'): Promise<PhotoResult | null> {
+    const path = await this.photoPath(id);
+    if (!path) return null;
+    const version = photoVersion(path);
+    const file = size === 'thumb' && hasThumb(path) ? thumbPathOf(path) : path;
+    const { data, error } = await this.bucket.download(file);
     if (error) throw error;
-    return { redirect: signed.signedUrl };
+    if (data.size > MAX_INLINE_BYTES) {
+      const { data: signed, error: e2 } = await this.bucket.createSignedUrl(file, 60 * 10);
+      if (e2) throw e2;
+      return { version, redirect: signed.signedUrl };
+    }
+    return { version, bytes: new Uint8Array(await data.arrayBuffer()), contentType: data.type || 'image/jpeg' };
   }
 
   async removePhoto(id: string): Promise<void> {
-    const { data } = await this.db.from('projects').select('photo_path').eq('id', id).maybeSingle();
-    if (data?.photo_path) await this.db.storage.from(env.supabaseBucket).remove([data.photo_path]);
+    await this.removeFiles(await this.photoPath(id));
     await this.db.from('projects').update({ photo_path: null }).eq('id', id);
   }
 
