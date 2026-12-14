@@ -1,10 +1,10 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { StitchGlyph } from '@/components/chart/StitchGlyph';
 import { GUIDE_SECTIONS, GUIDE_WARNINGS } from '@/lib/crochet/guide';
-import { STITCHES, SYM_ORDER, aliasesOf } from '@/lib/crochet/stitches';
+import { STITCHES, STITCH_GROUPS, aliasesOf, glyphHeight } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { Dialog } from './Dialog';
 import styles from './GuideDialog.module.css';
@@ -95,17 +95,27 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
               </tr>
             </thead>
             <tbody>
-              {SYM_ORDER.map((sym) => (
-                <tr key={sym}>
-                  <td>
-                    <svg width="28" height="28" viewBox="-14 -14 28 28" aria-hidden>
-                      <StitchGlyph sym={sym} h={sym === 'tr' ? 22 : sym.startsWith('dc') ? 20 : 16} spread={11} />
-                    </svg>
-                  </td>
-                  <td className={styles.name}>{STITCHES[sym].name}</td>
-                  <td className={styles.aliases}>{aliasesOf(sym).join(' · ')}</td>
-                  <td className={styles.count}>{countNote(sym)}</td>
-                </tr>
+              {STITCH_GROUPS.map((g) => (
+                <Fragment key={g.id}>
+                  <tr className={styles.groupRow}>
+                    <th colSpan={4}>{g.title}</th>
+                  </tr>
+                  {g.syms.map((sym) => (
+                    <tr key={sym}>
+                      <td>
+                        <svg width="28" height="28" viewBox="-14 -14 28 28" aria-hidden>
+                          <StitchGlyph sym={sym} h={glyphHeight(sym, true)} spread={11} />
+                        </svg>
+                      </td>
+                      <td className={styles.name}>{STITCHES[sym].name}</td>
+                      <td className={styles.aliases}>
+                        {aliasesOf(sym).join(' · ')}
+                        {sym === 'sc' && ' · (이랑뜨기 = 뒷이랑 짧은뜨기)'}
+                      </td>
+                      <td className={styles.count}>{countNote(sym)}</td>
+                    </tr>
+                  ))}
+                </Fragment>
               ))}
             </tbody>
           </table>

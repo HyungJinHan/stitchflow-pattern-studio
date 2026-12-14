@@ -1,6 +1,6 @@
 import { parsePattern } from './parser';
 import { serializePattern } from './serialize';
-import { SYM_ORDER, STITCHES } from './stitches';
+import { nextStitch, STITCHES } from './stitches';
 import type { StitchId, StitchToken } from './types';
 
 // 도안 편집 연산 (차트에서 끌어놓기/클릭으로 수정할 때 사용)
@@ -49,7 +49,7 @@ export function cycleStitch(state: EditState, r: number, s: number, color?: stri
   const parsed = parsePattern(state.text);
   const cur = parsed.rounds[r]?.tokens[s]?.sym;
   if (!cur) return state;
-  const next = SYM_ORDER[(SYM_ORDER.indexOf(cur) + 1) % SYM_ORDER.length];
+  const next = nextStitch(cur);
   return replaceStitch(state, r, s, next, color);
 }
 

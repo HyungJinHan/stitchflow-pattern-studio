@@ -1,12 +1,12 @@
 .palette {
-  width: 76px;
+  width: 128px;
   flex-shrink: 0;
   background: var(--panel);
   border-right: 1px solid var(--border);
   padding: 8px 6px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   overflow-y: auto;
 }
 
@@ -17,11 +17,59 @@
   text-align: center;
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 3px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.groupHead:hover {
+  background: var(--panel-2);
+}
+.groupHead small {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.caret {
+  font-size: 10px;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.groupHead[aria-expanded='true'] .caret {
+  transform: rotate(90deg);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
 .item {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1px;
+  min-width: 0;
   padding: 4px 2px;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -31,6 +79,10 @@
   user-select: none;
 }
 .item span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 10.5px;
   color: var(--muted);
 }
@@ -48,10 +100,12 @@
   font-weight: 700;
 }
 
+/* 좁은 화면: 가로로 넘기는 막대 — 분류 제목은 세로 칩, 그 옆에 기호가 한 줄로 */
 @media (max-width: 900px) {
   .palette {
     width: auto;
     flex-direction: row;
+    align-items: stretch;
     border-right: none;
     border-bottom: 1px solid var(--border);
     overflow-x: auto;
@@ -59,7 +113,34 @@
   .title {
     display: none;
   }
+  .group {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .groupHead {
+    flex-direction: column;
+    justify-content: center;
+    width: 46px;
+    min-height: 52px;
+    padding: 4px 2px;
+    background: var(--panel-2);
+    font-size: 10px;
+    text-align: center;
+    word-break: keep-all;
+  }
+  .groupHead small {
+    margin: 0;
+  }
+  .grid {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
   .item {
     min-width: 52px;
+  }
+  .groupHead[aria-expanded='true'] .caret {
+    transform: none;
   }
 }

@@ -436,7 +436,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
       const { a, b } = spans[s];
       const u = (a + b) / 2;
       const p = at(u, dMid);
-      const spanPx = Math.abs(b - a) * track.perimeterAt(t.sym === 'dec' || t.sym.endsWith('_dec') ? dBase : dTop);
+      const spanPx = Math.abs(b - a) * track.perimeterAt(STITCHES[t.sym].consume > 1 ? dBase : dTop);
       return {
         r,
         s,
