@@ -1,5 +1,8 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import { useMemo, useState } from 'react';
 import { ErrorScreen } from '@/components/feedback/ErrorScreen';
 import { useGallery } from '@/hooks/useGallery';
@@ -29,24 +32,29 @@ export function Gallery() {
         <GalleryStats stats={stats} loading={!items && !loadError} unknown={!items} />
 
         <div className={styles.toolbar}>
-          <input
-            className={styles.search}
+          <Input
+            className="h-9 w-auto flex-[1_1_240px] bg-background text-sm"
             type="search"
             placeholder="작품 이름이나 파츠 이름으로 찾기"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="작품 검색"
           />
-          <select className={styles.sort} value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="정렬">
-            {(Object.keys(SORT_LABEL) as Sort[]).map((k) => (
-              <option key={k} value={k}>
-                {SORT_LABEL[k]}
-              </option>
-            ))}
-          </select>
-          <button className="btn btn-primary" onClick={create} disabled={busy}>
+          <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
+            <SelectTrigger className="h-9 bg-background text-sm text-foreground" aria-label="정렬">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {(Object.keys(SORT_LABEL) as Sort[]).map((k) => (
+                <SelectItem key={k} value={k}>
+                  {SORT_LABEL[k]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button onClick={create} disabled={busy}>
             + 새 작품
-          </button>
+          </Button>
         </div>
 
         {error && (
@@ -75,9 +83,9 @@ export function Gallery() {
                 )
               }
             >
-              <button type="button" className="btn btn-primary" onClick={loadList}>
+              <Button type="button" onClick={loadList}>
                 ↻ 다시 떠 보기
-              </button>
+              </Button>
             </ErrorScreen>
           </div>
         )}
@@ -85,9 +93,9 @@ export function Gallery() {
         {items && items.length === 0 && (
           <div className={styles.empty}>
             <p>아직 작품이 없어요.</p>
-            <button className="btn btn-primary" onClick={create} disabled={busy}>
+            <Button onClick={create} disabled={busy}>
               첫 작품 만들기
-            </button>
+            </Button>
           </div>
         )}
 

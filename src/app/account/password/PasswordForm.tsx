@@ -1,5 +1,7 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { api, type Me } from '@/lib/client/api';
 import { PASSWORD_MIN } from '@/lib/auth/rules';
@@ -51,15 +53,15 @@ export function PasswordForm() {
         )}
         <label className={styles.label}>
           지금 비밀번호{me?.mustChangePassword ? ' (임시 비밀번호)' : ''}
-          <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />
+          <Input className="h-10 bg-secondary text-sm" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />
         </label>
         <label className={styles.label}>
           새 비밀번호
-          <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <Input className="h-10 bg-secondary text-sm" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
         </label>
         <label className={styles.label}>
           새 비밀번호 확인
-          <input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <Input className="h-10 bg-secondary text-sm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </label>
         <ul className={styles.rules}>
           <li className={next.length >= PASSWORD_MIN ? styles.ok : ''}>{PASSWORD_MIN}자 이상</li>
@@ -68,9 +70,9 @@ export function PasswordForm() {
         </ul>
         {mismatch && <p className={styles.err}>새 비밀번호와 확인이 다릅니다.</p>}
         {err && <p className={styles.err}>{err}</p>}
-        <button className="btn btn-primary" disabled={busy || !current || next.length < PASSWORD_MIN || next !== confirm}>
+        <Button disabled={busy || !current || next.length < PASSWORD_MIN || next !== confirm}>
           {busy ? '바꾸는 중…' : '비밀번호 변경'}
-        </button>
+        </Button>
         {me && !me.mustChangePassword && (
           <a className={styles.back} href="/">
             ← 스튜디오로 돌아가기

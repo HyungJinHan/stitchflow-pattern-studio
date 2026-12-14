@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { api } from '@/lib/client/api';
 import { preparePhoto } from '@/lib/client/image';
@@ -45,19 +46,20 @@ export function PhotoDialog({ open, onClose, project, onUpdated }: Props) {
       {err && <p className={styles.error}>{err}</p>}
       <div className={styles.actions}>
         {project.photoUrl && (
-          <button
+          <Button variant="ghost"
             type="button"
-            className="btn btn-ghost"
             disabled={busy}
             onClick={async () => onUpdated(await api.deletePhoto(project.id))}
           >
             사진 삭제
-          </button>
+          </Button>
         )}
-        <label className="btn btn-primary">
+        <Button asChild>
+<label>
           {busy ? '올리는 중…' : project.photoUrl ? '사진 바꾸기' : '사진 올리기'}
           <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => upload(e.target.files?.[0])} />
         </label>
+</Button>
       </div>
     </Dialog>
   );

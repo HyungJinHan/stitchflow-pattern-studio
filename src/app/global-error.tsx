@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useEffect } from 'react';
 import { ErrorScreen } from '@/components/feedback/ErrorScreen';
 import './globals.css';
@@ -29,14 +30,16 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
           message={<p>앱을 여는 중에 문제가 생겼어요. 잠시 뒤 다시 떠 보세요.</p>}
           reference={digest || undefined}
         >
-          <button type="button" className="btn btn-primary" onClick={() => retry()}>
+          <Button type="button" onClick={() => retry()}>
             ↻ 다시 떠 보기
-          </button>
+          </Button>
           {/* 레이아웃이 무너진 상태라 클라이언트 이동 대신 새로 불러온다 */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a className="btn" href="/">
+          <Button asChild variant="outline">
+<a href="/">
             ← 전체 작품으로
           </a>
+</Button>
         </ErrorScreen>
       </body>
     </html>

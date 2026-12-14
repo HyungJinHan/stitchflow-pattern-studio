@@ -1,5 +1,7 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/client/api';
@@ -38,7 +40,7 @@ export function LoginForm() {
         <p>내 뜨개 도안을 기호 도안으로 정리하고 기록하는 곳</p>
         <label className={styles.label}>
           아이디
-          <input
+          <Input className="h-10 bg-secondary text-sm"
             autoFocus
             autoComplete="username"
             autoCapitalize="none"
@@ -49,12 +51,12 @@ export function LoginForm() {
         </label>
         <label className={styles.label}>
           비밀번호
-          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Input className="h-10 bg-secondary text-sm" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {err && <p className={styles.err}>{err}</p>}
-        <button className="btn btn-primary" disabled={busy || !username || !password}>
+        <Button disabled={busy || !username || !password}>
           {busy ? '확인 중…' : '로그인'}
-        </button>
+        </Button>
       </form>
     </main>
   );

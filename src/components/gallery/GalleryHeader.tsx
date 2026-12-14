@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { api, type AppConfig, type Me } from '@/lib/client/api';
 import styles from './Gallery.module.css';
@@ -28,23 +29,24 @@ export function GalleryHeader({
         )}
       </div>
       <div className={styles.actions}>
-        <button className="btn" onClick={onToggleTheme}>
+        <Button variant="outline" onClick={onToggleTheme}>
           {theme === 'dark' ? '☀️ 라이트' : '🌙 다크'}
-        </button>
+        </Button>
         {me?.username && (
           <>
-            <Link className="btn btn-ghost" href="/account/password" title="비밀번호 변경">
+            <Button asChild variant="ghost">
+<Link href="/account/password" title="비밀번호 변경">
               👤 {me.username}
             </Link>
-            <button
-              className="btn btn-ghost"
+</Button>
+            <Button variant="ghost"
               onClick={async () => {
                 await api.logout();
                 location.href = '/login';
               }}
             >
               로그아웃
-            </button>
+            </Button>
           </>
         )}
       </div>

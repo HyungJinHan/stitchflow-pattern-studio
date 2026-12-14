@@ -1,5 +1,9 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { api, type IssueSummary } from '@/lib/client/api';
 import type { IssueInput } from '@/lib/schemas';
@@ -101,19 +105,19 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
               </button>
             ))}
           </div>
-          <input placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} />
-          <textarea placeholder="내용 (마크다운 지원)" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
+          <Input className="bg-secondary" placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} />
+          <Textarea className="field-sizing-fixed min-h-[170px] resize-y bg-secondary" placeholder="내용 (마크다운 지원)" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
           <label className={styles.check}>
-            <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} /> 현재 파츠 도안 첨부
+            <Checkbox checked={attach} onCheckedChange={(v) => setAttach(v === true)} /> 현재 파츠 도안 첨부
           </label>
           {err && <p className={styles.error}>{err}</p>}
           <div className={styles.actions}>
-            <button type="button" className="btn" onClick={onClose}>
+            <Button variant="outline" type="button" onClick={onClose}>
               닫기
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={busy || !list?.repo || title.trim().length < 2}>
+            </Button>
+            <Button type="submit" disabled={busy || !list?.repo || title.trim().length < 2}>
               {busy ? '등록 중…' : '이슈 등록'}
-            </button>
+            </Button>
           </div>
         </form>
 
@@ -121,9 +125,9 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
           <div className={styles.listHead}>
             최근 이슈
             <span className={styles.listTools}>
-              <button type="button" className="btn btn-sm btn-ghost" onClick={reload} disabled={loading} title="GitHub 에서 다시 불러오기">
+              <Button variant="ghost" size="sm" type="button" onClick={reload} disabled={loading} title="GitHub 에서 다시 불러오기">
                 {loading ? '불러오는 중…' : '↻ 새로고침'}
-              </button>
+              </Button>
               {list?.repo && (
                 <a href={`https://github.com/${list.repo}/issues`} target="_blank" rel="noreferrer">
                   전체 보기 ↗

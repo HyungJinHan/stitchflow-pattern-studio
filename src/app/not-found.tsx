@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrorScreen } from '@/components/feedback/ErrorScreen';
@@ -19,9 +20,11 @@ export default function NotFound() {
         </p>
       }
     >
-      <Link className="btn btn-primary" href="/">
+      <Button asChild>
+<Link href="/">
         ← 전체 작품으로
       </Link>
+</Button>
     </ErrorScreen>
   );
 }

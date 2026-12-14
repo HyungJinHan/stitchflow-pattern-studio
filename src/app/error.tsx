@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { ErrorScreen } from '@/components/feedback/ErrorScreen';
@@ -26,12 +27,14 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
       }
       reference={digest || undefined}
     >
-      <button type="button" className="btn btn-primary" onClick={() => retry()}>
+      <Button type="button" onClick={() => retry()}>
         ↻ 다시 떠 보기
-      </button>
-      <Link className="btn" href="/">
+      </Button>
+      <Button asChild variant="outline">
+<Link href="/">
         ← 전체 작품으로
       </Link>
+</Button>
     </ErrorScreen>
   );
 }

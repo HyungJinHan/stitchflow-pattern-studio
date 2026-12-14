@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import type { ExportKind } from '@/hooks/useChartExport';
-import styles from './Studio.module.css';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const ITEMS: { kind: ExportKind; title: string; desc: string }[] = [
   { kind: 'png', title: 'PNG 이미지', desc: '사진처럼 보기 · 메신저로 보내기' },
@@ -10,31 +10,23 @@ const ITEMS: { kind: ExportKind; title: string; desc: string }[] = [
   { kind: 'svg', title: 'SVG', desc: '확대해도 깨지지 않음 · 편집 프로그램용' },
 ];
 
-/** «도안 저장 ▾» 메뉴 */
+/** «도안 저장 ▾» 메뉴 (shadcn DropdownMenu) */
 export function SaveMenu({ exporting, onExport }: { exporting: boolean; onExport: (kind: ExportKind) => void }) {
-  const [open, setOpen] = useState(false);
   return (
-    <div className={styles.menuWrap}>
-      <button className="btn btn-sm" onClick={() => setOpen((m) => !m)} aria-expanded={open} disabled={exporting}>
-        {exporting ? '저장 중…' : '도안 저장 ▾'}
-      </button>
-      {open && (
-        <div className={`${styles.menu} ${styles.saveMenu}`} onMouseLeave={() => setOpen(false)}>
-          {ITEMS.map((it) => (
-            <button
-              key={it.kind}
-              className={styles.saveItem}
-              onClick={() => {
-                setOpen(false);
-                onExport(it.kind);
-              }}
-            >
-              <b>{it.title}</b>
-              <small>{it.desc}</small>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" disabled={exporting}>
+          {exporting ? '저장 중…' : '도안 저장 ▾'}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-60">
+        {ITEMS.map((it) => (
+          <DropdownMenuItem key={it.kind} className="flex-col items-start gap-0.5" onSelect={() => onExport(it.kind)}>
+            <b className="text-[13px]">{it.title}</b>
+            <small className="text-[11.5px] text-muted-foreground">{it.desc}</small>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

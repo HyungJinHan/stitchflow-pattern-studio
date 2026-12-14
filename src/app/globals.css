@@ -11,6 +11,8 @@
 @theme inline {
   --color-background: var(--panel);
   --color-foreground: var(--text);
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--text);
   --color-primary: var(--accent);
   --color-primary-foreground: #ffffff;
   --color-secondary: var(--panel-2);
@@ -38,8 +40,8 @@
     font: inherit;
     cursor: pointer;
   }
-  [data-slot='alert-dialog-title'],
-  [data-slot='alert-dialog-description'] {
+  [data-slot$='-title'],
+  [data-slot$='-description'] {
     margin: 0;
   }
 }
@@ -97,56 +99,22 @@ body {
   transition: background 0.2s, color 0.2s;
 }
 
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
+/* base 층 — Tailwind 글꼴 클래스(font-mono 등)가 이기도록 */
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
 }
 
-.btn {
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-  padding: 6px 11px;
-  border-radius: 6px;
-  font-size: 12.5px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-.btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-  font-weight: 600;
-}
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent);
-  filter: brightness(1.08);
-}
-.btn-ghost {
-  background: transparent;
-  border-color: transparent;
-}
-.btn-sm {
-  padding: 3px 8px;
-  font-size: 11.5px;
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+/* 기본 포커스 표시 — base 층이라 shadcn 컴포넌트의 ring(outline-none) 이 이긴다 */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
 }
 
 @media print {

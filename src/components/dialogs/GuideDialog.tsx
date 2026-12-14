@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useEffect, useRef } from 'react';
 import { StitchGlyph } from '@/components/chart/StitchGlyph';
 import { GUIDE_SECTIONS, GUIDE_WARNINGS } from '@/lib/crochet/guide';
@@ -72,9 +73,9 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
                 <pre>{ex.code}</pre>
                 <div className={styles.exampleSide}>
                   {ex.note && <span className={styles.note}>{ex.note}</span>}
-                  <button type="button" className="btn btn-sm" onClick={() => onInsert(ex.code)} title="도안 입력란의 커서 자리에 넣습니다">
+                  <Button variant="outline" size="sm" type="button" onClick={() => onInsert(ex.code)} title="도안 입력란의 커서 자리에 넣습니다">
                     + 넣기
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}

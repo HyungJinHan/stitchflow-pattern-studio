@@ -1,5 +1,6 @@
 'use client';
 
+import { Textarea } from '@/components/ui/textarea';
 import { useRef, useState } from 'react';
 import { GuideDialog, type GuideTopic } from '@/components/dialogs/GuideDialog';
 import type { PatternReport } from '@/lib/crochet/validate';
@@ -76,9 +77,9 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel }: 
           </button>
         </span>
       </div>
-      <textarea
+      <Textarea
         ref={ref}
-        className={styles.textarea}
+        className="field-sizing-fixed min-h-[190px] resize-y rounded-lg bg-secondary p-2.5 font-mono leading-relaxed"
         value={text}
         spellCheck={false}
         onChange={(e) => onChange(e.target.value)}
