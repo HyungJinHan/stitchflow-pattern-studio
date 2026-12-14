@@ -73,7 +73,7 @@ npm install
 npm run dev
 ```
 
-→ http://localhost:3000
+→ http://localhost:4310
 
 환경변수가 하나도 없어도 동작합니다. 이때 작품은 `.data/` 폴더에 파일로 저장되고, 화면 상단에 `로컬 파일 저장` 배지가 표시됩니다.
 Supabase / GitHub 를 연결하려면 `.env.example` 을 `.env.local` 로 복사해 값을 채운 뒤 `npm run dev` 를 다시 실행합니다.
