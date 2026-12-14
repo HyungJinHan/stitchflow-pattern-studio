@@ -9,6 +9,7 @@ import { useGallery } from '@/hooks/useGallery';
 import { useTheme } from '@/hooks/useTheme';
 import { filterProjects, galleryStats, SORT_LABEL, type GallerySort as Sort } from '@/lib/gallery';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
+import { Copyright } from '@/components/common/Copyright';
 import { WhatsNewDialog } from '@/components/dialogs/WhatsNewDialog';
 import { useReleaseNotice } from '@/hooks/useReleaseNotice';
 import { toast } from 'sonner';
@@ -122,6 +123,7 @@ export function Gallery() {
           </ul>
         )}
       </main>
+      <Copyright className="mt-auto" />
       <IssueDialog
         open={issueOpen}
         onClose={() => setIssueOpen(false)}

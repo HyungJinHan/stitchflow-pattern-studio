@@ -1,0 +1,53 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
+
+const OWNER = 'HyungJinHan';
+/** GitHub 공개 아바타 (프로필 사진을 바꾸면 따라 바뀜) — 사용자 번호 주소라 이름이 바뀌어도 유지된다. s=40: 작은 크기로 받기 */
+const AVATAR = 'https://avatars.githubusercontent.com/u/104360734?s=40&v=4';
+
+/**
+ * «(아바타) © 2026 HyungJinHan» — GitHub 아래쪽 표기처럼. 연도는 지금 날짜에서 읽어 해마다 저절로 바뀐다.
+ * (서버에서 그린 연도와 브라우저 연도가 새해 자정 무렵 다를 수 있어 hydration 경고를 끈다)
+ * 아바타를 못 불러오면(GitHub 장애 · 차단) 자리째 숨긴다.
+ */
+export function Copyright({ className }: { className?: string }) {
+  const [avatarOk, setAvatarOk] = useState(true);
+  const img = useRef<HTMLImageElement>(null);
+  // 서버에서 그린 <img> 는 React 가 onError 를 붙이기 전에 이미 실패했을 수 있어 처음에 한 번 확인한다
+  useEffect(() => {
+    const el = img.current;
+    if (el && el.complete && el.naturalWidth === 0) setAvatarOk(false);
+  }, []);
+  return (
+    <footer className={cn('flex items-center justify-center gap-1.5 py-5 text-xs text-muted-foreground', className)}>
+      {avatarOk && (
+        // 바깥 이미지 한 장이라 next/image 최적화(원격 도메인 설정) 없이 그냥 img
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          ref={img}
+          src={AVATAR}
+          alt=""
+          width={16}
+          height={16}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="size-4 rounded-full border border-border"
+          onError={() => setAvatarOk(false)}
+        />
+      )}
+      <span>
+        © <span suppressHydrationWarning>{new Date().getFullYear()}</span>{' '}
+        <a
+          href={`https://github.com/${OWNER}`}
+          target="_blank"
+          rel="noreferrer"
+          className="text-muted-foreground no-underline hover:text-foreground hover:underline"
+        >
+          {OWNER}
+        </a>
+      </span>
+    </footer>
+  );
+}
