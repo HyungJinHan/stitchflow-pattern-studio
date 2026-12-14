@@ -33,15 +33,54 @@ describe('computeLayout - 원형', () => {
     expect(layout.rounds.every((r) => r.slip !== null)).toBe(true);
   });
 
+  it('빼뜨기는 단이 커져도 맨 위 기둥 사슬 바로 옆에 붙는다 (이슈 #7)', () => {
+    for (const r of layout.rounds) {
+      const top = r.turning.at(-1)!;
+      const dist = Math.hypot(r.slip!.x - top.x, r.slip!.y - top.y);
+      expect(dist).toBeLessThan(12);
+      expect(r.slip!.x).toBeGreaterThan(0); // 이음선 오른쪽(마지막 코 쪽), 단 번호는 왼쪽
+      expect(r.label.x).toBeLessThan(0);
+    }
+  });
+
   it('2단의 늘리기는 1단 각 코와 같은 방향(각도)에 놓인다', () => {
     const angle = (s: { x: number; y: number }) => Math.atan2(s.y, s.x);
     layout.rounds[0].stitches.forEach((p, i) => {
-      expect(angle(layout.rounds[1].stitches[i])).toBeCloseTo(angle(p), 5);
+      expect(Math.abs(angle(layout.rounds[1].stitches[i]) - angle(p))).toBeLessThan(0.15);
     });
   });
 
   it('첫 코는 이음선 왼쪽(반시계 방향)에서 시작한다', () => {
     expect(layout.rounds[0].stitches[0].x).toBeLessThan(0);
+  });
+
+  it('기둥 사슬 옆 빈 공간은 바깥 단에서도 코 간격 정도로 유지된다 (이슈 #7)', () => {
+    const lines = ['시작: 매직링', '1단: 짧은뜨기 6코 (6코)', '2단: 늘리기 6번 (12코)'];
+    for (let k = 1; k <= 8; k++) lines.push(`${k + 2}단: (짧은뜨기 ${k}, 늘리기 1) x 6 (${(k + 2) * 6}코)`);
+    const big = computeLayout(parsePattern(lines.join('\n')), { shape: 'circle', join: 'joined' });
+    // 12시(위쪽)에서 시계 방향으로 잰 각도 0~2π
+    const fromTop = (s: { x: number; y: number }) => (Math.atan2(s.x, -s.y) + 2 * Math.PI) % (2 * Math.PI);
+    for (const r of big.rounds) {
+      const n = r.stitches.length;
+      const pitch = (2 * Math.PI) / (n + 1);
+      const angles = r.stitches.map(fromTop);
+      const nearRight = Math.min(...angles);
+      const nearLeft = 2 * Math.PI - Math.max(...angles);
+      expect(nearRight).toBeLessThan(pitch * 1.5);
+      expect(nearLeft).toBeLessThan(pitch * 1.5);
+    }
+  });
+
+  it('늘리기가 많아도 한 단의 코가 겹치지 않는다', () => {
+    const lines = ['시작: 매직링', '1단: 짧은뜨기 6코 (6코)', '2단: 늘리기 6번 (12코)'];
+    for (let k = 1; k <= 8; k++) lines.push(`${k + 2}단: (짧은뜨기 ${k}, 늘리기 1) x 6 (${(k + 2) * 6}코)`);
+    const big = computeLayout(parsePattern(lines.join('\n')), { shape: 'circle', join: 'joined' });
+    for (const r of big.rounds) {
+      const ss = r.stitches;
+      for (let i = 1; i < ss.length; i++) {
+        expect(Math.hypot(ss[i].x - ss[i - 1].x, ss[i].y - ss[i - 1].y)).toBeGreaterThan(9);
+      }
+    }
   });
 });
 

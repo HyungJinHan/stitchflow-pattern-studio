@@ -10,6 +10,7 @@ import { PartsPanel } from '@/components/editor/PartsPanel';
 import { PatternEditor } from '@/components/editor/PatternEditor';
 import { SymbolPalette } from '@/components/editor/SymbolPalette';
 import { useProjectStore } from '@/hooks/useProjectStore';
+import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/hooks/useToast';
 import { addRound, cycleStitch, deleteStitch, insertStitch, replaceStitch, type EditState } from '@/lib/crochet/edit';
@@ -39,6 +40,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const [saveMenu, setSaveMenu] = useState(false);
   const [exporting, setExporting] = useState(false);
   const watermark = useWatermark();
+  const [showSlip, setShowSlip] = useShowSlip();
   const svgRef = useRef<SVGSVGElement>(null);
 
   const { project, setData, updatePart } = store;
@@ -107,7 +109,9 @@ export function Studio({ projectId }: { projectId: string }) {
           ? '○ 기둥 사슬 · 화살표: 뜨는 방향 (홀수 단 ←, 짝수 단 →)'
           : part.join === 'spiral'
             ? '● 단 시작 표시 · 나선뜨기 (기둥 사슬 · 빼뜨기 없음)'
-            : '● 12시 이음선: 기둥 사슬(○) + 빼뜨기(●)',
+            : showSlip
+              ? '● 12시 이음선: 기둥 사슬(○) + 빼뜨기(●)'
+              : '○ 12시 이음선: 기둥 사슬 (빼뜨기로 닫음)',
       watermark: watermark.image,
     };
     setExporting(true);
@@ -206,6 +210,10 @@ export function Studio({ projectId }: { projectId: string }) {
                 <button className="btn btn-sm" onClick={() => updatePart(part.id, { colors: {} })} disabled={!Object.keys(part.colors).length}>
                   색 지우기
                 </button>
+                <label className={styles.yarn} title="단 끝 빼뜨기(●)를 도안에 그릴지 — 저장 · 출력에도 적용">
+                  <input type="checkbox" checked={showSlip} onChange={(e) => setShowSlip(e.target.checked)} />
+                  빼뜨기 표시
+                </label>
                 <span className={styles.sep} />
                 <button className="btn btn-sm" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1)))} aria-label="축소">
                   −
@@ -258,7 +266,7 @@ export function Studio({ projectId }: { projectId: string }) {
             <div className={styles.canvasBody}>
               <SymbolPalette tool={tool} onToolChange={setTool} />
               <div className={styles.stage}>
-                <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} />
+                <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} />
               </div>
             </div>
 
@@ -267,14 +275,14 @@ export function Studio({ projectId }: { projectId: string }) {
                 <b>{part.name}</b> · {report.rounds.length}단 · 마지막 단 {report.rounds.at(-1)?.stitches ?? 0}코
               </span>
               <span className={styles.legend}>
-                <i className={styles.seamDot} /> 12시 이음선: 기둥 사슬(○) + 빼뜨기(●)
+                <i className={styles.seamDot} /> 12시 이음선: 기둥 사슬(○){showSlip ? ' + 빼뜨기(●)' : ''}
               </span>
             </footer>
           </main>
         </div>
       </div>
 
-      <PrintSheet project={project} watermarkUrl={watermark.url} />
+      <PrintSheet project={project} watermarkUrl={watermark.url} showSlip={showSlip} />
 
       <IssueDialog
         open={issueOpen}
