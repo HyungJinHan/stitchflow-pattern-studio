@@ -2,6 +2,8 @@
 
 import { KeyRound, LogOut, Moon, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Hint } from './Hint';
 import type { Me } from '@/lib/client/api';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -31,19 +33,21 @@ export function ProfileMenu({
   const router = useRouter();
   const go = onNavigate ?? ((href: string) => router.push(href));
   const name = me?.username;
+  const [open, setOpen] = useState(false);
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="grid size-8 cursor-pointer place-items-center rounded-full border border-border bg-accent text-[13px] font-bold text-primary"
-          aria-label="내 계정 메뉴"
-          title={name ? `${name} · 내 계정` : '내 계정'}
-        >
-          {name ? name.slice(0, 1).toUpperCase() : <User className="size-4" />}
-        </button>
-      </DropdownMenuTrigger>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <Hint label={name ? `${name} · 내 계정` : '내 계정'} suppress={open}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="grid size-8 cursor-pointer place-items-center rounded-full border border-border bg-accent text-[13px] font-bold text-primary"
+            aria-label="내 계정 메뉴"
+          >
+            {name ? name.slice(0, 1).toUpperCase() : <User className="size-4" />}
+          </button>
+        </DropdownMenuTrigger>
+      </Hint>
       <DropdownMenuContent align="end" className="w-56">
         {name && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{name} · 로그인 중</DropdownMenuLabel>}
         <DropdownMenuItem

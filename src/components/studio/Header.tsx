@@ -6,7 +6,7 @@ import { HelpMenu } from '@/components/common/HelpMenu';
 import { ProfileMenu } from '@/components/common/ProfileMenu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Hint } from '@/components/common/Hint';
 import { useIsMac } from '@/hooks/useIsMac';
 import { shortcutText } from '@/lib/client/shortcuts';
 import type { ExportKind } from '@/hooks/useChartExport';
@@ -63,10 +63,12 @@ export function Header(p: Props) {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
-        <Button variant="ghost" size="sm" onClick={() => p.onNavigate('/')} title="전체 작품 정리 화면으로">
-          <ChevronLeft />
-          <span className="max-sm:hidden">작품 목록</span>
-        </Button>
+        <Hint label="전체 작품 목록으로">
+          <Button variant="ghost" size="sm" onClick={() => p.onNavigate('/')} aria-label="작품 목록">
+            <ChevronLeft />
+            <span className="max-sm:hidden">작품 목록</span>
+          </Button>
+        </Hint>
         <span className={styles.vsep} />
         <span className={styles.logo} aria-hidden>
           🧶
@@ -95,31 +97,31 @@ export function Header(p: Props) {
           {dirty && <span className={styles.dirtyDot} aria-hidden>●</span>}
           <span className="max-sm:hidden">{SAVE_LABEL[saveState]}</span>
         </span>
-        <Tooltip>
-          {/* 비활성 버튼은 마우스 이벤트를 받지 않아 감싼 span이 말풍선을 띄움 */}
-          <TooltipTrigger asChild>
-            <span className="inline-flex">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={p.onRevert}
-                disabled={!dirty || busy}
-                aria-label="되돌리기 (마지막으로 저장한 상태로)"
-              >
-                <Undo2 />
-              </Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">
-            되돌리기 · 마지막으로 저장한 상태로 <span className="opacity-70">({shortcutText('revert', mac)})</span>
-          </TooltipContent>
-        </Tooltip>
-        <Button onClick={p.onSave} disabled={!dirty || busy} title={`저장 (${shortcutText('save', mac)})`}>
-          저장
-        </Button>
+        {/* 꺼진 버튼에도 말풍선이 뜨도록 wrap — 왜 못 누르는지 알려 준다 */}
+        <Hint
+          wrap
+          label={dirty ? '되돌리기 · 마지막으로 저장한 상태로' : '되돌릴 변경이 없어요'}
+          shortcut={dirty ? shortcutText('revert', mac) : undefined}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={p.onRevert}
+            disabled={!dirty || busy}
+            aria-label="되돌리기 (마지막으로 저장한 상태로)"
+          >
+            <Undo2 />
+          </Button>
+        </Hint>
+        <Hint wrap label={dirty ? '저장' : '저장할 변경이 없어요'} shortcut={dirty ? shortcutText('save', mac) : undefined}>
+          <Button onClick={p.onSave} disabled={!dirty || busy}>
+            저장
+          </Button>
+        </Hint>
         <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} />
         <span className={styles.vsep} />
         <HelpMenu
+          hint="도움말 · 단축키 · 작성법 · 문의"
           items={[
             { icon: Keyboard, label: '단축키', shortcut: shortcutText('help', mac), onSelect: p.onShortcuts },
             { icon: BookOpen, label: '서술형 도안 작성법', onSelect: p.onGuide },

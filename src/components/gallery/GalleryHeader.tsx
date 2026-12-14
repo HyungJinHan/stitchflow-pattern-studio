@@ -40,7 +40,7 @@ export function GalleryHeader({
         <Button onClick={onCreate} disabled={creating}>
           <Plus />새 작품
         </Button>
-        <HelpMenu items={[{ icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: onIssue }]} />
+        <HelpMenu hint="도움말 · 문의 · 버그 알리기" items={[{ icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: onIssue }]} />
         <ProfileMenu
           me={me}
           theme={theme}

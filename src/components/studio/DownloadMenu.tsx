@@ -2,6 +2,8 @@
 
 import { Download, FileImage, FileText, PenTool, Printer } from 'lucide-react';
 import type { ExportKind } from '@/hooks/useChartExport';
+import { useState } from 'react';
+import { Hint } from '@/components/common/Hint';
 import { useIsMac } from '@/hooks/useIsMac';
 import { shortcutText } from '@/lib/client/shortcuts';
 import { Button } from '@/components/ui/button';
@@ -32,14 +34,17 @@ export function DownloadMenu({
   onPrint: () => void;
 }) {
   const mac = useIsMac();
+  const [open, setOpen] = useState(false);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" disabled={exporting} title="내려받기 · 인쇄" aria-label="내려받기">
-          <Download />
-          <span className="max-sm:hidden">{exporting ? '만드는 중…' : '내려받기 ▾'}</span>
-        </Button>
-      </DropdownMenuTrigger>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <Hint label="도안을 이미지 · PDF · SVG로 받거나 인쇄" suppress={open}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" disabled={exporting} aria-label="내려받기">
+            <Download />
+            <span className="max-sm:hidden">{exporting ? '만드는 중…' : '내려받기 ▾'}</span>
+          </Button>
+        </DropdownMenuTrigger>
+      </Hint>
       <DropdownMenuContent align="end" className="w-72">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">지금 파츠 도안을 파일로</DropdownMenuLabel>
         {ITEMS.map((it) => (
