@@ -223,6 +223,11 @@
   white-space: nowrap;
   color: var(--muted);
 }
+.keyHint {
+  margin-left: 6px;
+  color: var(--muted);
+}
+
 .keyPlus {
   margin: 0 3px;
   color: var(--muted);

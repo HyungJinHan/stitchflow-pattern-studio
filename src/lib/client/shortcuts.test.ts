@@ -20,6 +20,7 @@ describe('단축키', () => {
     expect(keysOf(byId('save'), false)).toEqual(['Ctrl', 'S']);
     expect(keysOf(byId('revert'), true)).toEqual(['⌘', '⌥', 'Z']);
     expect(keysOf(byId('help'), false)).toEqual(['?']);
+    expect(byId('help').hint).toBe('Shift + /');
   });
 
   it('저장: Ctrl+S (윈도우) · ⌘S (맥), 글을 쓰는 중에도', () => {
