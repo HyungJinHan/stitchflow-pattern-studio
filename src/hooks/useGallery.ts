@@ -1,0 +1,61 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { useOnline } from '@/hooks/useOnline';
+import { api, type AppConfig, type Me, type ProjectSummary } from '@/lib/client/api';
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** 작품 목록 화면의 데이터: 목록 · 설정 · 로그인 정보, 새 작품 · 삭제 */
+export function useGallery() {
+  const router = useRouter();
+  const online = useOnline();
+  const [items, setItems] = useState<ProjectSummary[] | null>(null);
+  const [config, setConfig] = useState<AppConfig | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
+  /** 새 작품 · 삭제 같은 동작의 오류 (목록 위 한 줄) */
+  const [error, setError] = useState<string | null>(null);
+  /** 목록 자체를 못 불러온 오류 (목록 자리에 오류 화면) */
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const loadList = useCallback(() => {
+    setLoadError(null);
+    api.listProjects().then(setItems, (e) => setLoadError(message(e)));
+  }, []);
+
+  useEffect(() => {
+    loadList();
+    api.config().then(setConfig, () => undefined);
+    api.me().then(setMe, () => undefined);
+  }, [loadList]);
+
+  // 인터넷이 끊겨 못 불러왔다면, 다시 연결될 때 저절로 다시 불러온다
+  useEffect(() => {
+    if (online && loadError && !items) loadList();
+  }, [online]);
+
+  const create = async () => {
+    setBusy(true);
+    try {
+      const p = await api.createProject('새 작품');
+      router.push(`/projects/${p.id}`);
+    } catch (e) {
+      setError(message(e));
+      setBusy(false);
+    }
+  };
+
+  const remove = async (p: ProjectSummary) => {
+    if (!confirm(`'${p.title}' 작품을 삭제할까요? 사진도 함께 지워지며 되돌릴 수 없습니다.`)) return;
+    try {
+      await api.deleteProject(p.id);
+      setItems((list) => list?.filter((x) => x.id !== p.id) ?? null);
+    } catch (e) {
+      setError(message(e));
+    }
+  };
+
+  return { items, config, me, online, error, loadError, busy, loadList, create, remove };
+}

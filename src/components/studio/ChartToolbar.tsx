@@ -1,0 +1,67 @@
+'use client';
+
+import type { ExportKind } from '@/hooks/useChartExport';
+import { STITCHES } from '@/lib/crochet/stitches';
+import type { StitchId } from '@/lib/crochet/types';
+import { SaveMenu } from './SaveMenu';
+import styles from './Studio.module.css';
+
+interface Props {
+  useYarn: boolean;
+  onUseYarn: (v: boolean) => void;
+  yarn: string;
+  onYarn: (v: string) => void;
+  hasColors: boolean;
+  onClearColors: () => void;
+  showSlip: boolean;
+  onShowSlip: (v: boolean) => void;
+  zoom: number;
+  onZoom: (fn: (z: number) => number) => void;
+  exporting: boolean;
+  onExport: (kind: ExportKind) => void;
+  tool: StitchId | null;
+  onClearTool: () => void;
+}
+
+/** 도안 위 도구 줄: 실 색상 · 빼뜨기 표시 · 확대 · 저장 · 도움말 */
+export function ChartToolbar(p: Props) {
+  return (
+    <div className={styles.toolbar}>
+      <div className={styles.group}>
+        <label className={styles.yarn} title="체크하면 수정한 코에 실 색상을 칠합니다">
+          <input type="checkbox" checked={p.useYarn} onChange={(e) => p.onUseYarn(e.target.checked)} />
+          실 색상
+          <input type="color" value={p.yarn} onChange={(e) => p.onYarn(e.target.value)} />
+        </label>
+        <button className="btn btn-sm" onClick={p.onClearColors} disabled={!p.hasColors}>
+          색 지우기
+        </button>
+        <label className={styles.yarn} title="단 끝 빼뜨기(●)를 도안에 그릴지 — 저장 · 출력에도 적용">
+          <input type="checkbox" checked={p.showSlip} onChange={(e) => p.onShowSlip(e.target.checked)} />
+          빼뜨기 표시
+        </label>
+        <span className={styles.sep} />
+        <button className="btn btn-sm" onClick={() => p.onZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1)))} aria-label="축소">
+          −
+        </button>
+        <span className={styles.zoom}>{Math.round(p.zoom * 100)}%</span>
+        <button className="btn btn-sm" onClick={() => p.onZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label="확대">
+          +
+        </button>
+        <SaveMenu exporting={p.exporting} onExport={p.onExport} />
+      </div>
+      <div className={styles.help}>
+        {p.tool ? (
+          <>
+            <b>{STITCHES[p.tool].name}</b> 선택됨 — 코를 누르면 교체, <b>+</b> 는 끼워넣기, 점선은 새 단{' '}
+            <button className="btn btn-sm btn-ghost" onClick={p.onClearTool}>
+              선택 해제
+            </button>
+          </>
+        ) : (
+          <>기호를 끌어다 코 위(교체)·코 사이 +(끼워넣기)·바깥 점선(새 단)에 놓기 · 클릭: 기호 순환 · 우클릭: 삭제</>
+        )}
+      </div>
+    </div>
+  );
+}
