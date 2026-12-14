@@ -30,10 +30,20 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
   const [err, setErr] = useState<string | null>(null);
   const [list, setList] = useState<{ repo: string | null; api: boolean; issues: IssueSummary[]; error: string | null } | null>(null);
 
+  const [loading, setLoading] = useState(false);
+  const reload = () => {
+    setLoading(true);
+    api
+      .listIssues()
+      .then(setList)
+      .catch((e) => setErr(String(e.message ?? e)))
+      .finally(() => setLoading(false));
+  };
+
   useEffect(() => {
     if (!open) return;
     setErr(null);
-    api.listIssues().then(setList).catch((e) => setErr(String(e.message ?? e)));
+    reload();
   }, [open]);
 
   const submit = async () => {
@@ -109,11 +119,16 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
         <div className={styles.issueList}>
           <div className={styles.listHead}>
             최근 이슈
-            {list?.repo && (
-              <a href={`https://github.com/${list.repo}/issues`} target="_blank" rel="noreferrer">
-                전체 보기 ↗
-              </a>
-            )}
+            <span className={styles.listTools}>
+              <button type="button" className="btn btn-sm btn-ghost" onClick={reload} disabled={loading} title="GitHub 에서 다시 불러오기">
+                {loading ? '불러오는 중…' : '↻ 새로고침'}
+              </button>
+              {list?.repo && (
+                <a href={`https://github.com/${list.repo}/issues`} target="_blank" rel="noreferrer">
+                  전체 보기 ↗
+                </a>
+              )}
+            </span>
           </div>
           {!list && <p className={styles.dim}>불러오는 중…</p>}
           {list?.error && <p className={styles.error}>{list.error}</p>}

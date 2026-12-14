@@ -126,7 +126,13 @@
   color: var(--muted);
   display: flex;
   justify-content: space-between;
+  align-items: center;
   margin-bottom: 6px;
+}
+.listTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .listHead a {
   color: var(--accent);
