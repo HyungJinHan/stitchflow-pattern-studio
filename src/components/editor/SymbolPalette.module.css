@@ -10,17 +10,6 @@
   overflow-y: auto;
 }
 
-/* «더 있음» 페이드 — 끝까지 내리지 않았을 때만 아래 끝에 붙는다 (Notion · 슬랙 사이드바 방식) */
-.moreFade {
-  position: sticky;
-  bottom: -8px;
-  flex-shrink: 0;
-  height: 32px;
-  margin: -32px -6px -8px;
-  background: linear-gradient(transparent, var(--panel) 85%);
-  pointer-events: none;
-}
-
 .title {
   font-size: 11px;
   font-weight: 700;
@@ -120,19 +109,6 @@
     border-right: none;
     border-bottom: 1px solid var(--border);
     overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
-  .palette::-webkit-scrollbar {
-    display: none;
-  }
-  .moreFade {
-    bottom: auto;
-    right: -6px;
-    height: auto;
-    width: 32px;
-    margin: -8px -6px -8px -32px;
-    background: linear-gradient(to right, transparent, var(--panel) 85%);
   }
   .title {
     display: none;
