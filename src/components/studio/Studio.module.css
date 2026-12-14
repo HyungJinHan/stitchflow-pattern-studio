@@ -238,16 +238,6 @@
   opacity: 1;
 }
 
-.loading,
-.fatal {
-  height: 100dvh;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  color: var(--muted);
-  gap: 8px;
-}
-
 @media (max-width: 900px) {
   .app {
     height: auto;
@@ -276,11 +266,6 @@
   }
 }
 
-.fatalActions {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-}
 .back {
   white-space: nowrap;
 }

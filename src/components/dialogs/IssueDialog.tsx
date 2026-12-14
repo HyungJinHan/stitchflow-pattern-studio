@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, type IssueSummary } from '@/lib/client/api';
 import type { IssueInput } from '@/lib/schemas';
 import { Dialog } from './Dialog';
+import { StitchLoader } from '@/components/feedback/StitchLoader';
 import styles from './Dialog.module.css';
 
 interface Props {
@@ -130,7 +131,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
               )}
             </span>
           </div>
-          {!list && <p className={styles.dim}>불러오는 중…</p>}
+          {!list && <StitchLoader size={56} label="이슈를 불러오는 중…" />}
           {list?.error && <p className={styles.error}>{list.error}</p>}
           {list && !list.error && list.issues.length === 0 && <p className={styles.dim}>아직 이슈가 없습니다.</p>}
           <ul>

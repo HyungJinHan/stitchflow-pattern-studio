@@ -20,6 +20,10 @@ export function useProjectStore(projectIdParam: string) {
   const [project, setProject] = useState<Project | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [error, setError] = useState<string | null>(null);
+  /** 처음 불러오기에서 작품이 없었는지 (404) */
+  const [notFound, setNotFound] = useState(false);
+  /** 처음 불러오기 다시 시도 횟수 — 바뀌면 다시 불러온다 */
+  const [attempt, setAttempt] = useState(0);
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<{ title?: string; data?: ProjectData } | null>(null);
@@ -90,10 +94,12 @@ export function useProjectStore(projectIdParam: string) {
         setProject(p);
         setProjects(list);
       } catch (e) {
-        setError(e instanceof ApiError && e.status === 404 ? '작품을 찾을 수 없습니다. 삭제되었을 수 있습니다.' : e instanceof Error ? e.message : String(e));
+        const missing = e instanceof ApiError && e.status === 404;
+        setNotFound(missing);
+        setError(missing ? '작품을 찾을 수 없습니다. 삭제되었을 수 있습니다.' : e instanceof Error ? e.message : String(e));
       }
     })();
-  }, [projectIdParam]);
+  }, [projectIdParam, attempt]);
 
   // 탭을 닫기 전 저장
   useEffect(() => {
@@ -136,6 +142,13 @@ export function useProjectStore(projectIdParam: string) {
     project,
     saveState,
     error,
+    notFound,
+    /** 처음 불러오기를 다시 시도 */
+    retryLoad: () => {
+      setError(null);
+      setNotFound(false);
+      setAttempt((n) => n + 1);
+    },
     clearError: () => setError(null),
     setProject,
     create,

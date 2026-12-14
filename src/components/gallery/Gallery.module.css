@@ -314,3 +314,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* 스켈레톤 썸네일: 칸을 꽉 채운다 */
+.thumbBone {
+  position: absolute;
+  inset: 0;
+  height: 100% !important;
+  border-radius: 0;
+}

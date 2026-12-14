@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
+import { Bone } from '@/components/feedback/Bone';
 import { useTheme } from '@/hooks/useTheme';
 import { api, type AppConfig, type Me, type ProjectSummary } from '@/lib/client/api';
 import { computeLayout } from '@/lib/crochet/layout';
 import { parsePattern } from '@/lib/crochet/parser';
 import { SHAPE_LABEL } from '@/lib/crochet/presets';
+import { GallerySkeleton } from './GallerySkeleton';
 import styles from './Gallery.module.css';
 
 type Sort = 'recent' | 'title' | 'parts';
@@ -120,10 +122,10 @@ export function Gallery() {
 
       <main className={styles.main}>
         <section className={styles.stats} aria-label="전체 요약">
-          <Stat label="작품" value={stats.projects} />
-          <Stat label="완성 사진" value={stats.photos} />
-          <Stat label="파츠 종류" value={stats.kinds} />
-          <Stat label="전체 조각" value={stats.pieces} />
+          <Stat loading={!items && !error} label="작품" value={stats.projects} />
+          <Stat loading={!items && !error} label="완성 사진" value={stats.photos} />
+          <Stat loading={!items && !error} label="파츠 종류" value={stats.kinds} />
+          <Stat loading={!items && !error} label="전체 조각" value={stats.pieces} />
         </section>
 
         <div className={styles.toolbar}>
@@ -153,7 +155,7 @@ export function Gallery() {
           </p>
         )}
 
-        {!items && !error && <p className={styles.empty}>불러오는 중…</p>}
+        {!items && !error && <GallerySkeleton />}
 
         {items && items.length === 0 && (
           <div className={styles.empty}>
@@ -215,10 +217,10 @@ export function Gallery() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value, loading }: { label: string; value: number; loading?: boolean }) {
   return (
     <div className={styles.stat}>
-      <span className={styles.statValue}>{nf.format(value)}</span>
+      <span className={styles.statValue}>{loading ? <Bone w={36} h={26} /> : nf.format(value)}</span>
       <span className={styles.statLabel}>{label}</span>
     </div>
   );

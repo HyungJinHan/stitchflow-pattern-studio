@@ -1,0 +1,89 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  /* 아주 빨리 끝나는 로딩에서 깜빡이지 않게 잠깐 뒤에 나타난다 */
+  animation: appear 0.2s ease-out 0.12s both;
+}
+.inline {
+  flex-direction: row;
+  gap: 8px;
+}
+
+.svg {
+  overflow: visible;
+}
+.guide {
+  fill: none;
+  stroke: var(--guide);
+  stroke-dasharray: 2 4;
+}
+.ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+  /* SVG 안에서 자기 중심을 축으로 돈다 */
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: turn 6s linear infinite;
+}
+.chain {
+  fill: none;
+  stroke: var(--seam);
+  stroke-width: 1.6;
+}
+.stitch line {
+  stroke: var(--ink);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+.stitch {
+  opacity: 0;
+  animation: stitch 1.6s ease-out infinite;
+}
+
+.label {
+  font-size: 13px;
+}
+
+@keyframes stitch {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .stitch,
+  .wrap {
+    animation: none;
+  }
+  .stitch {
+    opacity: 1;
+  }
+}
