@@ -14,26 +14,31 @@ interface Props {
   onPhoto: () => void;
   onPrint: () => void;
   onIssue: () => void;
-  /** 저장을 마친 뒤 다른 화면으로 이동 */
+  onShortcuts: () => void;
+  onSave: () => void;
+  onRevert: () => void;
+  /** 다른 화면으로 이동 (저장 안 된 내용이 있으면 먼저 묻는다) */
   onNavigate: (href: string) => void;
+  /** 저장 안 된 내용이 있으면 먼저 묻고 action 을 한다 */
+  guard: (action: () => void | Promise<void>) => void;
 }
 
 const SAVE_LABEL: Record<Store['saveState'], string> = {
   idle: '',
-  dirty: '수정됨',
+  dirty: '저장 안 됨',
   saving: '저장 중…',
   saved: '저장됨',
   error: '저장 실패',
   offline: '연결되면 저장',
 };
 
-export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue, onNavigate }: Props) {
+export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue, onShortcuts, onSave, onRevert, onNavigate, guard }: Props) {
   const [menu, setMenu] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
     api.me().then(setMe).catch(() => undefined);
   }, []);
-  const { project, projects, config, saveState } = store;
+  const { project, projects, config, saveState, dirty } = store;
   if (!project) return null;
 
   return (
@@ -82,10 +87,12 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
               ))}
               <button
                 className={styles.menuNew}
-                onClick={async () => {
+                onClick={() => {
                   setMenu(false);
-                  const p = await store.create();
-                  onNavigate(`/projects/${p.id}`);
+                  guard(async () => {
+                    const p = await store.create();
+                    onNavigate(`/projects/${p.id}`);
+                  });
                 }}
               >
                 + 새 작품
@@ -93,9 +100,28 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
             </div>
           )}
         </div>
-        <span className={`${styles.save} ${saveState === 'error' ? styles.saveErr : saveState === 'offline' ? styles.saveWait : ''}`} title={store.error ?? ''}>
-          {SAVE_LABEL[saveState]}
-        </span>
+        <div className={styles.saveBox}>
+          <button
+            type="button"
+            className={`btn btn-sm ${dirty ? 'btn-primary' : ''}`}
+            onClick={onSave}
+            disabled={!dirty || saveState === 'saving'}
+            title="저장 (Ctrl+S · ⌘S)"
+          >
+            {dirty && <span className={styles.dirtyDot} aria-hidden>●</span>}
+            저장
+          </button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={onRevert} disabled={!dirty || saveState === 'saving'} title="마지막으로 저장한 상태로 되돌리기">
+            ↺ 되돌리기
+          </button>
+          <span
+            className={`${styles.save} ${saveState === 'error' ? styles.saveErr : saveState === 'offline' || saveState === 'dirty' ? styles.saveWait : ''}`}
+            title={store.error ?? ''}
+            role="status"
+          >
+            {SAVE_LABEL[saveState]}
+          </span>
+        </div>
         {config?.storage === 'file' && (
           <span className={styles.devBadge} title="Supabase 환경변수가 없어 .data/ 폴더에 저장 중">
             로컬 파일 저장
@@ -103,6 +129,9 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
         )}
       </div>
       <div className={styles.actions}>
+        <button className="btn" onClick={onShortcuts} title="단축키 보기 (?)">
+          ⌘ 단축키
+        </button>
         <button className="btn" onClick={onToggleTheme}>
           {theme === 'dark' ? '☀️ 라이트' : '🌙 다크'}
         </button>
@@ -123,11 +152,12 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
         {me?.username && (
           <button
             className="btn btn-ghost"
-            onClick={async () => {
-              await store.flush();
-              await api.logout();
-              location.href = '/login';
-            }}
+            onClick={() =>
+              guard(async () => {
+                await api.logout();
+                location.href = '/login';
+              })
+            }
           >
             로그아웃
           </button>
