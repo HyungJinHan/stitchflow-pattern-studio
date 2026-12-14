@@ -1,6 +1,6 @@
 'use client';
 
-import { LATEST_RELEASE, RELEASES, SECTION_TITLE, type Release } from '@/lib/releases';
+import { LATEST_RELEASE, MAX_IN_APP, RELEASES, RELEASES_URL, SECTION_TITLE, type Release } from '@/lib/releases';
 import { Dialog } from './Dialog';
 
 function formatDate(d: string): string {
@@ -8,19 +8,24 @@ function formatDate(d: string): string {
   return `${y}년 ${m}월 ${day}일`;
 }
 
-function ReleaseBlock({ r }: { r: Release }) {
+function ReleaseHead({ r }: { r: Release }) {
   return (
-    <article className="flex flex-col gap-3">
-      <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <h3 className="m-0 text-[15px] font-bold">v{r.version}</h3>
-        <span className="text-[14px] font-semibold">{r.title}</span>
-        {r === LATEST_RELEASE && (
-          <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-primary">최신</span>
-        )}
-        <time dateTime={r.date} className="ml-auto text-xs text-muted-foreground">
-          {formatDate(r.date)}
-        </time>
-      </header>
+    <span className="flex flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
+      <h3 className="m-0 text-[15px] font-bold">v{r.version}</h3>
+      <span className="text-[14px] font-semibold">{r.title}</span>
+      {r === LATEST_RELEASE && (
+        <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-primary">최신</span>
+      )}
+      <time dateTime={r.date} className="ml-auto text-xs text-muted-foreground">
+        {formatDate(r.date)}
+      </time>
+    </span>
+  );
+}
+
+function ReleaseBody({ r }: { r: Release }) {
+  return (
+    <div className="flex flex-col gap-3 pt-3">
       {r.intro && <p className="m-0 text-muted-foreground">{r.intro}</p>}
       {r.sections.map((s) => (
         <section key={s.kind} className="flex flex-col gap-1.5">
@@ -35,21 +40,41 @@ function ReleaseBlock({ r }: { r: Release }) {
           </ul>
         </section>
       ))}
-    </article>
+    </div>
   );
 }
 
-/** 도움말 → «새 소식»: 릴리스 노트(src/lib/releases.ts)를 최신부터 보여 준다 */
+/**
+ * 도움말 → «새 소식»: 릴리스 노트(src/lib/releases.ts)를 최신부터 보여 준다 (12-14 형진님 결정)
+ *  - 최신 버전만 펼쳐 두고, 이전 버전은 제목 한 줄 — 누르면 펼친다 (앱 업데이트 내역 화면에서 흔한 방식)
+ *  - 앱에는 최근 MAX_IN_APP 개까지만, 그보다 오래된 소식은 GitHub 릴리스 링크로
+ */
 export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const shown = RELEASES.slice(0, MAX_IN_APP);
+  const hidden = RELEASES.length - shown.length;
   return (
     <Dialog open={open} onClose={onClose} title="새 소식" medium>
-      <div className="flex flex-col gap-6">
-        {RELEASES.map((r, i) => (
-          <div key={r.version} className={i > 0 ? 'border-t border-border pt-5' : undefined}>
-            <ReleaseBlock r={r} />
-          </div>
+      <div className="flex flex-col">
+        {shown.map((r, i) => (
+          <details key={r.version} open={i === 0} className={`group ${i > 0 ? 'border-t border-border' : ''} py-3 first:pt-0`}>
+            <summary className="-mx-1 flex cursor-pointer list-none items-baseline gap-2 rounded-md px-1 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
+              <span aria-hidden className="w-3 shrink-0 text-sm text-muted-foreground transition-transform group-open:rotate-90">
+                ▸
+              </span>
+              <ReleaseHead r={r} />
+            </summary>
+            <div className="pl-5">
+              <ReleaseBody r={r} />
+            </div>
+          </details>
         ))}
       </div>
+      <p className="m-0 mt-2 border-t border-border pt-3 text-xs text-muted-foreground">
+        {hidden > 0 ? `이전 소식 ${hidden}개를 포함한 ` : ''}
+        <a href={RELEASES_URL} target="_blank" rel="noreferrer" className="text-primary no-underline hover:underline">
+          전체 업데이트 내역은 GitHub 릴리스에서 볼 수 있어요 ›
+        </a>
+      </p>
     </Dialog>
   );
 }
