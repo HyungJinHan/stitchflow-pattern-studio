@@ -43,6 +43,9 @@
   color: var(--muted);
   min-width: 48px;
 }
+.saveWait {
+  color: var(--warn);
+}
 .saveErr {
   color: var(--err);
 }
