@@ -1,0 +1,61 @@
+# main 에 병합될 때 package.json 버전의 태그가 아직 없으면 → 태그 + GitHub 릴리스를 만든다.
+# 본문은 src/lib/releases.ts (앱 안 «새 소식»과 같은 원본) 에서 npm run release:notes 로 만든다.
+# 릴리스하려면: 노트 추가 → package.json 버전 올림 → PR 병합. 버전이 그대로면 아무것도 안 한다.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then
+            echo "v$V 태그가 이미 있어 건너뜁니다."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.v.outputs.skip == 'false'
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+        if: steps.v.outputs.skip == 'false'
+
+      # 버전 = 최신 노트(releases.test.ts) 등 테스트가 통과해야 릴리스한다
+      - name: Unit tests
+        if: steps.v.outputs.skip == 'false'
+        run: npm test
+
+      - name: Create tag and release
+        if: steps.v.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          npm run -s release:notes -- "$V" > release-notes.md
+          TITLE=$(npm run -s release:notes -- "$V" --title)
+          gh release create "v$V" \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
+            --notes-file release-notes.md \
+            --latest
