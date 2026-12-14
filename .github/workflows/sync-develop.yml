@@ -1,0 +1,55 @@
+# 배포(main 병합) 뒤 develop 을 main 에 맞춘다 — «main is N commits ahead of develop» 이 쌓이지 않게.
+# - main 에서 CI(check)가 통과하면 실행된다.
+# - develop 이 main 뒤에만 있으면(보통의 배포) develop 을 그 커밋으로 앞으로 옮긴다(fast-forward, 새 커밋 없음).
+#   이 커밋은 이미 check 를 통과해서 develop 보호 규칙(check 필수)을 지킨다.
+# - develop 에 아직 배포 안 된 커밋이 있으면(핫픽스 사이 develop 작업 등) 옮길 수 없으니
+#   main → develop 역병합 PR 을 만들어 둔다.
+# 주의: workflow_run 은 기본 브랜치(develop)에 있는 이 파일로 돈다.
+name: Sync develop
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-develop
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward develop, or open a back-merge PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git fetch origin main develop
+          if git merge-base --is-ancestor "$SHA" origin/develop; then
+            echo "develop 에 이미 $SHA 가 들어 있어 할 일이 없습니다."
+            exit 0
+          fi
+          if git merge-base --is-ancestor origin/develop "$SHA"; then
+            git push origin "$SHA:refs/heads/develop"
+            echo "develop 을 $SHA 로 앞으로 옮겼습니다 (fast-forward)."
+            exit 0
+          fi
+          OPEN=$(gh pr list --base develop --head main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$OPEN" ]; then
+            echo "역병합 PR #$OPEN 이 이미 열려 있습니다."
+            exit 0
+          fi
+          gh pr create --base develop --head main \
+            --title "역병합: main → develop" \
+            --body "develop 에 아직 배포 안 된 커밋이 있어 develop 을 main 으로 앞으로 옮길 수 없습니다 (예: 핫픽스 사이 develop 작업). main 의 변경을 develop 에 merge 커밋으로 넣어 주세요. (Sync develop 워크플로가 만든 PR)"
