@@ -44,6 +44,19 @@ export const STITCHES: Record<StitchId, StitchInfo> = {
   hdc_pop4: { name: '긴뜨기 4코 팝콘뜨기',      short: '긴팝콘4', label: '⬭T4', consume: 1, produce: 1, height: 2, counted: true },
   hdc_pop5: { name: '긴뜨기 5코 팝콘뜨기',      short: '긴팝콘5', label: '⬭T5', consume: 1, produce: 1, height: 2, counted: true },
   dc_pop5:  { name: '한길긴뜨기 5코 팝콘뜨기',  short: '한길팝콘5', label: '⬭Ŧ5', consume: 1, produce: 1, height: 3, counted: true },
+  // 무늬 · 장식 (12-14 형진님이 뜨는 법을 권장안에 맡김 — 작성법에 적고, 틀리면 사용자 문의로 고친다)
+  //  건너뛰기   : 이전 단 1자리를 비워 둔다 (코는 안 생김)
+  //  피코뜨기   : 사슬 3코 → 첫 사슬에 빼뜨기로 고리. 이전 단 자리를 안 쓰고 콧수에도 안 센다
+  //  피코빼뜨기 : 사슬 3코 → 바로 앞 코 머리에 빼뜨기. 콧수는 피코와 같다
+  //  X자뜨기    : 1코 건너 한길긴뜨기 → 건너뛴 코에 한길긴뜨기 (앞 코를 감싸 교차). 2자리 → 2코
+  //  조개뜨기   : 한 자리에 한길긴뜨기 5코 (부채꼴). 1자리 → 5코
+  //  솔잎뜨기   : 한 자리에 한길긴뜨기 7코 (큰 부채꼴). 1자리 → 7코
+  sk:       { name: '건너뛰기',   short: '건너뛰기', label: '·',  consume: 1, produce: 0, height: 0, counted: false },
+  picot:    { name: '피코뜨기',   short: '피코',     label: 'ꝏ',  consume: 0, produce: 0, height: 0, counted: false },
+  picot_sl: { name: '피코빼뜨기', short: '피코빼',   label: 'ꝏ●', consume: 0, produce: 0, height: 0, counted: false },
+  xdc:      { name: 'X자뜨기',    short: 'X자',      label: 'Ŧ✕', consume: 2, produce: 2, height: 3, counted: true },
+  shell5:   { name: '조개뜨기',   short: '조개',     label: 'Ŧ⁵', consume: 1, produce: 5, height: 3, counted: true },
+  pine7:    { name: '솔잎뜨기',   short: '솔잎',     label: 'Ŧ⁷', consume: 1, produce: 7, height: 3, counted: true },
 };
 
 /** 팔레트 · 작성법 표의 기호 분류 */
@@ -54,10 +67,11 @@ export interface StitchGroup {
 }
 
 export const STITCH_GROUPS: StitchGroup[] = [
-  { id: 'basic', title: '기본', syms: ['sc', 'hdc', 'dc', 'tr', 'ch', 'sl', 'rsc'] },
+  { id: 'basic', title: '기본', syms: ['sc', 'hdc', 'dc', 'tr', 'ch', 'sl', 'rsc', 'sk'] },
   { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'hdc_inc', 'hdc_dec', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog'] },
   { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob3', 'dc_bob3', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop5'] },
   { id: 'post', title: '걸어뜨기', syms: ['fpdc', 'bpdc'] },
+  { id: 'pattern', title: '무늬 · 장식', syms: ['shell5', 'pine7', 'xdc', 'picot', 'picot_sl'] },
 ];
 
 /** 전체 기호 (분류 순서) */
@@ -68,9 +82,10 @@ export const ALL_SYMS: StitchId[] = STITCH_GROUPS.flatMap((g) => g.syms);
  * 기본 · 늘리기 · 줄이기는 예전 순서를 그대로 두고(짧은 → 늘리기 → 줄이기 …) 새 기호를 끝에 붙인다.
  */
 const CYCLES: StitchId[][] = [
-  ['sc', 'inc', 'dec', 'hdc', 'hdc_inc', 'dc', 'dc_inc', 'inc3', 'hdc_dec', 'dc_dec', 'tr', 'ch', 'sl', 'dc_inc3', 'dc3tog', 'rsc'],
+  ['sc', 'inc', 'dec', 'hdc', 'hdc_inc', 'dc', 'dc_inc', 'inc3', 'hdc_dec', 'dc_dec', 'tr', 'ch', 'sl', 'dc_inc3', 'dc3tog', 'rsc', 'sk'],
   STITCH_GROUPS[2].syms,
   STITCH_GROUPS[3].syms,
+  STITCH_GROUPS[4].syms,
 ];
 
 export function nextStitch(sym: StitchId): StitchId {
@@ -80,7 +95,7 @@ export function nextStitch(sym: StitchId): StitchId {
 
 /** 팔레트 · 표에서 기호 세로 길이 (기둥 높이에 맞춰) */
 export function glyphHeight(sym: StitchId, small = false): number {
-  const h = [16, 16, 18, 20, 22][STITCHES[sym].height] ?? 18;
+  const h = [18, 16, 18, 20, 22][STITCHES[sym].height] ?? 18;
   return small ? h - 2 : h;
 }
 
@@ -100,6 +115,12 @@ const ALIASES: [string, StitchId][] = [
   ['긴뜨기3코구슬뜨기', 'hdc_bob3'],
   ['한길긴뜨기3코구슬뜨기', 'dc_bob3'], ['1길긴뜨기3코구슬뜨기', 'dc_bob3'],
   ['한길긴뜨기5코구슬뜨기', 'dc_bob5'], ['1길긴뜨기5코구슬뜨기', 'dc_bob5'],
+  ['건너뛰기', 'sk'], ['건너뛰고', 'sk'], ['건너뛰어', 'sk'], ['skip', 'sk'],
+  ['피코뜨기', 'picot'], ['피코', 'picot'], ['picot', 'picot'],
+  ['피코빼뜨기', 'picot_sl'], ['빼뜨기피코', 'picot_sl'],
+  ['x자뜨기', 'xdc'], ['x자교차뜨기', 'xdc'], ['교차뜨기', 'xdc'], ['한길긴뜨기교차뜨기', 'xdc'],
+  ['조개뜨기', 'shell5'], ['한길긴뜨기5코조개뜨기', 'shell5'], ['1길긴뜨기5코조개뜨기', 'shell5'],
+  ['솔잎뜨기', 'pine7'], ['한길긴뜨기7코솔잎뜨기', 'pine7'], ['1길긴뜨기7코솔잎뜨기', 'pine7'],
   ['긴뜨기4코팝콘뜨기', 'hdc_pop4'], ['긴뜨기5코팝콘뜨기', 'hdc_pop5'],
   ['한길긴뜨기5코팝콘뜨기', 'dc_pop5'], ['1길긴뜨기5코팝콘뜨기', 'dc_pop5'],
   ['짧은뜨기3코늘리기', 'inc3'], ['3코늘리기', 'inc3'], ['짧은3코늘리기', 'inc3'],
