@@ -11,6 +11,8 @@
 @theme inline {
   --color-background: var(--panel);
   --color-foreground: var(--text);
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--text);
   --color-primary: var(--accent);
   --color-primary-foreground: #ffffff;
   --color-secondary: var(--panel-2);

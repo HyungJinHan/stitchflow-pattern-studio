@@ -67,63 +67,6 @@
   color: var(--warn);
 }
 
-.menuWrap {
-  position: relative;
-}
-.menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 50;
-  min-width: 240px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-  padding: 4px;
-  max-height: 60vh;
-  overflow-y: auto;
-}
-.menuItem {
-  display: flex;
-  border-radius: 6px;
-}
-.menuItem:hover,
-.menuActive {
-  background: var(--accent-soft);
-}
-.menuItem button,
-.menuNew {
-  border: none;
-  background: none;
-  color: var(--text);
-  text-align: left;
-  padding: 7px 10px;
-  cursor: pointer;
-  font-size: 13px;
-}
-.menuItem button:first-child {
-  flex: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-.menuItem small {
-  color: var(--muted);
-}
-.menuDel {
-  color: var(--muted) !important;
-}
-.menuDel:hover {
-  color: var(--err) !important;
-}
-.menuNew {
-  width: 100%;
-  color: var(--accent);
-  font-weight: 600;
-  border-top: 1px solid var(--border);
-}
-
 /* ── 작업 영역 ── */
 .workspace {
   flex: 1;
@@ -283,29 +226,3 @@
   white-space: nowrap;
 }
 
-/* 도안 저장 메뉴 */
-.saveMenu {
-  min-width: 220px;
-}
-.saveItem {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 100%;
-  padding: 8px 10px;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-  font-size: 13px;
-}
-.saveItem:hover {
-  background: var(--accent-soft);
-}
-.saveItem small {
-  color: var(--muted);
-  font-size: 11px;
-}

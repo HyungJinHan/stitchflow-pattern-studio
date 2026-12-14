@@ -4,6 +4,14 @@ import { useConfirm } from '@/components/ui/confirm';
 import { useEffect, useState } from 'react';
 import { api, type Me } from '@/lib/client/api';
 import type { useProjectStore } from '@/hooks/useProjectStore';
+import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import styles from './Studio.module.css';
 
 type Store = ReturnType<typeof useProjectStore>;
@@ -34,7 +42,6 @@ const SAVE_LABEL: Record<Store['saveState'], string> = {
 };
 
 export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue, onShortcuts, onSave, onRevert, onNavigate, guard }: Props) {
-  const [menu, setMenu] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
     api.me().then(setMe).catch(() => undefined);
@@ -57,57 +64,58 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
           onChange={(e) => store.setTitle(e.target.value)}
           aria-label="작품 제목"
         />
-        <div className={styles.menuWrap}>
-          <button className="btn btn-sm" onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
-            작품 {projects.length} ▾
-          </button>
-          {menu && (
-            <div className={styles.menu} onMouseLeave={() => setMenu(false)}>
-              {projects.map((p) => (
-                <div key={p.id} className={`${styles.menuItem} ${p.id === project.id ? styles.menuActive : ''}`}>
-                  <button
-                    onClick={() => {
-                      setMenu(false);
-                      if (p.id !== project.id) onNavigate(`/projects/${p.id}`);
-                    }}
-                  >
-                    {p.title}
-                    <small>{new Date(p.updatedAt).toLocaleDateString('ko-KR')}</small>
-                  </button>
-                  <button
-                    className={styles.menuDel}
-                    title="삭제"
-                    onClick={async () => {
-                      const ok = await confirm({
-                        title: `'${p.title}' 작품을 삭제할까요?`,
-                        description: '사진도 함께 지워지며 되돌릴 수 없습니다.',
-                        action: '삭제',
-                        destructive: true,
-                      });
-                      if (!ok) return;
-                      await store.remove(p.id);
-                      if (p.id === project.id) onNavigate('/');
-                    }}
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-              <button
-                className={styles.menuNew}
-                onClick={() => {
-                  setMenu(false);
-                  guard(async () => {
-                    const p = await store.create();
-                    onNavigate(`/projects/${p.id}`);
-                  });
-                }}
-              >
-                + 새 작품
-              </button>
-            </div>
-          )}
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="btn btn-sm">작품 {projects.length} ▾</button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-h-[min(420px,70vh)] w-72">
+            {projects.map((p) => (
+              <div key={p.id} className="flex items-stretch gap-0.5">
+                <DropdownMenuItem
+                  className={cn('min-w-0 flex-1 justify-between', p.id === project.id && 'bg-accent font-semibold')}
+                  onSelect={() => {
+                    if (p.id !== project.id) onNavigate(`/projects/${p.id}`);
+                  }}
+                >
+                  <span className="truncate">{p.title}</span>
+                  <small className="shrink-0 text-[11px] text-muted-foreground">
+                    {new Date(p.updatedAt).toLocaleDateString('ko-KR')}
+                  </small>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="px-2 text-muted-foreground focus:bg-destructive/10 focus:text-destructive"
+                  title={`'${p.title}' 삭제`}
+                  aria-label={`'${p.title}' 삭제`}
+                  onSelect={async () => {
+                    const ok = await confirm({
+                      title: `'${p.title}' 작품을 삭제할까요?`,
+                      description: '사진도 함께 지워지며 되돌릴 수 없습니다.',
+                      action: '삭제',
+                      destructive: true,
+                    });
+                    if (!ok) return;
+                    await store.remove(p.id);
+                    if (p.id === project.id) onNavigate('/');
+                  }}
+                >
+                  ✕
+                </DropdownMenuItem>
+              </div>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="font-semibold text-primary"
+              onSelect={() =>
+                guard(async () => {
+                  const p = await store.create();
+                  onNavigate(`/projects/${p.id}`);
+                })
+              }
+            >
+              + 새 작품
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <div className={styles.saveBox}>
           <button
             type="button"
