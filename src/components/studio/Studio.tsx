@@ -19,6 +19,7 @@ import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { validatePattern } from '@/lib/crochet/validate';
+import { exportPdf, exportPng, exportSvg, safeFileName } from '@/lib/client/exportChart';
 import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
 import styles from './Studio.module.css';
@@ -34,6 +35,8 @@ export function Studio({ projectId }: { projectId: string }) {
   const [zoom, setZoom] = useState(1.4);
   const [issueOpen, setIssueOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [saveMenu, setSaveMenu] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
 
   const { project, setData, updatePart } = store;
@@ -83,24 +86,38 @@ export function Studio({ projectId }: { projectId: string }) {
     [applyEdit, useYarn, yarn],
   );
 
-  const downloadSvg = () => {
+  const exportChart = async (kind: 'png' | 'pdf' | 'svg') => {
+    setSaveMenu(false);
     const svg = svgRef.current;
-    if (!svg || !project || !part) return;
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    const cs = getComputedStyle(document.documentElement);
-    clone.setAttribute(
-      'style',
-      ['--ink', '--guide', '--seam', '--accent', '--muted', '--ok', '--new']
-        .map((v) => `${v}:${cs.getPropertyValue(v)}`)
-        .join(';') + `;background:${cs.getPropertyValue('--svg-bg')}`,
-    );
-    clone.querySelectorAll('[class*="insert"],[class*="newRound"],title').forEach((n) => n.remove());
-    const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${project.title}-${part.name}.svg`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    if (!svg || !project || !part || !report) return;
+    const filename = safeFileName(`${project.title}-${part.name}`);
+    const meta = {
+      title: project.title,
+      part: part.qty > 1 ? `${part.name} ×${part.qty}` : part.name,
+      info: [
+        SHAPE_LABEL[part.shape],
+        part.shape === 'flat' ? '왕복뜨기' : part.join === 'spiral' ? '나선뜨기' : '빼뜨기 마무리',
+        `${report.rounds.length}단`,
+        `마지막 단 ${report.rounds.at(-1)?.stitches ?? 0}코`,
+      ].join(' · '),
+      legend:
+        part.shape === 'flat'
+          ? '○ 기둥 사슬 · 화살표: 뜨는 방향 (홀수 단 ←, 짝수 단 →)'
+          : part.join === 'spiral'
+            ? '● 단 시작 표시 · 나선뜨기 (기둥 사슬 · 빼뜨기 없음)'
+            : '● 12시 이음선: 기둥 사슬(○) + 빼뜨기(●)',
+    };
+    setExporting(true);
+    try {
+      if (kind === 'png') await exportPng(svg, meta, filename);
+      else if (kind === 'pdf') await exportPdf(svg, meta, filename);
+      else exportSvg(svg, filename);
+      show(`${kind.toUpperCase()} 로 저장했습니다.`);
+    } catch (e) {
+      show(e instanceof Error ? e.message : '저장하지 못했습니다.');
+    } finally {
+      setExporting(false);
+    }
   };
 
   if (store.error && !project) {
@@ -194,9 +211,32 @@ export function Studio({ projectId }: { projectId: string }) {
                 <button className="btn btn-sm" onClick={() => setZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label="확대">
                   +
                 </button>
-                <button className="btn btn-sm" onClick={downloadSvg}>
-                  SVG 저장
-                </button>
+                <div className={styles.menuWrap}>
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => setSaveMenu((m) => !m)}
+                    aria-expanded={saveMenu}
+                    disabled={exporting}
+                  >
+                    {exporting ? '저장 중…' : '도안 저장 ▾'}
+                  </button>
+                  {saveMenu && (
+                    <div className={`${styles.menu} ${styles.saveMenu}`} onMouseLeave={() => setSaveMenu(false)}>
+                      <button className={styles.saveItem} onClick={() => exportChart('png')}>
+                        <b>PNG 이미지</b>
+                        <small>사진처럼 보기 · 메신저로 보내기</small>
+                      </button>
+                      <button className={styles.saveItem} onClick={() => exportChart('pdf')}>
+                        <b>PDF 문서</b>
+                        <small>A4 한 장 · 인쇄용</small>
+                      </button>
+                      <button className={styles.saveItem} onClick={() => exportChart('svg')}>
+                        <b>SVG</b>
+                        <small>확대해도 깨지지 않음 · 편집 프로그램용</small>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
               <div className={styles.help}>
                 {tool ? (

@@ -284,3 +284,30 @@
 .back {
   white-space: nowrap;
 }
+
+/* 도안 저장 메뉴 */
+.saveMenu {
+  min-width: 220px;
+}
+.saveItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+}
+.saveItem:hover {
+  background: var(--accent-soft);
+}
+.saveItem small {
+  color: var(--muted);
+  font-size: 11px;
+}
