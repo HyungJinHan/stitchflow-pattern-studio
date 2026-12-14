@@ -34,6 +34,17 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.1.1',
+    date: '2026-12-14',
+    title: '새 소식 창 넓히기',
+    sections: [
+      {
+        kind: 'ui',
+        items: [{ text: '«새 소식» 창을 넓혀서 가로로 좁고 세로로 길던 모습을 고쳤어요. 휴대폰에서는 예전처럼 화면 너비에 맞춰요.' }],
+      },
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-14',
     title: '다리 잇기',
