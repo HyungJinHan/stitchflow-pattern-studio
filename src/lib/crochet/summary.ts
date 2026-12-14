@@ -1,3 +1,4 @@
+import { partContext } from './join';
 import { parsePattern } from './parser';
 import type { JoinMode, Part, Project, ProjectData, Shape } from './types';
 import { validatePattern } from './validate';
@@ -29,8 +30,8 @@ export interface ProjectDigest {
   hasError: boolean;
 }
 
-export function summarizePart(part: Part): PartSummary {
-  const parsed = parsePattern(part.text);
+export function summarizePart(part: Part, parts: Part[] = []): PartSummary {
+  const parsed = parsePattern(part.text, partContext(parts, part.id));
   const report = validatePattern(parsed, { shape: part.shape, join: part.join });
   return {
     id: part.id,
@@ -46,7 +47,7 @@ export function summarizePart(part: Part): PartSummary {
 }
 
 export function summarizeProject(data: ProjectData): ProjectDigest {
-  const parts = data.parts.map(summarizePart);
+  const parts = data.parts.map((p) => summarizePart(p, data.parts));
   return {
     parts,
     kinds: parts.length,

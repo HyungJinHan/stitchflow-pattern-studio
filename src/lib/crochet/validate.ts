@@ -1,5 +1,5 @@
 import { STITCHES } from './stitches';
-import type { JoinMode, ParsedPattern, Round, Shape, StitchToken } from './types';
+import { joinRingCount, type JoinMode, type ParsedPattern, type Round, type Shape, type StitchToken } from './types';
 
 export type RoundStatus = 'ok' | 'warn' | 'error';
 
@@ -54,6 +54,25 @@ function workableCount(tokens: StitchToken[]): number {
   }, 0);
 }
 
+/**
+ * 다리 잇기 1단이 안 맞을 때 사이 사슬 수 제안.
+ * 사슬 1코는 이음 한 바퀴에 2자리(양쪽)를 만들므로, 다리 둘레 합과의 차이가 짝수일 때만 사슬로 맞출 수 있다.
+ */
+export function chainSuggestion(legs: [number, number], chains: number, consumed: number): string {
+  const legSum = legs[0] + legs[1];
+  const diff = consumed - legSum;
+  if (diff < 0) return `사슬을 없애도 다리 둘레만 ${legSum}코라 사이 사슬 수로는 맞출 수 없습니다.`;
+  if (diff % 2 === 0) {
+    const c = diff / 2;
+    return c === 0
+      ? `💡 사이 사슬 없이 두 다리를 바로 이으면 ${consumed}코로 맞습니다.`
+      : `💡 사이 사슬을 ${chains}코 → ${c}코로 바꾸면 ${consumed}코로 맞습니다.`;
+  }
+  const lo = (diff - 1) / 2;
+  const hi = lo + 1;
+  return `💡 사슬은 양쪽에 1코씩 2코 단위로 바뀌어 ${consumed}코는 사슬만으로 맞출 수 없습니다. 사슬 ${lo}코(${legSum + lo * 2}코) 또는 ${hi}코(${legSum + hi * 2}코)에 맞춰 1단을 1코 고쳐 주세요.`;
+}
+
 export function validatePattern(
   parsed: ParsedPattern,
   opts: { shape: Shape; join: JoinMode },
@@ -95,6 +114,21 @@ export function validatePattern(
       if (consumed > maxUse) {
         bump('error');
         messages.push(`기초 사슬 ${base}코에 ${consumed}코를 떠 넣을 수 없습니다.`);
+      }
+    } else if (parsed.start.type === 'join') {
+      // 다리 잇기: 두 다리 둘레 + 사슬 양쪽이 이전 단 역할을 한다 (다리 파트를 못 찾으면 확인하지 않는다)
+      const ring = joinRingCount(parsed.start);
+      const legs = parsed.start.join?.legs;
+      if (ring != null && legs) {
+        const what = `다리 ${legs[0]}코 + ${legs[1]}코${parsed.start.chains ? ` + 사슬 양쪽 ${parsed.start.chains * 2}코` : ''}, 모두 ${ring}코`;
+        if (consumed < ring) {
+          bump('warn');
+          messages.push(`${what} 중 ${consumed}코만 떴습니다 (${ring - consumed}코 남음).`);
+        } else if (consumed > ring) {
+          bump('error');
+          messages.push(`${what}인데 ${consumed}코에 떠 넣었습니다 (${consumed - ring}코 초과).`);
+        }
+        if (consumed !== ring) messages.push(chainSuggestion(legs, parsed.start.chains, consumed));
       }
     } else if (parsed.start.type === 'none' && opts.shape !== 'flat') {
       bump('warn');

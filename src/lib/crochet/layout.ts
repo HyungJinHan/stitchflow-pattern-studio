@@ -59,6 +59,8 @@ export interface RoundLayout {
 export interface ChartLayout {
   viewBox: [number, number, number, number];
   magicRing: { x: number; y: number; r: number } | null;
+  /** 다리 잇기: 두 다리 마지막 단 (점선 원) */
+  legs?: { x: number; y: number; r: number; label: string }[];
   foundation: PlacedChain[];
   rounds: RoundLayout[];
   /** 이음선 꺾은선 (SVG polyline points) — 단마다 기둥 사슬 자리를 잇는다 */
@@ -349,8 +351,31 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   const foundation: PlacedChain[] = [];
   let magicRing: ChartLayout['magicRing'] = null;
   let squareSeam: SquareSeam = 'corner';
+  const isJoin = parsed.start.type === 'join';
+  let legs: ChartLayout['legs'];
 
-  if (opts.shape === 'oval' && foundationN > 0) {
+  if (isJoin) {
+    // 다리 잇기 (12-14 권장안 B): 두 다리 마지막 단을 사슬로 이은 한 바퀴를 스타디움 모양으로 편다.
+    //  - 양 끝 반원 = 각 다리 바깥쪽 절반, 위 · 아래 직선 = 다리 안쪽 절반 + 사이 사슬 한쪽
+    //  - 반원 반지름은 실제 다리 둘레에서 (r = 콧수 × 간격 / 2π), 직선은 남은 콧수만큼
+    //  - 1단 시작은 오른쪽 다리(첫 다리)와 사슬이 만나는 자리 → 첫 다리 바깥 → 사슬 → 둘째 다리 → 사슬
+    const pitch = 16;
+    const chainsN = parsed.start.chains;
+    const legCounts = parsed.start.join?.legs ?? guessLegs(parsed);
+    const avg = (legCounts[0] + legCounts[1]) / 2;
+    const rho = (avg * pitch) / (2 * Math.PI);
+    const sx = ((legCounts[0] + legCounts[1]) / 4 + chainsN) * pitch / 2;
+    track = new RoundedRectTrack(sx + rho, rho, rho, 'bottomRight');
+    const names = parsed.start.join?.names ?? ['다리'];
+    legs = [
+      { x: sx, y: 0, r: rho, label: `① ${names[0]} ${legCounts[0]}코` },
+      { x: -sx, y: 0, r: rho, label: `② ${names[names.length - 1]} ${legCounts[1]}코` },
+    ];
+    // 사이 사슬: 두 다리 안쪽 가장자리 사이 한가운데, 둘째 다리 → 첫 다리 쪽으로
+    const gapW = Math.max(0, 2 * (sx - rho));
+    const step = chainsN > 0 ? Math.min(13, gapW / chainsN) : 0;
+    for (let i = 0; i < chainsN; i++) foundation.push({ x: (i - (chainsN - 1) / 2) * step, y: 0, rot: 0 });
+  } else if (opts.shape === 'oval' && foundationN > 0) {
     const gap = 13;
     const half = Math.max(0, ((foundationN - 1) * gap) / 2);
     const rho = 7;
@@ -378,7 +403,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   let dBase = 0;
   let parents: Span[] = [];
   /** 이음선이 지나는 점: 안쪽 시작점 + 단마다 기둥 사슬 아래 · 위 */
-  const seamPts: { x: number; y: number }[] = [{ x: 0, y: -track.hh + 4 }];
+  const seamPts: { x: number; y: number }[] = [isJoin ? track.at(0, -4) : { x: 0, y: -track.hh + 4 }];
 
   rounds.forEach((round, r) => {
     const tokens = round.tokens;
@@ -402,7 +427,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     const g = Math.min(0.2, gapPx / per);
     /** 단을 트랙 위에서 돌리는 양 (사각 모티브 모서리 맞춤에서만 0 이 아니다) */
     let rot = 0;
-    const corners = opts.shape === 'square' ? cornerGroups(tokens, round.repeat) : null;
+    const corners = opts.shape === 'square' && !isJoin ? cornerGroups(tokens, round.repeat) : null;
     if (corners) ({ spans: norm, rot } = pinCorners(norm, corners, g, squareSeam));
     const at = (u: number, d: number) => track.at(u + rot, d);
     const spans = norm.map(({ a, b }) => ({ a: g + a * (1 - 2 * g), b: g + b * (1 - 2 * g) }));
@@ -480,13 +505,14 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   });
 
   const dNew = dBase + 24;
-  const scale = opts.shape === 'square' ? (track.hw + dNew) / track.hw : 1;
+  const scale = opts.shape === 'square' && !isJoin ? (track.hw + dNew) / track.hw : 1;
   const halfW = Math.max(track.hw * scale, track.hw + dNew) + 30;
   const halfH = Math.max(track.hh * scale, track.hh + dNew) + 40;
 
   return {
     viewBox: [-halfW, -halfH, halfW * 2, halfH * 2],
     magicRing,
+    ...(legs ? { legs } : {}),
     foundation,
     rounds: out,
     seam:
@@ -603,6 +629,14 @@ function layoutFlat(parsed: ParsedPattern): ChartLayout {
     seam: null,
     newRound: { path: `M0,${yNew - 12} H${W} V${yNew + 12} H0 Z`, x: W / 2, y: yNew + 4 },
   };
+}
+
+/** 다리 파트를 못 찾았을 때: 1단 콧수에서 사슬 양쪽을 빼고 반씩 나눈다 */
+function guessLegs(parsed: ParsedPattern): [number, number] {
+  const first = parsed.rounds[0];
+  const used = first ? first.tokens.reduce((n, t, i) => n + (t.sym === 'ch' || isLastSlip(first.tokens, i) ? 0 : STITCHES[t.sym].consume), 0) : 0;
+  const each = Math.max(6, Math.round((used - parsed.start.chains * 2) / 2));
+  return [each, each];
 }
 
 function clamp(v: number, lo: number, hi: number) {

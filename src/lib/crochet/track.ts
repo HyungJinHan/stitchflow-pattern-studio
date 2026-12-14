@@ -20,7 +20,7 @@ type Segment =
   | { kind: 'line'; x0: number; y0: number; x1: number; y1: number; nx: number; ny: number; len: number }
   | { kind: 'arc'; cx: number; cy: number; r: number; a0: number; a1: number; len: number };
 
-export type SeamPosition = 'topCenter' | 'topRight';
+export type SeamPosition = 'topCenter' | 'topRight' | 'bottomRight';
 
 export class RoundedRectTrack implements Track {
   private segs: Segment[] = [];
@@ -49,7 +49,8 @@ export class RoundedRectTrack implements Track {
     ];
     this.segs = raw.filter((s) => s.len > 1e-6);
     this.perimeter = this.segs.reduce((n, s) => n + s.len, 0);
-    this.s0 = seam === 'topRight' ? this.perimeter - sx : 0;
+    // 오른쪽 아래(아래 직선이 끝나고 오른쪽 곡선이 시작하는 곳)는 다리 잇기의 이음 자리
+    this.s0 = seam === 'topRight' ? this.perimeter - sx : seam === 'bottomRight' ? 3 * sx + PI * rho + 2 * sy : 0;
   }
 
   /** 거리 d 만큼 바깥쪽 평행 곡선의 둘레 */

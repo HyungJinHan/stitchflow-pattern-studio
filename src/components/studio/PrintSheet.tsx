@@ -2,6 +2,7 @@
 
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { computeLayout } from '@/lib/crochet/layout';
+import { partContext } from '@/lib/crochet/join';
 import { parsePattern } from '@/lib/crochet/parser';
 import { SHAPE_LABEL } from '@/lib/crochet/presets';
 import { STITCHES } from '@/lib/crochet/stitches';
@@ -45,7 +46,7 @@ export function PrintSheet({
         <img className={styles.photo} src={project.photoUrl} alt="" />
       )}
       {project.data.parts.map((part) => {
-        const parsed = parsePattern(part.text);
+        const parsed = parsePattern(part.text, partContext(project.data.parts, part.id));
         parsed.rounds.forEach((r) => r.tokens.forEach((t) => used.add(t.sym)));
         const layout = computeLayout(parsed, { shape: part.shape, join: part.join });
         const report = validatePattern(parsed, { shape: part.shape, join: part.join });
