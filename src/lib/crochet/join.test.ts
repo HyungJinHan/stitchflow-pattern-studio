@@ -35,6 +35,17 @@ describe('다리 잇기', () => {
     expect(r.messages[0]).toContain('모두 42코');
   });
 
+  it('안 맞으면 사이 사슬 수를 제안한다', () => {
+    const msgs = (text: string) =>
+      validatePattern(parsePattern(text, partContext(parts, body.id)), { shape: 'circle', join: 'spiral' }).rounds[0].messages;
+    expect(msgs('시작: 다리 잇기 (다리, 사슬 3)\n1단: 짧은뜨기 44코')[1]).toContain('3코 → 4코');
+    expect(msgs('시작: 다리 잇기 (다리, 사슬 3)\n1단: 짧은뜨기 38코')[1]).toContain('3코 → 1코');
+    expect(msgs('시작: 다리 잇기 (다리, 사슬 3)\n1단: 짧은뜨기 36코')[1]).toContain('바로 이으면');
+    expect(msgs('시작: 다리 잇기 (다리, 사슬 3)\n1단: 짧은뜨기 43코')[1]).toContain('사슬 3코(42코) 또는 4코(44코)');
+    expect(msgs('시작: 다리 잇기 (다리, 사슬 3)\n1단: 짧은뜨기 30코')[1]).toContain('맞출 수 없습니다');
+    expect(msgs('시작: 다리 잇기 (다리, 사슬 3)\n1단: 짧은뜨기 42코')).toEqual([]);
+  });
+
   it('파트를 못 찾거나 수량이 1이면 알려 준다', () => {
     expect(parsePattern('시작: 다리 잇기 (발, 사슬 3)', partContext(parts, body.id)).warnings[0].msg).toContain('"발"');
     const one = [{ ...leg, qty: 1 }, body];
