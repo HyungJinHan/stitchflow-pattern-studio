@@ -18,6 +18,7 @@ import { stitchCount } from './validate';
 //   # 메모 줄 (무시)
 
 const STITCH_RE = new RegExp(`^(?:(뒷이랑|앞이랑)\\s*)?(${aliasPattern()})`, 'i');
+const IRANG_RE = /^이랑\s*뜨기/;
 const NUM_AFTER_RE = /^\s*(?:[x×X*]\s*)?(\d+)\s*(?:코|번|회|개|st|sts)?/;
 const NUM_BEFORE_RE = /^(\d+)\s*(?:코\s*)?(?=\S)/;
 const REPEAT_RE = /^\s*(?:(?:[x×X*]\s*(\d+)\s*(?:회|번)?)|(?:(\d+)\s*(?:회|번)))\s*(?:반복)?/;
@@ -29,7 +30,7 @@ const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|
 const EACH_RE = /(?:(?:한|1|각|매|모든)\s*코\s*(?:에|마다)\s*(?:(?:하나|한\s*코|1\s*코|한\s*개|1\s*개)\s*씩)?|코\s*마다\s*(?:하나|한\s*코|1\s*코)\s*씩|(?:한|1)\s*코\s*씩)/;
 /** 늘리기 · 줄이기 기호의 기본 코 */
 const BASE_OF: Partial<Record<StitchId, StitchId>> = {
-  inc: 'sc', inc3: 'sc', dec: 'sc', hdc_inc: 'hdc', hdc_dec: 'hdc', dc_inc: 'dc', dc_dec: 'dc',
+  inc: 'sc', inc3: 'sc', dec: 'sc', hdc_inc: 'hdc', hdc_dec: 'hdc', dc_inc: 'dc', dc_dec: 'dc', dc_inc3: 'dc', dc3tog: 'dc',
 };
 
 /** 이전 단에서 가장 많이 쓴 기본 코 (사슬 · 빼뜨기 제외) */
@@ -270,6 +271,21 @@ function parseSeq(
     }
 
     const rest = str.slice(pos);
+
+    // «이랑뜨기» (일본식 책의 すじ編み) = 뒷이랑 짧은뜨기
+    const ir = rest.match(IRANG_RE);
+    if (ir) {
+      flushJunk();
+      pos += ir[0].length;
+      let n = 1;
+      const na = str.slice(pos).match(NUM_AFTER_RE);
+      if (na) {
+        n = parseInt(na[1], 10);
+        pos += na[0].length;
+      }
+      pushN(tokens, 'sc', n, 'back');
+      continue;
+    }
 
     const sm = rest.match(STITCH_RE);
     if (sm) {

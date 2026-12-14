@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { parsePattern } from './parser';
+import { serializePattern } from './serialize';
+import { ALL_SYMS, STITCHES, STITCH_GROUPS, nextStitch } from './stitches';
+import { validatePattern } from './validate';
+
+const first = (line: string) => parsePattern(`시작: 매직링\n1단: ${line}`).rounds[0];
+
+describe('기호 추가 (12-14)', () => {
+  it('모든 기호가 한 분류에 한 번씩', () => {
+    expect(ALL_SYMS.length).toBe(Object.keys(STITCHES).length);
+    expect(new Set(ALL_SYMS).size).toBe(ALL_SYMS.length);
+  });
+
+  it('새 이름을 읽는다', () => {
+    const cases: [string, string][] = [
+      ['한길긴뜨기 3코 모아뜨기 1', 'dc3tog'],
+      ['1길 긴뜨기 3코 모아뜨기 1', 'dc3tog'],
+      ['한길긴뜨기 2코 늘려뜨기 1', 'dc_inc3'],
+      ['되돌아 짧은뜨기 1', 'rsc'],
+      ['한길긴뜨기 앞걸어뜨기 1', 'fpdc'],
+      ['1길 긴뜨기 뒤걸어뜨기 1', 'bpdc'],
+      ['긴뜨기 3코 구슬뜨기 1', 'hdc_bob3'],
+      ['한길긴뜨기 3코 구슬뜨기 1', 'dc_bob3'],
+      ['한길긴뜨기 5코 구슬뜨기 1', 'dc_bob5'],
+      ['긴뜨기 4코 팝콘뜨기 1', 'hdc_pop4'],
+      ['긴뜨기 5코 팝콘뜨기 1', 'hdc_pop5'],
+      ['1길 긴뜨기 5코 팝콘뜨기 1', 'dc_pop5'],
+      ['2길 긴뜨기 1', 'tr'],
+      ['1길 긴뜨기 1', 'dc'],
+      ['1길 긴뜨기 1코 늘려뜨기 1', 'dc_inc'],
+      ['1길 긴뜨기 2코 모아뜨기 1', 'dc_dec'],
+    ];
+    for (const [line, sym] of cases) {
+      const r = first(line);
+      expect(r.tokens.map((t) => t.sym), line).toEqual([sym]);
+    }
+  });
+
+  it('이랑뜨기 = 뒷이랑 짧은뜨기', () => {
+    expect(first('이랑뜨기 6코').tokens).toEqual(Array.from({ length: 6 }, () => ({ sym: 'sc', loop: 'back' })));
+  });
+
+  it('구슬 · 팝콘은 1자리에 1코, 3코 모아뜨기는 3자리에 1코', () => {
+    const p = parsePattern('시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: 한길긴뜨기 5코 팝콘뜨기 6코 (6코)\n3단: 한길긴뜨기 3코 모아뜨기 2번 (2코)');
+    expect(validatePattern(p, { shape: 'circle', join: 'joined' }).rounds.map((r) => r.status)).toEqual(['ok', 'ok', 'ok']);
+  });
+
+  it('편집 후 글로 되돌려도 같은 기호', () => {
+    for (const sym of ALL_SYMS) {
+      if (sym === 'ch' || sym === 'sl') continue;
+      const text = serializePattern({ type: 'magic', chains: 0 }, [{ tokens: [{ sym }, { sym }] }]);
+      expect(parsePattern(text).rounds[0].tokens.map((t) => t.sym), text).toEqual([sym, sym]);
+    }
+  });
+
+  it('클릭 순환: 기본은 예전 순서, 구슬 · 팝콘은 그 안에서만', () => {
+    expect(nextStitch('sc')).toBe('inc');
+    expect(nextStitch('dc_pop5')).toBe(STITCH_GROUPS[2].syms[0]);
+    expect(nextStitch('fpdc')).toBe('bpdc');
+    for (const sym of ALL_SYMS) expect(nextStitch(sym)).toBeTruthy();
+  });
+});

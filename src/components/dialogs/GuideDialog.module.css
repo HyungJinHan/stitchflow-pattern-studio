@@ -95,6 +95,12 @@
   padding: 4px 6px;
   border-bottom: 1px solid var(--border);
 }
+.table .groupRow th {
+  padding-top: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
 .table td {
   padding: 3px 6px;
   border-bottom: 1px solid var(--border);
