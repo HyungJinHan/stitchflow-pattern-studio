@@ -54,6 +54,21 @@ describe('기호 추가 (12-14)', () => {
     }
   });
 
+  it('무늬 · 장식 · 건너뛰기 콧수', () => {
+    const rep = (body: string, prev = 18) => {
+      const p = parsePattern(`시작: 매직링\n1단: 짧은뜨기 ${prev}코\n2단: ${body}`);
+      expect(p.warnings, body).toEqual([]);
+      return validatePattern(p, { shape: 'circle', join: 'joined' }).rounds[1];
+    };
+    expect(rep('(건너뛰기 2, 조개뜨기 1, 건너뛰기 2, 짧은뜨기 1) x 3 (18코)').status).toBe('ok');
+    expect(rep('(X자뜨기 1, 짧은뜨기 1) x 6 (18코)').status).toBe('ok');
+    expect(rep('(짧은뜨기 3, 피코뜨기 1) x 6 (18코)').status).toBe('ok');
+    expect(rep('(짧은뜨기 3, 피코빼뜨기 1) x 6 (18코)').status).toBe('ok');
+    expect(rep('(건너뛰기 3, 솔잎뜨기 1, 건너뛰기 3, 짧은뜨기 1) x 2 (16코)', 16).status).toBe('ok');
+    expect(rep('1코 건너뛰고, 짧은뜨기 17코 (17코)').status).toBe('ok');
+    expect(first('x자뜨기 1, X자 뜨기 1').tokens.map((t) => t.sym)).toEqual(['xdc', 'xdc']);
+  });
+
   it('클릭 순환: 기본은 예전 순서, 구슬 · 팝콘은 그 안에서만', () => {
     expect(nextStitch('sc')).toBe('inc');
     expect(nextStitch('dc_pop5')).toBe(STITCH_GROUPS[2].syms[0]);
