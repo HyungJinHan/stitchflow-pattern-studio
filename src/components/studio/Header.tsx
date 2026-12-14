@@ -32,6 +32,8 @@ interface Props {
   onGuide: () => void;
   onIssue: () => void;
   onWhatsNew: () => void;
+  /** 수정 버전이 올라가 아직 안 본 새 소식이 있음 → 도움말에 점 */
+  newsDot: boolean;
   /** 다른 화면으로 이동 (저장 안 된 내용이 있으면 먼저 묻는다) */
   onNavigate: (href: string) => void;
   /** 저장 안 된 내용이 있으면 먼저 묻고 action 을 한다 */
@@ -127,7 +129,7 @@ export function Header(p: Props) {
           items={[
             { icon: Keyboard, label: '단축키', shortcut: shortcutText('help', mac), onSelect: p.onShortcuts },
             { icon: BookOpen, label: '서술형 도안 작성법', onSelect: p.onGuide },
-            { icon: Sparkles, label: '새 소식', shortcut: `v${LATEST_RELEASE.version}`, onSelect: p.onWhatsNew },
+            { icon: Sparkles, label: '새 소식', shortcut: `v${LATEST_RELEASE.version}`, dot: p.newsDot, onSelect: p.onWhatsNew },
             { icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: p.onIssue },
           ]}
         />
