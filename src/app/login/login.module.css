@@ -1,6 +1,7 @@
 .wrap {
   min-height: 100dvh;
   display: grid;
+  grid-template-rows: 1fr auto; /* 가운데 카드 · 맨 아래 저작권 */
   place-items: center;
   padding: 16px;
 }
