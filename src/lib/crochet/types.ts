@@ -31,12 +31,38 @@ export interface RepeatInfo {
   times: number;
 }
 
-export type StartType = 'magic' | 'chain' | 'none';
+export type StartType = 'magic' | 'chain' | 'none' | 'join';
 
 export interface PatternStart {
   type: StartType;
-  /** 기초 사슬 수 (type === 'chain' 일 때) */
+  /** 기초 사슬 수 (type === 'chain' 일 때) · 두 다리 사이 사슬 수 (type === 'join' 일 때) */
   chains: number;
+  /** 다리 잇기 (type === 'join' 일 때) */
+  join?: JoinStart;
+}
+
+/**
+ * 다리 잇기: 두 다리의 마지막 단과 사이 사슬 양쪽을 한 바퀴로 이어 몸통 1단을 뜬다.
+ *  «시작: 다리 잇기 (다리, 사슬 3)» — 같은 작품의 «다리» 파트(수량 2) 두 개
+ *  «시작: 다리 잇기 (왼다리 + 오른다리, 사슬 3)» — 서로 다른 두 파트
+ */
+export interface JoinStart {
+  /** 적힌 파트 이름 (1개면 같은 파트 두 개) */
+  names: string[];
+  /** 두 다리 마지막 단 콧수 (파트를 못 찾으면 null) */
+  legs: [number, number] | null;
+}
+
+/** 다리 잇기에서 다른 파트 정보를 찾을 때 쓰는 문맥 */
+export interface ParseContext {
+  /** 이름이 같은 파트의 마지막 단 콧수와 수량 (없으면 null) */
+  partInfo(name: string): { last: number; qty: number } | null;
+}
+
+/** 다리 잇기 한 바퀴의 콧수 = 두 다리 둘레 + 사이 사슬 양쪽 */
+export function joinRingCount(start: PatternStart): number | null {
+  if (start.type !== 'join' || !start.join?.legs) return null;
+  return start.join.legs[0] + start.join.legs[1] + start.chains * 2;
 }
 
 export interface ParseWarning {

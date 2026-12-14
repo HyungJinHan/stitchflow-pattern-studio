@@ -55,6 +55,10 @@ export function serializePattern(start: PatternStart, rounds: SerializableRound[
   const lines: string[] = [];
   if (start.type === 'magic') lines.push('시작: 매직링');
   else if (start.type === 'chain') lines.push(`시작: 사슬 ${start.chains}코`);
+  else if (start.type === 'join') {
+    const names = (start.join?.names ?? ['다리']).join(' + ');
+    lines.push(`시작: 다리 잇기 (${names}${start.chains ? `, 사슬 ${start.chains}` : ''})`);
+  }
 
   // 연속으로 같은 단은 "4~8단" 으로 묶는다
   let i = 0;

@@ -10,6 +10,7 @@ import styles from './Panel.module.css';
 const SNIPPETS = [
   { label: '시작: 매직링', text: '시작: 매직링' },
   { label: '시작: 사슬', text: '시작: 사슬 10코' },
+  { label: '시작: 다리 잇기', text: '시작: 다리 잇기 (다리, 사슬 3)' },
   { label: '짧은뜨기', text: '짧은뜨기 6코' },
   { label: '늘리기 ∨', text: '늘리기 6번' },
   { label: '줄이기 ∧', text: '줄이기 6번' },
@@ -24,12 +25,14 @@ interface Props {
   report: PatternReport;
   warnings: ParseWarning[];
   startLabel: string;
+  /** 도안 아래 안내 (예: 다리 잇기의 다리 파트) */
+  notes?: string[];
   /** 작성법 창 (밖에서 열고 닫을 때 — 도움말 메뉴) */
   guide?: GuideTopic | null;
   onGuide?: (t: GuideTopic | null) => void;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, guide: guideProp, onGuide }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide }: Props) {
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
   const setGuide = onGuide ?? setOwnGuide;
@@ -120,6 +123,11 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, gu
             </li>
           ))}
         </ol>
+        {notes.map((n, i) => (
+          <div key={`n${i}`} className={styles.msg}>
+            ℹ️ {n}
+          </div>
+        ))}
         {warnings.map((w, i) => (
           <div key={i} className={`${styles.msg} ${styles.warn}`}>
             {w.line}번째 줄: {w.msg}

@@ -40,6 +40,18 @@ describe('작성법 매뉴얼 예시', () => {
     }
   });
 
+  it('다리 잇기 예시는 다리 파트가 있으면 콧수 검증이 통과한다', () => {
+    const legs: Record<string, { last: number; qty: number }> = { 다리: { last: 18, qty: 2 }, 왼다리: { last: 18, qty: 1 }, 오른다리: { last: 16, qty: 1 } };
+    const ctx = { partInfo: (n: string) => legs[n] ?? null };
+    const sec = GUIDE_SECTIONS.find((x) => x.id === 'join')!;
+    for (const ex of sec.examples) {
+      const p = parsePattern(ex.code, ctx);
+      const rep = validatePattern(p, { shape: 'circle', join: 'spiral' });
+      expect(p.warnings, ex.code).toEqual([]);
+      expect(rep.ok && rep.rounds.every((r) => r.status === 'ok'), `${ex.code} ${JSON.stringify(rep.rounds.map((r) => r.messages))}`).toBe(true);
+    }
+  });
+
   it('경고 예시: 틀린 글은 경고가 나고 고친 글은 통과한다', () => {
     const pre = '시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: 늘리기 6번 (12코)\n3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)\n';
     for (const w of GUIDE_WARNINGS.filter((x) => x.wrong && x.right)) {

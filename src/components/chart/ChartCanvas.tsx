@@ -83,6 +83,15 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
         <circle className={styles.magicRing} cx={layout.magicRing.x} cy={layout.magicRing.y} r={layout.magicRing.r} />
       )}
 
+      {layout.legs?.map((leg, i) => (
+        <g key={`leg${i}`} className={styles.leg}>
+          <circle cx={leg.x} cy={leg.y} r={leg.r} />
+          <text x={leg.x} y={leg.y + 4} textAnchor="middle">
+            {leg.label}
+          </text>
+        </g>
+      ))}
+
       <g className={styles.chain}>
         {layout.foundation.map((c, i) => (
           <g key={`f${i}`} transform={`translate(${c.x},${c.y}) rotate(${c.rot})`}>
