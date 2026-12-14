@@ -86,10 +86,23 @@ export async function createIssue(input: IssueInput): Promise<CreateIssueResult>
 
 export async function listIssues(limit = 20): Promise<IssueSummary[]> {
   if (!env.githubRepo) return [];
-  const res = await fetch(`${API}/repos/${env.githubRepo}/issues?state=all&per_page=${limit}`, {
+  // GitHub 의 issues API 는 PR 도 함께 돌려주므로 넉넉히 받아 PR 을 거른 뒤 자른다.
+  // 캐시하지 않는다: 문의 창은 가끔 열리므로 stale-while-revalidate 캐시면 늘 한 박자 늦은(옛) 목록이 보인다.
+  const res = await fetch(`${API}/repos/${env.githubRepo}/issues?state=all&per_page=100`, {
     headers: headers(),
-    next: { revalidate: 30 },
+    cache: 'no-store',
   });
-  if (!res.ok) throw new Error(`GitHub 이슈 조회 실패 (${res.status})`);
-  return ((await res.json()) as GhIssue[]).filter((i) => !i.pull_request).map(toSummary);
+  if (!res.ok) {
+    const hint =
+      res.status === 401
+        ? ' — GITHUB_TOKEN 이 만료되었거나 잘못되었습니다.'
+        : res.status === 403 || res.status === 429
+          ? ' — 요청 한도 초과일 수 있습니다. GITHUB_TOKEN 을 넣으면 한도가 늘어납니다.'
+          : '';
+    throw new Error(`GitHub 이슈 조회 실패 (${res.status})${hint}`);
+  }
+  return ((await res.json()) as GhIssue[])
+    .filter((i) => !i.pull_request)
+    .slice(0, limit)
+    .map(toSummary);
 }

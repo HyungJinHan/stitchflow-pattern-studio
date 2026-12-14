@@ -3,6 +3,8 @@ import { issueSchema } from '@/lib/schemas';
 import { createIssue, githubStatus, listIssues } from '@/lib/server/github';
 import { authed } from '@/lib/server/auth';
 
+export const dynamic = 'force-dynamic';
+
 export const GET = authed(async () => {
   // 목록 조회 실패(레이트 리밋 등)는 이슈 등록을 막지 않도록 에러 메시지만 함께 돌려준다
   try {
