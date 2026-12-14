@@ -10,8 +10,16 @@ import { validatePattern } from '@/lib/crochet/validate';
 import styles from './PrintSheet.module.css';
 
 /** 인쇄 전용 종합 도안 (화면에서는 숨김, @media print 에서만 표시) */
-export function PrintSheet({ project, watermarkUrl }: { project: Project; watermarkUrl?: string | null }) {
-  const used = new Set<StitchId>(['ch', 'sl']);
+export function PrintSheet({
+  project,
+  watermarkUrl,
+  showSlip = true,
+}: {
+  project: Project;
+  watermarkUrl?: string | null;
+  showSlip?: boolean;
+}) {
+  const used = new Set<StitchId>(showSlip ? ['ch', 'sl'] : ['ch']);
 
   return (
     <div className={styles.sheet} aria-hidden>
@@ -48,7 +56,7 @@ export function PrintSheet({ project, watermarkUrl }: { project: Project; waterm
             </h2>
             <div className={styles.body}>
               <div className={styles.chart}>
-                <ChartCanvas layout={layout} colors={part.colors} interactive={false} zoom={1} />
+                <ChartCanvas layout={layout} colors={part.colors} interactive={false} zoom={1} showSlip={showSlip} />
               </div>
               <ol className={styles.text}>
                 {part.text

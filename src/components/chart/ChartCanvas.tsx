@@ -24,6 +24,8 @@ interface Props {
   tool?: StitchId | null;
   zoom?: number;
   onAction?: (a: ChartAction) => void;
+  /** 단 마무리 빼뜨기(●) 표시 (기본 켜짐) */
+  showSlip?: boolean;
 }
 
 function readDrag(e: React.DragEvent): StitchId | null {
@@ -33,7 +35,7 @@ function readDrag(e: React.DragEvent): StitchId | null {
 
 /** 기호 도안 SVG. interactive=false 면 인쇄/미리보기용 정적 렌더. */
 export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas(
-  { layout, colors, interactive = true, tool = null, zoom = 1, onAction },
+  { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true },
   ref,
 ) {
   const [over, setOver] = useState<string | null>(null);
@@ -127,9 +129,8 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
           })}
 
           {/* 단 끝 빼뜨기 */}
-          {round.slip && (
+          {showSlip && round.slip && (
             <g className={styles.slip}>
-              <path d={round.slip.path} />
               <ellipse cx={round.slip.x} cy={round.slip.y} rx={3.2} ry={3.2} />
             </g>
           )}

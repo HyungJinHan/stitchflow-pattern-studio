@@ -44,7 +44,8 @@ export interface RoundLayout {
   number: number;
   stitches: PlacedStitch[];
   turning: PlacedChain[];
-  slip: { x: number; y: number; path: string } | null;
+  /** 단 마무리 빼뜨기(●) — 기둥 사슬 꼭대기 바로 옆, 12시 이음선에 붙여 그린다 */
+  slip: { x: number; y: number } | null;
   marker: PlacedChain | null;
   inserts: InsertSlot[];
   label: { x: number; y: number; text: string; anchor: 'start' | 'middle' | 'end' };
@@ -71,6 +72,8 @@ interface Span {
 }
 
 const MIN_SPACING = 15;
+/** 빼뜨기(●)와 이음선 사이 거리(px) */
+const SLIP_OFFSET = 7;
 const CHAIN_STEP = 9;
 
 function thicknessFor(tokens: StitchToken[], turning: number, join: JoinMode): number {
@@ -209,18 +212,13 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
       turningChains.push({ x: p.x, y: p.y, rot: rotationFor(p.nx, p.ny) + 90 });
     }
 
-    // 빼뜨기: 마지막 코 머리 → 첫 코(기둥 사슬 꼭대기)
+    // 빼뜨기: 마지막 코를 첫 코(기둥 사슬 꼭대기)에 잇는 코 — 기둥 사슬 바로 옆(마지막 코 쪽)에 붙인다.
+    // 예전처럼 마지막 코와 이음선 사이 가운데에 두면 단이 커질수록 사슬에서 멀어져 보였다 (이슈 #7)
     let slip: RoundLayout['slip'] = null;
     if (joined && tokens.length > 0) {
-      const lastU = (spans[spans.length - 1].a + spans[spans.length - 1].b) / 2;
-      const from = track.at(lastU, dTop - 3);
-      const dot = track.at((lastU + 1) / 2, dTop - 3);
-      const to = track.at(0, dTop - 3);
-      slip = {
-        x: dot.x,
-        y: dot.y,
-        path: `M${from.x.toFixed(1)},${from.y.toFixed(1)} L${dot.x.toFixed(1)},${dot.y.toFixed(1)} L${to.x.toFixed(1)},${to.y.toFixed(1)}`,
-      };
+      const d = dTop - 3;
+      const dot = track.at(1 - SLIP_OFFSET / track.perimeterAt(d), d);
+      slip = { x: dot.x, y: dot.y };
     }
 
     let marker: PlacedChain | null = null;
@@ -236,6 +234,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
       inserts.push({ r, after: s, x: p.x, y: p.y });
     }
 
+    // 단 번호는 이음선 왼쪽 (오른쪽은 빼뜨기 자리)
     const lp = track.at(0, dTop - 2);
     out.push({
       r,
@@ -245,7 +244,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
       slip,
       marker,
       inserts,
-      label: { x: lp.x + 12, y: lp.y + 4, text: `${round.number}`, anchor: 'start' },
+      label: { x: lp.x - 10, y: lp.y + 4, text: `${round.number}`, anchor: 'end' },
       guide: track.path(dTop),
     });
 

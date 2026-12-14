@@ -33,6 +33,16 @@ describe('computeLayout - 원형', () => {
     expect(layout.rounds.every((r) => r.slip !== null)).toBe(true);
   });
 
+  it('빼뜨기는 단이 커져도 맨 위 기둥 사슬 바로 옆에 붙는다 (이슈 #7)', () => {
+    for (const r of layout.rounds) {
+      const top = r.turning.at(-1)!;
+      const dist = Math.hypot(r.slip!.x - top.x, r.slip!.y - top.y);
+      expect(dist).toBeLessThan(12);
+      expect(r.slip!.x).toBeGreaterThan(0); // 이음선 오른쪽(마지막 코 쪽), 단 번호는 왼쪽
+      expect(r.label.x).toBeLessThan(0);
+    }
+  });
+
   it('2단의 늘리기는 1단 각 코와 같은 방향(각도)에 놓인다', () => {
     const angle = (s: { x: number; y: number }) => Math.atan2(s.y, s.x);
     layout.rounds[0].stitches.forEach((p, i) => {
