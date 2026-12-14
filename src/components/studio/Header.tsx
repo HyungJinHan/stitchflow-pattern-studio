@@ -7,6 +7,8 @@ import { ProfileMenu } from '@/components/common/ProfileMenu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useIsMac } from '@/hooks/useIsMac';
+import { shortcutText } from '@/lib/client/shortcuts';
 import type { ExportKind } from '@/hooks/useChartExport';
 import type { useProjectStore } from '@/hooks/useProjectStore';
 import { api, type Me } from '@/lib/client/api';
@@ -56,6 +58,7 @@ export function Header(p: Props) {
   const { project, config, saveState, dirty } = store;
   if (!project) return null;
   const busy = saveState === 'saving';
+  const mac = useIsMac();
 
   return (
     <header className={styles.header}>
@@ -108,17 +111,17 @@ export function Header(p: Props) {
             </span>
           </TooltipTrigger>
           <TooltipContent side="bottom">
-            되돌리기 · 마지막으로 저장한 상태로 <span className="opacity-70">(Ctrl+Alt+Z)</span>
+            되돌리기 · 마지막으로 저장한 상태로 <span className="opacity-70">({shortcutText('revert', mac)})</span>
           </TooltipContent>
         </Tooltip>
-        <Button onClick={p.onSave} disabled={!dirty || busy} title="저장 (Ctrl+S · ⌘S)">
+        <Button onClick={p.onSave} disabled={!dirty || busy} title={`저장 (${shortcutText('save', mac)})`}>
           저장
         </Button>
         <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} />
         <span className={styles.vsep} />
         <HelpMenu
           items={[
-            { icon: Keyboard, label: '단축키', shortcut: 'Shift + /', onSelect: p.onShortcuts },
+            { icon: Keyboard, label: '단축키', shortcut: shortcutText('help', mac), onSelect: p.onShortcuts },
             { icon: BookOpen, label: '서술형 도안 작성법', onSelect: p.onGuide },
             { icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: p.onIssue },
           ]}

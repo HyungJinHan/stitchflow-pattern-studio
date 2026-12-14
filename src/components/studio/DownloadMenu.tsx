@@ -2,6 +2,8 @@
 
 import { Download, FileImage, FileText, PenTool, Printer } from 'lucide-react';
 import type { ExportKind } from '@/hooks/useChartExport';
+import { useIsMac } from '@/hooks/useIsMac';
+import { shortcutText } from '@/lib/client/shortcuts';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -29,6 +31,7 @@ export function DownloadMenu({
   onExport: (kind: ExportKind) => void;
   onPrint: () => void;
 }) {
+  const mac = useIsMac();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -50,7 +53,7 @@ export function DownloadMenu({
         <DropdownMenuItem onSelect={onPrint}>
           <Printer />
           인쇄
-          <DropdownMenuShortcut>Ctrl+P</DropdownMenuShortcut>
+          <DropdownMenuShortcut>{shortcutText('print', mac)}</DropdownMenuShortcut>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

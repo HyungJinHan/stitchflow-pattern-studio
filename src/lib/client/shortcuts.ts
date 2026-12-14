@@ -43,14 +43,30 @@ export function isMac(platform: string): boolean {
   return /mac|iphone|ipad|ipod/i.test(platform);
 }
 
-/** 화면에 보일 키 묶음, 예: ['⌘', 'S'] · ['Ctrl', 'Alt', 'Z'] */
+/**
+ * 화면에 보일 키 묶음, 예: ['⌘', 'S'] · ['Ctrl', 'Alt', 'Z'] · ['⌥', '⌘', 'Z']
+ * 맥은 Apple 메뉴 표기 순서(⌥ → ⌘), 윈도우는 Ctrl → Alt.
+ */
 export function keysOf(s: Shortcut, mac: boolean): string[] {
   const out: string[] = [];
-  if (s.mod) out.push(mac ? '⌘' : 'Ctrl');
-  if (s.alt) out.push(mac ? '⌥' : 'Alt');
+  if (mac) {
+    if (s.alt) out.push('⌥');
+    if (s.mod) out.push('⌘');
+  } else {
+    if (s.mod) out.push('Ctrl');
+    if (s.alt) out.push('Alt');
+  }
   if (s.key) out.push(s.key);
   else if (s.code) out.push(s.code.replace(/^Key/, ''));
   return out;
+}
+
+/** 말풍선 · 메뉴에 넣을 한 줄 표기, 예: 'Ctrl+Alt+Z' (윈도우) · '⌥⌘Z' (맥) */
+export function shortcutText(id: ShortcutId, mac: boolean): string {
+  const s = SHORTCUTS.find((x) => x.id === id);
+  if (!s) return '';
+  if (s.hint) return s.hint;
+  return keysOf(s, mac).join(mac ? '' : '+');
 }
 
 interface KeyLike {
