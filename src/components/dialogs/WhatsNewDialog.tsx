@@ -42,7 +42,7 @@ function ReleaseBlock({ r }: { r: Release }) {
 /** 도움말 → «새 소식»: 릴리스 노트(src/lib/releases.ts)를 최신부터 보여 준다 */
 export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} title="새 소식">
+    <Dialog open={open} onClose={onClose} title="새 소식" medium>
       <div className="flex flex-col gap-6">
         {RELEASES.map((r, i) => (
           <div key={r.version} className={i > 0 ? 'border-t border-border pt-5' : undefined}>
