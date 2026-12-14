@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { GuideDialog, type GuideTopic } from '@/components/dialogs/GuideDialog';
 import type { PatternReport } from '@/lib/crochet/validate';
 import type { ParseWarning } from '@/lib/crochet/types';
 import styles from './Panel.module.css';
@@ -42,13 +43,38 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel }: 
     });
   };
 
+  /** 매뉴얼 예시는 줄 단위로 넣는다 (커서가 줄 중간이면 다음 줄에) */
+  const insertLines = (code: string) => {
+    const ta = ref.current;
+    const value = ta?.value ?? text;
+    const at = ta ? ta.selectionEnd : value.length;
+    const lineEnd = value.indexOf('\n', at);
+    const cut = lineEnd === -1 ? value.length : lineEnd;
+    const before = value.slice(0, cut);
+    const lead = before === '' ? '' : '\n';
+    onChange(before + lead + code + value.slice(cut));
+    setGuide(null);
+    requestAnimationFrame(() => {
+      if (!ta) return;
+      ta.focus();
+      const pos = cut + lead.length + code.length;
+      ta.setSelectionRange(pos, pos);
+    });
+  };
+
+  const [guide, setGuide] = useState<GuideTopic | null>(null);
   const errors = report.rounds.filter((r) => r.status !== 'ok');
 
   return (
     <section className={`${styles.section} ${styles.editor}`}>
       <div className={styles.sectionTitle}>
         <span>서술형 도안</span>
-        <span className={styles.badge}>{startLabel}</span>
+        <span className={styles.titleSide}>
+          <span className={styles.badge}>{startLabel}</span>
+          <button type="button" className={styles.guideBtn} onClick={() => setGuide('top')}>
+            📖 작성법
+          </button>
+        </span>
       </div>
       <textarea
         ref={ref}
@@ -92,8 +118,15 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel }: 
             {w.line}번째 줄: {w.msg}
           </div>
         ))}
+        {(errors.length > 0 || warnings.length > 0) && (
+          <button type="button" className={styles.linkBtn} onClick={() => setGuide('warnings')}>
+            경고 뜻 보기 ›
+          </button>
+        )}
         <p className={styles.hint}>기둥 사슬(○)과 마무리 빼뜨기(●)는 콧수에 포함하지 않습니다.</p>
       </div>
+
+      <GuideDialog open={guide !== null} topic={guide ?? 'top'} onClose={() => setGuide(null)} onInsert={insertLines} />
     </section>
   );
 }
