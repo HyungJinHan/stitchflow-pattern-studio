@@ -1,5 +1,6 @@
 'use client';
 
+import { useConfirm } from '@/components/ui/confirm';
 import { useEffect, useState } from 'react';
 import { api, type Me } from '@/lib/client/api';
 import type { useProjectStore } from '@/hooks/useProjectStore';
@@ -39,6 +40,7 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
     api.me().then(setMe).catch(() => undefined);
   }, []);
   const { project, projects, config, saveState, dirty } = store;
+  const confirm = useConfirm();
   if (!project) return null;
 
   return (
@@ -76,7 +78,13 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
                     className={styles.menuDel}
                     title="삭제"
                     onClick={async () => {
-                      if (!confirm(`'${p.title}' 작품을 삭제할까요? 되돌릴 수 없습니다.`)) return;
+                      const ok = await confirm({
+                        title: `'${p.title}' 작품을 삭제할까요?`,
+                        description: '사진도 함께 지워지며 되돌릴 수 없습니다.',
+                        action: '삭제',
+                        destructive: true,
+                      });
+                      if (!ok) return;
                       await store.remove(p.id);
                       if (p.id === project.id) onNavigate('/');
                     }}

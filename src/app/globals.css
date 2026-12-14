@@ -1,3 +1,49 @@
+/* Tailwind (shadcn/ui 용) — 기존 화면이 깨지지 않게 preflight(초기화)는 빼고 theme · utilities 만 쓴다 */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
+@source '../';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* shadcn 색 이름 → 이 앱 색 변수 (라이트/다크가 함께 바뀐다) */
+@theme inline {
+  --color-background: var(--panel);
+  --color-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--panel-2);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--panel-2);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--err);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--accent);
+  --radius-md: 6px;
+  --radius-lg: 10px;
+}
+
+/* preflight 를 뺀 대신 shadcn 컴포넌트에 필요한 만큼만 초기화 */
+@layer base {
+  [data-slot] {
+    border: 0 solid var(--color-border);
+  }
+  [data-slot='button'] {
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  [data-slot='alert-dialog-title'],
+  [data-slot='alert-dialog-description'] {
+    margin: 0;
+  }
+}
+
 :root {
   --bg: #f4f6fa;
   --panel: #ffffff;
