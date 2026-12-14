@@ -1,0 +1,255 @@
+/**
+ * 기호 도안 내보내기 (PNG · PDF · SVG).
+ *
+ * 화면의 도안 SVG 는 CSS 모듈 클래스와 테마 변수(--ink 등)로 색을 칠한다. 파일로 꺼내면 그 CSS 가 따라가지 않으므로
+ * 계산된 스타일을 요소마다 속성으로 옮겨 적고, 다크 모드여도 종이에 맞게 라이트 테마 색으로 바꿔 내보낸다.
+ */
+
+/** 라이트 테마 색 (globals.css :root 와 같게 유지) */
+const LIGHT: Record<string, string> = {
+  '--ink': '#1e293b',
+  '--guide': '#cbd5e1',
+  '--seam': '#ef4444',
+  '--accent': '#2563eb',
+  '--muted': '#64748b',
+  '--ok': '#059669',
+  '--new': '#a855f7',
+};
+const PAPER = '#ffffff';
+
+const STYLE_PROPS = [
+  'fill',
+  'fill-opacity',
+  'stroke',
+  'stroke-width',
+  'stroke-dasharray',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-opacity',
+  'opacity',
+  'font-size',
+  'font-weight',
+  'font-family',
+  'text-anchor',
+  'dominant-baseline',
+  'display',
+  'visibility',
+] as const;
+
+export interface ExportMeta {
+  /** 작품 제목 */
+  title: string;
+  /** 파츠 이름 */
+  part: string;
+  /** 제목 아래 한 줄 (모양 · 단 수 · 콧수 등) */
+  info: string;
+  /** 아래쪽 범례 한 줄 */
+  legend: string;
+}
+
+/** 어떤 색 표기든 getComputedStyle 이 돌려주는 rgb(...) 표기로 맞춘다 */
+function normalizeColor(value: string, probe: HTMLElement): string {
+  probe.style.color = '';
+  probe.style.color = value;
+  return getComputedStyle(probe).color;
+}
+
+/** 현재 테마의 색 → 라이트 테마 색 대응표 */
+function themeColorMap(): Map<string, string> {
+  const probe = document.createElement('span');
+  probe.style.display = 'none';
+  document.body.appendChild(probe);
+  const root = getComputedStyle(document.documentElement);
+  const map = new Map<string, string>();
+  for (const [name, light] of Object.entries(LIGHT)) {
+    const current = root.getPropertyValue(name).trim();
+    if (current) map.set(normalizeColor(current, probe), normalizeColor(light, probe));
+  }
+  probe.remove();
+  return map;
+}
+
+/** 화면의 도안을 독립된 SVG 문서로 복제 (스타일 인라인 · 라이트 색 · 편집용 요소 제거) */
+export function standaloneSvg(src: SVGSVGElement): SVGSVGElement {
+  const clone = src.cloneNode(true) as SVGSVGElement;
+  const colors = themeColorMap();
+  const recolor = (v: string) => colors.get(v) ?? v;
+
+  const from = [src, ...Array.from(src.querySelectorAll('*'))];
+  const to = [clone, ...Array.from(clone.querySelectorAll('*'))];
+  from.forEach((el, i) => {
+    const cs = getComputedStyle(el);
+    const out = to[i] as SVGElement;
+    for (const prop of STYLE_PROPS) {
+      let v = cs.getPropertyValue(prop);
+      if (!v) continue;
+      if (prop === 'fill' || prop === 'stroke') v = recolor(v);
+      out.setAttribute(prop, v);
+    }
+    // currentColor 를 쓰는 기호(StitchGlyph)를 위해 color 도 옮긴다
+    out.setAttribute('color', recolor(cs.color));
+    out.removeAttribute('class');
+  });
+
+  // 편집 전용 요소(끼워넣기 +, 새 단 점선, 마우스 설명)와 투명한 클릭 영역은 뺀다
+  const removed = new Set<Element>();
+  from.forEach((el, i) => {
+    const cls = el.getAttribute('class') ?? '';
+    if (/insert|newRound|hit/.test(cls) || el.tagName.toLowerCase() === 'title') {
+      removed.add(el);
+      to[i].remove();
+    }
+  });
+
+  // 남은 그림만 감싸도록 viewBox 를 줄인다 (편집용 여백 제거)
+  const box = contentBox(src, from, removed);
+  if (box) {
+    const m = 12;
+    clone.setAttribute('viewBox', `${box.x - m} ${box.y - m} ${box.w + m * 2} ${box.h + m * 2}`);
+  }
+
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.removeAttribute('style');
+  clone.setAttribute('style', `background:${PAPER}`);
+  return clone;
+}
+
+const SHAPES = new Set(['path', 'line', 'polyline', 'polygon', 'circle', 'ellipse', 'rect', 'text']);
+
+/** 화면에 보이는 도형들의 범위 (SVG 좌표). 변환(transform)이 걸린 기호도 꼭짓점을 옮겨 계산한다 */
+function contentBox(svg: SVGSVGElement, els: Element[], removed: Set<Element>) {
+  const rootInv = svg.getScreenCTM()?.inverse();
+  if (!rootInv) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const el of els) {
+    if (!SHAPES.has(el.tagName.toLowerCase())) continue;
+    let skip = false;
+    for (let p: Element | null = el; p && p !== svg; p = p.parentElement) if (removed.has(p)) skip = true;
+    if (skip) continue;
+    const g = el as SVGGraphicsElement;
+    const ctm = g.getScreenCTM();
+    if (!ctm) continue;
+    const b = g.getBBox();
+    if (!b.width && !b.height) continue;
+    const m = rootInv.multiply(ctm);
+    for (const [px, py] of [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]) {
+      const pt = new DOMPoint(px, py).matrixTransform(m);
+      x0 = Math.min(x0, pt.x); y0 = Math.min(y0, pt.y); x1 = Math.max(x1, pt.x); y1 = Math.max(y1, pt.y);
+    }
+  }
+  return Number.isFinite(x0) ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+}
+
+function svgUrl(svg: SVGSVGElement): string {
+  const text = new XMLSerializer().serializeToString(svg);
+  return URL.createObjectURL(new Blob([text], { type: 'image/svg+xml;charset=utf-8' }));
+}
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('도안 이미지를 만들지 못했습니다.'));
+    img.src = url;
+  });
+}
+
+/**
+ * 제목 · 정보 줄 · 도안 · 범례를 한 장으로 그린 캔버스.
+ * 글자는 캔버스가 브라우저 글꼴로 그리므로 한글이 깨지지 않는다 (PDF 도 이 그림을 넣는다).
+ */
+async function renderSheet(src: SVGSVGElement, meta: ExportMeta, scale: number): Promise<HTMLCanvasElement> {
+  const svg = standaloneSvg(src);
+  const [, , vw, vh] = (svg.getAttribute('viewBox') ?? '0 0 400 400').split(/\s+/).map(Number);
+  // 작은 도안도 읽을 만한 크기로 (긴 변 최소 640px)
+  const fit = Math.max(1, 640 / Math.max(vw, vh));
+  const cw = vw * fit;
+  const ch = vh * fit;
+  svg.setAttribute('width', String(cw));
+  svg.setAttribute('height', String(ch));
+
+  const pad = 32;
+  const head = 72;
+  const foot = 36;
+  const width = Math.max(cw + pad * 2, 520);
+  const height = head + ch + foot + pad;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('이 브라우저에서는 이미지를 만들 수 없습니다.');
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, width, height);
+
+  const font = getComputedStyle(document.body).fontFamily;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = LIGHT['--ink'];
+  ctx.font = `700 20px ${font}`;
+  ctx.fillText(`${meta.title} — ${meta.part}`, pad, pad + 14, width - pad * 2);
+  ctx.fillStyle = LIGHT['--muted'];
+  ctx.font = `400 13px ${font}`;
+  ctx.fillText(meta.info, pad, pad + 38, width - pad * 2);
+
+  const url = svgUrl(svg);
+  try {
+    const img = await loadImage(url);
+    ctx.drawImage(img, (width - cw) / 2, head, cw, ch);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+
+  ctx.font = `400 11px ${font}`;
+  ctx.fillStyle = LIGHT['--seam'];
+  ctx.fillText(meta.legend, pad, height - 16);
+  ctx.fillStyle = LIGHT['--muted'];
+  ctx.textAlign = 'right';
+  ctx.fillText('뜨개노트', width - pad, height - 16);
+  return canvas;
+}
+
+function download(href: string, filename: string) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/** 파일 이름에 쓸 수 없는 글자 정리 */
+export function safeFileName(name: string): string {
+  return name.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').trim() || '도안';
+}
+
+export async function exportPng(src: SVGSVGElement, meta: ExportMeta, filename: string) {
+  const canvas = await renderSheet(src, meta, 3);
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
+  if (!blob) throw new Error('PNG 를 만들지 못했습니다.');
+  const url = URL.createObjectURL(blob);
+  download(url, `${filename}.png`);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function exportPdf(src: SVGSVGElement, meta: ExportMeta, filename: string) {
+  const [{ jsPDF }, canvas] = await Promise.all([import('jspdf'), renderSheet(src, meta, 3)]);
+  const landscape = canvas.width > canvas.height * 1.15;
+  const doc = new jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+  const pw = doc.internal.pageSize.getWidth();
+  const ph = doc.internal.pageSize.getHeight();
+  const margin = 12;
+  const k = Math.min((pw - margin * 2) / canvas.width, (ph - margin * 2) / canvas.height);
+  const w = canvas.width * k;
+  const h = canvas.height * k;
+  doc.addImage(canvas.toDataURL('image/png'), 'PNG', (pw - w) / 2, margin, w, h);
+  doc.setProperties({ title: `${meta.title} — ${meta.part}` });
+  doc.save(`${filename}.pdf`);
+}
+
+export function exportSvg(src: SVGSVGElement, filename: string) {
+  const url = svgUrl(standaloneSvg(src));
+  download(url, `${filename}.svg`);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
