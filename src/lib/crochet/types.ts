@@ -21,6 +21,14 @@ export interface Round {
   line: number;
   /** 단 시작 기둥 사슬 수 */
   turningChains: number;
+  /** 단 맨 바깥의 가장 긴 반복 «( … ) x N» — tokens 안 시작 위치 · 한 묶음 길이 · 횟수 (사각 모서리 배치에 쓴다) */
+  repeat?: RepeatInfo;
+}
+
+export interface RepeatInfo {
+  start: number;
+  len: number;
+  times: number;
 }
 
 export type StartType = 'magic' | 'chain' | 'none';

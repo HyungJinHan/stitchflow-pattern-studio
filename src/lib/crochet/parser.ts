@@ -1,5 +1,5 @@
 import { STITCHES, aliasPattern, lookupAlias, turningChainsFor } from './stitches';
-import type { LoopMod, ParsedPattern, PatternStart, StitchId, StitchToken } from './types';
+import type { LoopMod, ParsedPattern, PatternStart, RepeatInfo, StitchId, StitchToken } from './types';
 import { stitchCount } from './validate';
 
 // 서술형 도안 텍스트 → 구조화된 도안 모델
@@ -94,6 +94,7 @@ export function parsePattern(text: string): ParsedPattern {
     const parsedSeq = parseSequence(body);
     const unknown = parsedSeq.unknown;
     let tokens = parsedSeq.tokens;
+    let repeat = parsedSeq.repeat;
     if (each && tokens.length <= 1) {
       const prev = result.rounds[result.rounds.length - 1];
       if (!prev) {
@@ -103,6 +104,7 @@ export function parsePattern(text: string): ParsedPattern {
         const n = Math.floor(stitchCount(prev.tokens) / Math.max(1, STITCHES[sym].consume));
         const loop = tokens[0]?.loop;
         tokens = Array.from({ length: n }, () => (loop ? { sym, loop } : { sym }));
+        repeat = undefined;
       }
     }
     if (unknown.length) {
@@ -117,6 +119,8 @@ export function parsePattern(text: string): ParsedPattern {
       if (lead > 0) {
         result.start = { type: 'chain', chains: lead };
         work = work.slice(lead);
+        // 기초 사슬을 떼어냈으니 반복 위치도 당긴다 (반복이 기초 사슬과 겹치면 버린다)
+        repeat = repeat && repeat.start >= lead ? { ...repeat, start: repeat.start - lead } : undefined;
         if (work.length === 0) {
           // 기초 사슬만 있는 줄은 단이 아니라 시작코
           return;
@@ -142,6 +146,7 @@ export function parsePattern(text: string): ParsedPattern {
         expected,
         line: lineNo + 1,
         turningChains: 1,
+        ...(repeat ? { repeat: { ...repeat } } : {}),
       });
     }
   });
@@ -160,10 +165,13 @@ function parseStart(s: string): PatternStart {
 }
 
 // 재귀 하강 파서: 괄호 그룹과 반복을 펼쳐서 평평한 토큰 배열로 만든다.
-export function parseSequence(str: string): { tokens: StitchToken[]; unknown: string[] } {
+export function parseSequence(str: string): { tokens: StitchToken[]; unknown: string[]; repeat?: RepeatInfo } {
   const unknown: string[] = [];
-  const tokens = parseSeq(str, 0, null, unknown).tokens;
-  return { tokens, unknown };
+  const repeats: RepeatInfo[] = [];
+  const tokens = parseSeq(str, 0, null, unknown, repeats).tokens;
+  // 맨 바깥 반복 중 펼친 길이가 가장 긴 것 (같으면 앞의 것)
+  const repeat = repeats.reduce<RepeatInfo | undefined>((best, r) => (!best || r.len * r.times > best.len * best.times ? r : best), undefined);
+  return repeat ? { tokens, unknown, repeat } : { tokens, unknown };
 }
 
 const OPEN: Record<string, string> = { '(': ')', '[': ']', '{': '}', '*': '*', '（': '）' };
@@ -173,6 +181,8 @@ function parseSeq(
   pos: number,
   closer: string | null,
   unknown: string[],
+  /** 맨 바깥(closer === null) 반복만 모은다 */
+  repeats?: RepeatInfo[],
 ): { tokens: StitchToken[]; pos: number } {
   const tokens: StitchToken[] = [];
   let junk = '';
@@ -203,6 +213,7 @@ function parseSeq(
         times = Math.min(parseInt(rm[1] ?? rm[2], 10), 200);
         pos += rm[0].length;
       }
+      if (repeats && times > 1 && inner.tokens.length) repeats.push({ start: tokens.length, len: inner.tokens.length, times });
       for (let t = 0; t < times; t++) tokens.push(...inner.tokens.map((x) => ({ ...x })));
       continue;
     }

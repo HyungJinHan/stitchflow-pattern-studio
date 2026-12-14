@@ -1,6 +1,6 @@
 import { STITCHES } from './stitches';
 import { RoundedRectTrack, ScaledSquareTrack, rotationFor, type Track } from './track';
-import type { JoinMode, LoopMod, ParsedPattern, Shape, StitchId, StitchToken } from './types';
+import type { JoinMode, LoopMod, ParsedPattern, RepeatInfo, Shape, StitchId, StitchToken } from './types';
 
 // 도안 기호 배치 계산 (렌더러와 분리된 순수 함수)
 //
@@ -12,6 +12,9 @@ import type { JoinMode, LoopMod, ParsedPattern, Shape, StitchId, StitchToken } f
 //     마지막 코에서 첫 코(기둥 사슬 꼭대기)로 빼뜨기(●)를 연결한다. 둘 다 콧수에는 들어가지 않는다.
 //  3. 나선뜨기(spiral)는 기둥 사슬·빼뜨기 없이 단 시작 표시만 한다.
 //  4. 평면 왕복뜨기는 홀수 단 ← (기둥 사슬 오른쪽), 짝수 단 → (기둥 사슬 왼쪽).
+//  5. 사각 모티브는 단 안의 사슬 묶음(모서리 공간)을 꼭짓점에 맞춘다 (12-14 형진님 권장안 확정).
+//     «( … ) x 4» 반복이 있으면 한 묶음 = 한 변이고 묶음 안 가장 긴 사슬 묶음이 모서리,
+//     반복이 없으면 사슬 묶음이 정확히 4개일 때 그 넷을 모서리로 본다. 그 밖에는 손대지 않는다.
 
 export interface PlacedStitch {
   r: number;
@@ -121,6 +124,96 @@ function inheritSpans(tokens: StitchToken[], parents: Span[], lo: number, hi: nu
   });
 }
 
+/** 연속된 사슬 토큰 묶음 [처음, 끝] (끝 포함) */
+function chainGroups(tokens: StitchToken[], from = 0, to = tokens.length): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = from; i < to; i++) {
+    if (tokens[i].sym !== 'ch') continue;
+    let j = i;
+    while (j + 1 < to && tokens[j + 1].sym === 'ch') j++;
+    out.push([i, j]);
+    i = j;
+  }
+  return out;
+}
+
+/** 사각 모티브에서 꼭짓점에 둘 사슬 묶음 4개 (못 찾으면 null) */
+export function cornerGroups(tokens: StitchToken[], repeat?: RepeatInfo): [number, number][] | null {
+  if (repeat && repeat.times === 4) {
+    const picked: [number, number][] = [];
+    for (let k = 0; k < 4; k++) {
+      const from = repeat.start + k * repeat.len;
+      const groups = chainGroups(tokens, from, from + repeat.len);
+      if (!groups.length) {
+        picked.length = 0;
+        break;
+      }
+      // 가장 긴 사슬 묶음, 길이가 같으면 뒤의 것 (보통 «… 사슬 2» 로 끝나는 묶음)
+      picked.push(groups.reduce((best, g) => (g[1] - g[0] >= best[1] - best[0] ? g : best)));
+    }
+    if (picked.length === 4) return picked;
+  }
+  const all = chainGroups(tokens);
+  return all.length === 4 ? all : null;
+}
+
+/** 정규 좌표 x 를 기준점(from → to)을 지나는 꺾은선으로 옮긴다 */
+function warp(x: number, from: number[], to: number[]): number {
+  for (let i = 1; i < from.length; i++) {
+    if (x <= from[i] || i === from.length - 1) {
+      const f0 = from[i - 1];
+      const f1 = from[i];
+      const t = f1 > f0 ? (x - f0) / (f1 - f0) : 0;
+      return to[i - 1] + (to[i] - to[i - 1]) * t;
+    }
+  }
+  return x;
+}
+
+/** 이음선이 꼭짓점(corner)인지 변 가운데(side)인지 */
+type SquareSeam = 'corner' | 'side';
+
+/**
+ * 모서리 사슬 앞뒤에 코가 모두 있으면(예: «(한길긴뜨기 2, 사슬 2, 한길긴뜨기 2) x 4») 단 시작이 변 가운데이고,
+ * 사슬로 끝나거나 사슬로 시작하면(예: «(한길긴뜨기 3, 사슬 2) x 4») 단 시작이 꼭짓점 바로 옆이다.
+ * 모서리를 찾은 첫 단으로 정하고 모든 단에 같게 쓴다 (이음선이 단마다 움직이지 않게).
+ */
+function squareSeamOf(parsed: ParsedPattern): SquareSeam {
+  for (const round of parsed.rounds) {
+    const groups = cornerGroups(round.tokens, round.repeat);
+    if (!groups) continue;
+    const before = groups[0][0] > 0;
+    const after = groups[3][1] < round.tokens.length - 1;
+    return before && after ? 'side' : 'corner';
+  }
+  return 'corner';
+}
+
+/**
+ * 사슬 묶음의 가운데가 꼭짓점에 오도록 단 안의 코 위치를 늘이고 줄인다.
+ * - 이음선이 꼭짓점이면 꼭짓점은 u = 0, ¼, ½, ¾ (1 = 이음선). 첫 묶음이 ¼ 에 가는 경우와
+ *   0(이음선)에 가는 경우 중 더 가까운 쪽을 고른다.
+ * - 이음선이 변 가운데면 꼭짓점은 u = ⅛, ⅜, ⅝, ⅞.
+ */
+function pinCorners(norm: Span[], groups: [number, number][], g: number, seam: SquareSeam): Span[] {
+  const centers = groups.map(([i, j]) => (norm[i].a + norm[j].b) / 2);
+  const toNorm = (u: number) => clamp((u - g) / (1 - 2 * g), 0, 1);
+  let targets: number[];
+  if (seam === 'side') {
+    targets = [0.125, 0.375, 0.625, 0.875].map(toNorm);
+  } else {
+    const options = [
+      [0.25, 0.5, 0.75, 1].map(toNorm),
+      [0, 0.25, 0.5, 0.75].map(toNorm),
+    ];
+    const cost = (t: number[]) => t.reduce((n, v, i) => n + Math.abs(v - centers[i]), 0);
+    targets = cost(options[1]) < cost(options[0]) - 1e-9 ? options[1] : options[0];
+  }
+  const from = [0, ...centers, 1];
+  const to = [0, ...targets, 1];
+  return norm.map(({ a, b }) => ({ a: warp(a, from, to), b: warp(b, from, to) }));
+}
+
 function blendSpans(from: Span[], to: Span[], w: number): Span[] {
   return from.map((f, i) => ({ a: f.a * w + to[i].a * (1 - w), b: f.b * w + to[i].b * (1 - w) }));
 }
@@ -151,6 +244,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   let track: Track;
   const foundation: PlacedChain[] = [];
   let magicRing: ChartLayout['magicRing'] = null;
+  let squareSeam: SquareSeam = 'corner';
 
   if (opts.shape === 'oval' && foundationN > 0) {
     const gap = 13;
@@ -160,7 +254,8 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     // 기초 사슬: 오른쪽(바늘 쪽)에서 왼쪽으로
     for (let i = 0; i < foundationN; i++) foundation.push({ x: half - i * gap, y: 0, rot: 0 });
   } else if (opts.shape === 'square') {
-    track = new ScaledSquareTrack(16);
+    squareSeam = squareSeamOf(parsed);
+    track = new ScaledSquareTrack(16, squareSeam === 'side' ? 0 : -1 / 8);
     if (parsed.start.type !== 'chain') magicRing = { x: 0, y: 0, r: 9 };
   } else {
     track = new RoundedRectTrack(13, 13, 13, 'topCenter');
@@ -193,12 +288,16 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     // 예전엔 여백까지 비율로 물려받아 바깥 단으로 갈수록 기둥 사슬 옆 빈 공간이 커졌다 (이슈 #7)
     // 부모 위치를 그대로 물려받으면 늘리기 줄기 쪽에 코가 몰리고 사이가 비므로, 고르게 나눈 위치와 섞는다
     const even = evenSpans(tokens, 0, 1);
-    const norm = r === 0 ? even : blendSpans(inheritSpans(tokens, parents, 0, 1), even, INHERIT_WEIGHT);
+    let norm = r === 0 ? even : blendSpans(inheritSpans(tokens, parents, 0, 1), even, INHERIT_WEIGHT);
     const per = track.perimeterAt(dMid);
     // 기둥 사슬이 코 한 자리를 차지하는 것처럼: 이음선 ~ 첫/마지막 코 중심 = 코 간격 1개
     const pitch = per / (n + (joined ? 1 : 0.3));
     const gapPx = joined ? Math.max(8, pitch / 2) : pitch * 0.15;
     const g = Math.min(0.2, gapPx / per);
+    if (opts.shape === 'square') {
+      const groups = cornerGroups(tokens, round.repeat);
+      if (groups) norm = pinCorners(norm, groups, g, squareSeam);
+    }
     const spans = norm.map(({ a, b }) => ({ a: g + a * (1 - 2 * g), b: g + b * (1 - 2 * g) }));
 
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
