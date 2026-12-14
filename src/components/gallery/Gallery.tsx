@@ -58,26 +58,28 @@ export function Gallery() {
         {!items && !loadError && <GallerySkeleton />}
 
         {!items && loadError && (
-          <ErrorScreen
-            compact
-            art="tangled"
-            code={online ? '500' : undefined}
-            title={online ? '작품 목록을 불러오지 못했어요' : '인터넷 연결이 끊겼어요'}
-            message={
-              online ? (
-                <>
-                  <p>잠시 뒤 다시 떠 보세요. 저장된 작품은 그대로 있어요.</p>
-                  <p>{loadError}</p>
-                </>
-              ) : (
-                <p>연결되면 목록을 저절로 다시 불러올게요.</p>
-              )
-            }
-          >
-            <button type="button" className="btn btn-primary" onClick={loadList}>
-              ↻ 다시 떠 보기
-            </button>
-          </ErrorScreen>
+          <div className={styles.listError}>
+            <ErrorScreen
+              compact
+              art="tangled"
+              code={online ? '500' : undefined}
+              title={online ? '작품 목록을 불러오지 못했어요' : '인터넷 연결이 끊겼어요'}
+              message={
+                online ? (
+                  <>
+                    <p>잠시 뒤 다시 떠 보세요. 저장된 작품은 그대로 있어요.</p>
+                    <p>{loadError}</p>
+                  </>
+                ) : (
+                  <p>연결되면 목록을 저절로 다시 불러올게요.</p>
+                )
+              }
+            >
+              <button type="button" className="btn btn-primary" onClick={loadList}>
+                ↻ 다시 떠 보기
+              </button>
+            </ErrorScreen>
+          </div>
         )}
 
         {items && items.length === 0 && (
@@ -91,11 +93,13 @@ export function Gallery() {
 
         {items && items.length > 0 && shown.length === 0 && <p className={styles.empty}>«{query}» 에 맞는 작품이 없습니다.</p>}
 
-        <ul className={styles.grid}>
-          {shown.map((p) => (
-            <ProjectCard key={p.id} item={p} onRemove={remove} />
-          ))}
-        </ul>
+        {shown.length > 0 && (
+          <ul className={styles.grid}>
+            {shown.map((p) => (
+              <ProjectCard key={p.id} item={p} onRemove={remove} />
+            ))}
+          </ul>
+        )}
       </main>
     </div>
   );

@@ -51,6 +51,15 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* 목록 오류 카드를 남은 높이 가운데에 두려고 화면 아래까지 늘린다 */
+  flex: 1;
+}
+
+/* 목록을 못 불러왔을 때: 검색 줄 아래 남은 높이의 위아래 가운데 */
+.listError {
+  flex: 1;
+  display: grid;
+  place-items: center;
 }
 
 /* ── 요약 숫자 ── */
