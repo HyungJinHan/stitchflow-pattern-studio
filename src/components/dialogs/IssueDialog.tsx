@@ -131,7 +131,11 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
               )}
             </span>
           </div>
-          {!list && <StitchLoader size={56} label="이슈를 불러오는 중…" />}
+          {!list && (
+            <div className={styles.listLoading}>
+              <StitchLoader size={56} label="이슈를 불러오는 중…" />
+            </div>
+          )}
           {list?.error && <p className={styles.error}>{list.error}</p>}
           {list && !list.error && list.issues.length === 0 && <p className={styles.dim}>아직 이슈가 없습니다.</p>}
           <ul>
