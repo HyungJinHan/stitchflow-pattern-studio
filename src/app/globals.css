@@ -99,6 +99,7 @@ html[data-theme='dark'] {
 
 /*
  * 스크롤바 (12-14 형진님) — GitHub · VS Code 처럼 얇고 둥근 손잡이, 길(track)은 투명.
+ * 평소엔 손잡이를 숨기고, 그 영역에 마우스를 올리거나(키보드로 안에 들어가면) 나타난다 — macOS · Notion 사이드바 방식.
  * 크롬 · 엣지 · 사파리는 ::-webkit-scrollbar 로 둥글게, 파이어폭스는 표준 속성(thin + 색)으로.
  * (크롬 121+ 는 표준 속성이 있으면 webkit 스타일을 무시하므로, 표준 속성은 webkit 을 모르는 브라우저에만 준다)
  */
@@ -111,19 +112,41 @@ html[data-theme='dark'] {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background-color: var(--scroll-thumb);
+  background-color: var(--scroll-thumb-now);
   background-clip: padding-box;
   border: 2px solid transparent;
   border-radius: 999px;
   min-height: 32px;
 }
-::-webkit-scrollbar-thumb:hover {
+/* 크롬은 :hover::-webkit-scrollbar-thumb 를 다시 그리지 않으므로, 요소마다 변수를 바꿔 손잡이 색을 준다 */
+* {
+  --scroll-thumb-now: transparent;
+}
+:hover,
+:focus-within {
+  --scroll-thumb-now: var(--scroll-thumb);
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
   background-color: var(--scroll-thumb-hover);
 }
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  :hover,
+  :focus-within {
     scrollbar-color: var(--scroll-thumb) transparent;
+  }
+}
+/* 터치 기기(휴대폰 · 태블릿)는 손가락으로 밀어 넘기므로 스크롤바를 아예 숨긴다 */
+@media (hover: none) and (pointer: coarse) {
+  * {
+    scrollbar-width: none;
+  }
+  ::-webkit-scrollbar {
+    display: none;
   }
 }
 
