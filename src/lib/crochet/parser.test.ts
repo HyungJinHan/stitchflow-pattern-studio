@@ -137,3 +137,17 @@ describe('parsePattern - 한 코에 하나씩', () => {
     expect(p.warnings[0].msg).toContain('뭐라뭐라 반복');
   });
 });
+
+describe('parsePattern - 반복 정보', () => {
+  it('맨 바깥 «( … ) x N» 의 위치 · 길이 · 횟수를 남긴다', () => {
+    const r = parsePattern('시작: 매직링\n1단: 짧은뜨기 1, (한길긴뜨기 3, 사슬 2) x 4').rounds[0];
+    expect(r.repeat).toEqual({ start: 1, len: 5, times: 4 });
+  });
+  it('기초 사슬을 떼어내면 반복 위치도 당긴다', () => {
+    const r = parsePattern('1단: 사슬 4, (짧은뜨기 2, 사슬 1) x 4').rounds[0];
+    expect(r.repeat).toEqual({ start: 0, len: 3, times: 4 });
+  });
+  it('반복이 없으면 남기지 않는다', () => {
+    expect(parsePattern('시작: 매직링\n1단: 짧은뜨기 6').rounds[0].repeat).toBeUndefined();
+  });
+});

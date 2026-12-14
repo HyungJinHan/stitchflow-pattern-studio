@@ -131,3 +131,94 @@ describe('computeLayout - 타원형', () => {
     expect(Math.max(...ys)).toBeGreaterThan(0);
   });
 });
+
+describe('computeLayout - 사각 모티브 모서리', () => {
+  /** 사슬 묶음 가운데 좌표들 (단 r) */
+  const chainCenters = (text: string, r: number) => {
+    const layout = computeLayout(parsePattern(text), { shape: 'square', join: 'joined' });
+    const st = layout.rounds[r].stitches;
+    const out: { x: number; y: number }[] = [];
+    for (let i = 0; i < st.length; i++) {
+      if (st[i].sym !== 'ch') continue;
+      let j = i;
+      while (j + 1 < st.length && st[j + 1].sym === 'ch') j++;
+      out.push({ x: (st[i].x + st[j].x) / 2, y: (st[i].y + st[j].y) / 2 });
+      i = j;
+    }
+    return { layout, out };
+  };
+  /** 꼭짓점(대각선) 위에 있는가: |x| 와 |y| 가 거의 같다 */
+  const onDiagonal = (p: { x: number; y: number }) => Math.abs(Math.abs(p.x) - Math.abs(p.y)) < 0.25 * Math.max(Math.abs(p.x), Math.abs(p.y));
+
+  it('«(한길긴뜨기 3, 사슬 2) x 4»: 사슬이 네 꼭짓점에 온다', () => {
+    const { out } = chainCenters('시작: 매직링\n1단: (한길긴뜨기 3, 사슬 2) x 4\n2단: (한길긴뜨기 5, 사슬 2) x 4', 1);
+    expect(out).toHaveLength(4);
+    for (const p of out) expect(onDiagonal(p)).toBe(true);
+    // 네 사분면에 하나씩
+    expect(new Set(out.map((p) => `${Math.sign(p.x)}${Math.sign(p.y)}`)).size).toBe(4);
+  });
+
+  it('«(한길긴뜨기 2, 사슬 2, 한길긴뜨기 2) x 4»: 이음선은 윗변 가운데, 사슬은 꼭짓점', () => {
+    const { layout, out } = chainCenters('시작: 매직링\n1단: (한길긴뜨기 2, 사슬 2, 한길긴뜨기 2) x 4', 0);
+    for (const p of out) expect(onDiagonal(p)).toBe(true);
+    expect(Math.abs(layout.rounds[0].turning[0].x)).toBeLessThan(0.01);
+  });
+
+  it('반복 없이 풀어 쓴 사슬 묶음 4개도 꼭짓점에 온다', () => {
+    const { out } = chainCenters(
+      '시작: 매직링\n1단: (한길긴뜨기 3, 사슬 2) x 4\n2단: 한길긴뜨기 5, 사슬 2, 한길긴뜨기 5, 사슬 2, 한길긴뜨기 5, 사슬 2, 한길긴뜨기 5, 사슬 2',
+      1,
+    );
+    expect(out).toHaveLength(4);
+    for (const p of out) expect(onDiagonal(p)).toBe(true);
+  });
+
+  it('반복 한 묶음 안에서는 가장 긴 사슬이 모서리, 짧은 사슬은 변 가운데', () => {
+    const { out } = chainCenters('시작: 매직링\n1단: (한길긴뜨기 3, 사슬 2) x 4\n2단: (한길긴뜨기 3, 사슬 1, 한길긴뜨기 3, 사슬 2) x 4', 1);
+    expect(out).toHaveLength(8);
+    const corners = out.filter(onDiagonal);
+    expect(corners).toHaveLength(4);
+  });
+
+  it('마지막 모서리 사슬은 오른쪽 위 꼭짓점, 기둥 사슬은 꼭짓점을 지나 윗변에 선다 (겹치지 않게)', () => {
+    const text = '시작: 매직링\n1단: (한길긴뜨기 3, 사슬 2) x 4\n2단: (한길긴뜨기 5, 사슬 2) x 4\n3단: (한길긴뜨기 7, 사슬 2) x 4';
+    for (const r of [0, 1, 2]) {
+      const { layout, out } = chainCenters(text, r);
+      const last = out[3];
+      expect(last.x).toBeGreaterThan(0);
+      expect(last.y).toBeLessThan(0);
+      expect(onDiagonal(last)).toBe(true);
+      for (const c of layout.rounds[r].turning) {
+        // 윗변 쪽: 꼭짓점보다 왼쪽(x 가 작다)이고 |y| > |x|
+        expect(c.x).toBeLessThan(last.x);
+        expect(Math.abs(c.y)).toBeGreaterThan(Math.abs(c.x));
+      }
+      // 기둥 사슬(맨 위)과 모서리 사슬 사이가 기호 하나(9px) 이상 떨어진다
+      const top = layout.rounds[r].turning[layout.rounds[r].turning.length - 1];
+      const chs = layout.rounds[r].stitches.filter((s) => s.sym === 'ch').slice(-2);
+      for (const ch of chs) expect(Math.hypot(ch.x - top.x, ch.y - top.y)).toBeGreaterThan(9);
+    }
+  });
+
+  it('모서리 사슬은 아치로 눕고, 꼭짓점 가까운 코는 부채꼴로 기울고, 변 가운데 코는 곧게 선다', () => {
+    const text = '시작: 매직링\n1단: (한길긴뜨기 3, 사슬 2) x 4\n2단: (한길긴뜨기 5, 사슬 2) x 4\n3단: (한길긴뜨기 9, 사슬 2) x 4';
+    const layout = computeLayout(parsePattern(text), { shape: 'square', join: 'joined' });
+    const st = layout.rounds[2].stitches;
+    const tilt = (rot: number) => Math.abs((((rot % 90) + 135) % 90) - 45); // 0 = 변과 수직, 45 = 대각선
+    // 모서리 사슬 2코는 서로 다른 방향 (원호를 따라 돈다)
+    const ch = st.filter((x) => x.sym === 'ch');
+    expect(Math.abs(ch[0].rot - ch[1].rot)).toBeGreaterThan(10);
+    // 둘째 변 9코(첫 모서리 사슬 다음): 양 끝 코는 기울고 가운데 코는 곧다
+    const side = st.slice(11, 20);
+    expect(side.every((x) => x.sym === 'dc')).toBe(true);
+    expect(tilt(side[0].rot)).toBeGreaterThan(10);
+    expect(tilt(side[8].rot)).toBeGreaterThan(10);
+    expect(tilt(side[4].rot)).toBeLessThan(1);
+  });
+
+  it('원형 도안에는 적용하지 않는다', () => {
+    const text = '시작: 매직링\n1단: (한길긴뜨기 3, 사슬 2) x 4';
+    const a = computeLayout(parsePattern(text), { shape: 'circle', join: 'joined' });
+    expect(a.rounds[0].stitches.every((s) => Number.isFinite(s.x))).toBe(true);
+  });
+});

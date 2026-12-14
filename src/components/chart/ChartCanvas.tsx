@@ -76,7 +76,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
       </g>
 
       {layout.seam && (
-        <line className={styles.seam} x1={layout.seam.x1} y1={layout.seam.y1} x2={layout.seam.x2} y2={layout.seam.y2} />
+        <polyline className={styles.seam} points={layout.seam.points} />
       )}
 
       {layout.magicRing && (
