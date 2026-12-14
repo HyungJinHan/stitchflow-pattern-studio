@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import pkg from '../../package.json';
 import { findRelease, LATEST_RELEASE, RELEASES, releaseMarkdown } from './releases';
 
 const num = (v: string) => v.split('.').map(Number);
@@ -26,5 +27,9 @@ describe('릴리스 노트', () => {
     expect(md).toContain('### 🐛 고친 것');
     expect(md).toContain('- **글로 쓰면 도안으로:** «1단');
     expect(md).toContain('- 다크 모드와 휴대폰 화면을 지원해요.');
+  });
+
+  it('package.json 버전 = 최신 릴리스 노트 (버전만 올리고 노트를 빠뜨리지 않게)', () => {
+    expect(pkg.version).toBe(LATEST_RELEASE.version);
   });
 });
