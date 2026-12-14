@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { Bone } from '@/components/feedback/Bone';
+import { ErrorScreen } from '@/components/feedback/ErrorScreen';
+import { useOnline } from '@/hooks/useOnline';
 import { useTheme } from '@/hooks/useTheme';
 import { api, type AppConfig, type Me, type ProjectSummary } from '@/lib/client/api';
 import { computeLayout } from '@/lib/crochet/layout';
@@ -31,16 +33,30 @@ export function Gallery() {
   const [items, setItems] = useState<ProjectSummary[] | null>(null);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [me, setMe] = useState<Me | null>(null);
+  /** 새 작품 · 삭제 같은 동작의 오류 (목록 위 한 줄) */
   const [error, setError] = useState<string | null>(null);
+  /** 목록 자체를 못 불러온 오류 (목록 자리에 오류 화면) */
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const online = useOnline();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>('recent');
   const [busy, setBusy] = useState(false);
 
+  const loadList = useCallback(() => {
+    setLoadError(null);
+    api.listProjects().then(setItems, (e) => setLoadError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
   useEffect(() => {
-    api.listProjects().then(setItems, (e) => setError(e instanceof Error ? e.message : String(e)));
+    loadList();
     api.config().then(setConfig, () => undefined);
     api.me().then(setMe, () => undefined);
-  }, []);
+  }, [loadList]);
+
+  // 인터넷이 끊겨 못 불러왔다면, 다시 연결될 때 저절로 다시 불러온다
+  useEffect(() => {
+    if (online && loadError && !items) loadList();
+  }, [online]);
 
   const shown = useMemo(() => {
     if (!items) return [];
@@ -122,10 +138,10 @@ export function Gallery() {
 
       <main className={styles.main}>
         <section className={styles.stats} aria-label="전체 요약">
-          <Stat loading={!items && !error} label="작품" value={stats.projects} />
-          <Stat loading={!items && !error} label="완성 사진" value={stats.photos} />
-          <Stat loading={!items && !error} label="파츠 종류" value={stats.kinds} />
-          <Stat loading={!items && !error} label="전체 조각" value={stats.pieces} />
+          <Stat loading={!items && !loadError} unknown={!items} label="작품" value={stats.projects} />
+          <Stat loading={!items && !loadError} unknown={!items} label="완성 사진" value={stats.photos} />
+          <Stat loading={!items && !loadError} unknown={!items} label="파츠 종류" value={stats.kinds} />
+          <Stat loading={!items && !loadError} unknown={!items} label="전체 조각" value={stats.pieces} />
         </section>
 
         <div className={styles.toolbar}>
@@ -155,7 +171,30 @@ export function Gallery() {
           </p>
         )}
 
-        {!items && !error && <GallerySkeleton />}
+        {!items && !loadError && <GallerySkeleton />}
+
+        {!items && loadError && (
+          <ErrorScreen
+            compact
+            art="tangled"
+            code={online ? '500' : undefined}
+            title={online ? '작품 목록을 불러오지 못했어요' : '인터넷 연결이 끊겼어요'}
+            message={
+              online ? (
+                <>
+                  <p>잠시 뒤 다시 떠 보세요. 저장된 작품은 그대로 있어요.</p>
+                  <p>{loadError}</p>
+                </>
+              ) : (
+                <p>연결되면 목록을 저절로 다시 불러올게요.</p>
+              )
+            }
+          >
+            <button type="button" className="btn btn-primary" onClick={loadList}>
+              ↻ 다시 떠 보기
+            </button>
+          </ErrorScreen>
+        )}
 
         {items && items.length === 0 && (
           <div className={styles.empty}>
@@ -217,10 +256,10 @@ export function Gallery() {
   );
 }
 
-function Stat({ label, value, loading }: { label: string; value: number; loading?: boolean }) {
+function Stat({ label, value, loading, unknown }: { label: string; value: number; loading?: boolean; unknown?: boolean }) {
   return (
     <div className={styles.stat}>
-      <span className={styles.statValue}>{loading ? <Bone w={36} h={26} /> : nf.format(value)}</span>
+      <span className={styles.statValue}>{loading ? <Bone w={36} h={26} /> : unknown ? '–' : nf.format(value)}</span>
       <span className={styles.statLabel}>{label}</span>
     </div>
   );

@@ -5,7 +5,8 @@ import { api, ApiError, type AppConfig, type ProjectSummary } from '@/lib/client
 import { defaultProjectData } from '@/lib/crochet/presets';
 import type { Part, Project, ProjectData } from '@/lib/crochet/types';
 
-export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
+/** offline: 인터넷이 끊겨 저장을 미뤄 둔 상태 — 다시 연결되면 저장한다 */
+export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'offline';
 
 const AUTOSAVE_MS = 800;
 
@@ -47,6 +48,11 @@ export function useProjectStore(projectIdParam: string) {
       );
     } catch (e) {
       pending.current = { ...patch, ...(pending.current ?? {}) };
+      if (!navigator.onLine) {
+        // 끊긴 동안은 오류가 아니라 «연결되면 저장» — 화면 위 띠가 안내한다
+        setSaveState('offline');
+        return;
+      }
       setSaveState('error');
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -100,6 +106,15 @@ export function useProjectStore(projectIdParam: string) {
       }
     })();
   }, [projectIdParam, attempt]);
+
+  // 다시 연결되면 미뤄 둔 저장을 한다
+  useEffect(() => {
+    const onOnline = () => {
+      if (pending.current) void flush();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [flush]);
 
   // 탭을 닫기 전 저장
   useEffect(() => {

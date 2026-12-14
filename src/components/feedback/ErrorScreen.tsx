@@ -3,8 +3,8 @@ import styles from './ErrorScreen.module.css';
 export type ErrorArt = 'dropped' | 'tangled';
 
 interface Props {
-  /** 큰 글씨 코드 — 숫자 0 은 사슬(○) 기호로 그린다 */
-  code: string;
+  /** 큰 글씨 코드 — 숫자 0 은 사슬(○) 기호로 그린다 (없으면 안 그림) */
+  code?: string;
   title: string;
   message: React.ReactNode;
   art: ErrorArt;
@@ -12,33 +12,38 @@ interface Props {
   children?: React.ReactNode;
   /** 문의할 때 알려줄 오류 번호 */
   reference?: string;
+  /** 화면 전체가 아니라 다른 화면 안의 한 칸으로 (작품 목록 자리 등) */
+  compact?: boolean;
 }
 
 /** 오류 화면 — 뜨개 도안 그림(놓친 코 / 엉킨 실)과 함께 무엇이 잘못됐고 어떻게 하면 되는지 */
-export function ErrorScreen({ code, title, message, art, children, reference }: Props) {
+export function ErrorScreen({ code, title, message, art, children, reference, compact }: Props) {
+  const Wrap = compact ? 'section' : 'main';
   return (
-    <main className={styles.screen}>
+    <Wrap className={compact ? styles.compact : styles.screen} role={compact ? 'alert' : undefined}>
       <div className={styles.card}>
         <div className={styles.art}>{art === 'dropped' ? <DroppedStitch /> : <TangledYarn />}</div>
-        <p className={styles.code} aria-label={`오류 ${code}`}>
-          {code.split('').map((c, i) =>
-            c === '0' ? (
-              <svg key={i} className={styles.chain} viewBox="-12 -18 24 36" aria-hidden>
-                <ellipse rx={8.5} ry={13} />
-              </svg>
-            ) : (
-              <span key={i} aria-hidden>
-                {c}
-              </span>
-            ),
-          )}
-        </p>
+        {code && (
+          <p className={styles.code} aria-label={`오류 ${code}`}>
+            {code.split('').map((c, i) =>
+              c === '0' ? (
+                <svg key={i} className={styles.chain} viewBox="-12 -18 24 36" aria-hidden>
+                  <ellipse rx={8.5} ry={13} />
+                </svg>
+              ) : (
+                <span key={i} aria-hidden>
+                  {c}
+                </span>
+              ),
+            )}
+          </p>
+        )}
         <h1 className={styles.title}>{title}</h1>
         <div className={styles.message}>{message}</div>
         {children && <div className={styles.actions}>{children}</div>}
         {reference && <p className={styles.reference}>오류 번호 {reference}</p>}
       </div>
-    </main>
+    </Wrap>
   );
 }
 

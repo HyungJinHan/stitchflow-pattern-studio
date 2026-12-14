@@ -24,6 +24,7 @@ const SAVE_LABEL: Record<Store['saveState'], string> = {
   saving: '저장 중…',
   saved: '저장됨',
   error: '저장 실패',
+  offline: '연결되면 저장',
 };
 
 export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue, onNavigate }: Props) {
@@ -92,7 +93,7 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
             </div>
           )}
         </div>
-        <span className={`${styles.save} ${saveState === 'error' ? styles.saveErr : ''}`} title={store.error ?? ''}>
+        <span className={`${styles.save} ${saveState === 'error' ? styles.saveErr : saveState === 'offline' ? styles.saveWait : ''}`} title={store.error ?? ''}>
           {SAVE_LABEL[saveState]}
         </span>
         {config?.storage === 'file' && (
