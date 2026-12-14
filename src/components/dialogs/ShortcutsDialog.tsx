@@ -27,6 +27,18 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
                     <kbd>{k}</kbd>
                   </span>
                 ))}
+                {s.hint && (
+                  <span className={styles.keyHint}>
+                    (
+                    {s.hint.split(' + ').map((k, i) => (
+                      <span key={i}>
+                        {i > 0 && <span className={styles.keyPlus}>+</span>}
+                        <kbd>{k}</kbd>
+                      </span>
+                    ))}
+                    )
+                  </span>
+                )}
               </td>
               <td>
                 <b>{s.label}</b>

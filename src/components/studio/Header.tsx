@@ -129,7 +129,7 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
         )}
       </div>
       <div className={styles.actions}>
-        <button className="btn" onClick={onShortcuts} title="단축키 보기 (?)">
+        <button className="btn" onClick={onShortcuts} title="단축키 보기 (? · Shift + /)">
           ⌘ 단축키
         </button>
         <button className="btn" onClick={onToggleTheme}>

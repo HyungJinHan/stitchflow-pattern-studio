@@ -19,13 +19,15 @@ export interface Shortcut {
   inInput: boolean;
   /** 브라우저 기본 동작이라 앱이 가로채지 않는다 (목록에만 보인다) */
   browser?: boolean;
+  /** 실제로 누르는 법 (기호 키), 예: 'Shift + /' */
+  hint?: string;
 }
 
 export const SHORTCUTS: Shortcut[] = [
   { id: 'save', label: '저장', desc: '바꾼 도안 · 제목을 저장합니다', mod: true, code: 'KeyS', inInput: true },
   { id: 'revert', label: '되돌리기', desc: '마지막으로 저장한 상태로 돌아갑니다 (묻고 나서)', mod: true, alt: true, code: 'KeyZ', inInput: true },
   { id: 'print', label: '도안 출력', desc: 'A4 한 장으로 인쇄합니다', mod: true, code: 'KeyP', inInput: true, browser: true },
-  { id: 'help', label: '단축키 보기', desc: '이 창을 엽니다', key: '?', shift: true, inInput: false },
+  { id: 'help', label: '단축키 보기', desc: '이 창을 엽니다', key: '?', shift: true, hint: 'Shift + /', inInput: false },
 ];
 
 /** 도안 위 마우스 조작 (단축키 창 아래쪽에 함께 보인다) */
