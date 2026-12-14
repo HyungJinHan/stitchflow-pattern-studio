@@ -65,6 +65,8 @@
   --warn: #d97706;
   --err: #dc2626;
   --new: #a855f7;
+  --scroll-thumb: rgba(100, 116, 139, 0.32);
+  --scroll-thumb-hover: rgba(100, 116, 139, 0.55);
   --font-mono: ui-monospace, 'SFMono-Regular', 'D2Coding', Menlo, monospace;
   color-scheme: light;
 }
@@ -86,11 +88,43 @@ html[data-theme='dark'] {
   --warn: #fbbf24;
   --err: #f87171;
   --new: #c084fc;
+  --scroll-thumb: rgba(148, 163, 184, 0.28);
+  --scroll-thumb-hover: rgba(148, 163, 184, 0.5);
   color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
+}
+
+/*
+ * 스크롤바 (12-14 형진님) — GitHub · VS Code 처럼 얇고 둥근 손잡이, 길(track)은 투명.
+ * 크롬 · 엣지 · 사파리는 ::-webkit-scrollbar 로 둥글게, 파이어폭스는 표준 속성(thin + 색)으로.
+ * (크롬 121+ 는 표준 속성이 있으면 webkit 스타일을 무시하므로, 표준 속성은 webkit 을 모르는 브라우저에만 준다)
+ */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  min-height: 32px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-thumb-hover);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
 }
 
 body {
