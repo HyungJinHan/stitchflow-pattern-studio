@@ -1,5 +1,6 @@
 'use client';
 
+import { Copyright } from '@/components/common/Copyright';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useSearchParams } from 'next/navigation';
@@ -58,6 +59,7 @@ export function LoginForm() {
           {busy ? '확인 중…' : '로그인'}
         </Button>
       </form>
+      <Copyright className="pb-0" />
     </main>
   );
 }

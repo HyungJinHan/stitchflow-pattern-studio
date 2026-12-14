@@ -1,5 +1,6 @@
 'use client';
 
+import { Copyright } from '@/components/common/Copyright';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
@@ -79,6 +80,7 @@ export function PasswordForm() {
           </a>
         )}
       </form>
+      <Copyright className="pb-0" />
     </main>
   );
 }
