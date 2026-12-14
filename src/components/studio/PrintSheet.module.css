@@ -12,6 +12,34 @@
     --muted: #555;
     --accent: #2563eb;
   }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  /* 머리글 오른쪽 서명 로고 */
+  .sign {
+    height: 13mm;
+    max-width: 55mm;
+    object-fit: contain;
+    opacity: 0.85;
+  }
+  /* 쪽마다 가운데 큰 워터마크 — 기호가 잘 읽히게 아주 연하게, 내용 뒤에 */
+  .watermark {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 150mm;
+    max-height: 120mm;
+    object-fit: contain;
+    transform: translate(-50%, -50%);
+    opacity: 0.07;
+    z-index: -1;
+    pointer-events: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   .head h1 {
     font-size: 20px;
     margin: 0;

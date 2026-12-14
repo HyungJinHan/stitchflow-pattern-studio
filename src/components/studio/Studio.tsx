@@ -20,6 +20,7 @@ import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { validatePattern } from '@/lib/crochet/validate';
 import { exportPdf, exportPng, exportSvg, safeFileName } from '@/lib/client/exportChart';
+import { useWatermark } from '@/lib/client/watermark';
 import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
 import styles from './Studio.module.css';
@@ -37,6 +38,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const [photoOpen, setPhotoOpen] = useState(false);
   const [saveMenu, setSaveMenu] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const watermark = useWatermark();
   const svgRef = useRef<SVGSVGElement>(null);
 
   const { project, setData, updatePart } = store;
@@ -106,6 +108,7 @@ export function Studio({ projectId }: { projectId: string }) {
           : part.join === 'spiral'
             ? '● 단 시작 표시 · 나선뜨기 (기둥 사슬 · 빼뜨기 없음)'
             : '● 12시 이음선: 기둥 사슬(○) + 빼뜨기(●)',
+      watermark: watermark.image,
     };
     setExporting(true);
     try {
@@ -271,7 +274,7 @@ export function Studio({ projectId }: { projectId: string }) {
         </div>
       </div>
 
-      <PrintSheet project={project} />
+      <PrintSheet project={project} watermarkUrl={watermark.url} />
 
       <IssueDialog
         open={issueOpen}
