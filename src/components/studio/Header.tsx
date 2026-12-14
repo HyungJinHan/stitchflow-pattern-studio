@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { useEffect, useState } from 'react';
 import { api, type Me } from '@/lib/client/api';
@@ -53,9 +54,9 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
-        <button className={`btn btn-sm ${styles.back}`} onClick={() => onNavigate('/')} title="전체 작품 정리 화면으로">
+        <Button variant="outline" size="sm" className={styles.back} onClick={() => onNavigate('/')} title="전체 작품 정리 화면으로">
           ← 전체 작품
-        </button>
+        </Button>
         <span className={styles.logo}>🧶 뜨개노트</span>
         <input
           className={styles.title}
@@ -66,7 +67,7 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="btn btn-sm">작품 {projects.length} ▾</button>
+            <Button variant="outline" size="sm">작품 {projects.length} ▾</Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="max-h-[min(420px,70vh)] w-72">
             {projects.map((p) => (
@@ -117,19 +118,20 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
           </DropdownMenuContent>
         </DropdownMenu>
         <div className={styles.saveBox}>
-          <button
+          <Button
             type="button"
-            className={`btn btn-sm ${dirty ? 'btn-primary' : ''}`}
+            variant={dirty ? 'default' : 'outline'}
+            size="sm"
             onClick={onSave}
             disabled={!dirty || saveState === 'saving'}
             title="저장 (Ctrl+S · ⌘S)"
           >
             {dirty && <span className={styles.dirtyDot} aria-hidden>●</span>}
             저장
-          </button>
-          <button type="button" className="btn btn-sm btn-ghost" onClick={onRevert} disabled={!dirty || saveState === 'saving'} title="마지막으로 저장한 상태로 되돌리기">
+          </Button>
+          <Button variant="ghost" size="sm" type="button" onClick={onRevert} disabled={!dirty || saveState === 'saving'} title="마지막으로 저장한 상태로 되돌리기">
             ↺ 되돌리기
-          </button>
+          </Button>
           <span
             className={`${styles.save} ${saveState === 'error' ? styles.saveErr : saveState === 'offline' || saveState === 'dirty' ? styles.saveWait : ''}`}
             title={store.error ?? ''}
@@ -145,29 +147,30 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
         )}
       </div>
       <div className={styles.actions}>
-        <button className="btn" onClick={onShortcuts} title="단축키 보기 (? · Shift + /)">
+        <Button variant="outline" onClick={onShortcuts} title="단축키 보기 (? · Shift + /)">
           ⌘ 단축키
-        </button>
-        <button className="btn" onClick={onToggleTheme}>
+        </Button>
+        <Button variant="outline" onClick={onToggleTheme}>
           {theme === 'dark' ? '☀️ 라이트' : '🌙 다크'}
-        </button>
-        <button className="btn" onClick={onPhoto}>
+        </Button>
+        <Button variant="outline" onClick={onPhoto}>
           📷 완성 사진
-        </button>
-        <button className="btn" onClick={onPrint}>
+        </Button>
+        <Button variant="outline" onClick={onPrint}>
           🖨 도안 출력
-        </button>
-        <button className="btn btn-primary" onClick={onIssue}>
+        </Button>
+        <Button onClick={onIssue}>
           GitHub 문의
-        </button>
+        </Button>
         {me?.username && (
-          <a className="btn btn-ghost" href="/account/password" title="비밀번호 변경">
+          <Button asChild variant="ghost">
+<a href="/account/password" title="비밀번호 변경">
             👤 {me.username}
           </a>
+</Button>
         )}
         {me?.username && (
-          <button
-            className="btn btn-ghost"
+          <Button variant="ghost"
             onClick={() =>
               guard(async () => {
                 await api.logout();
@@ -176,7 +179,7 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
             }
           >
             로그아웃
-          </button>
+          </Button>
         )}
       </div>
     </header>

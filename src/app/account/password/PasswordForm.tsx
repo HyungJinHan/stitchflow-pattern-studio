@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { api, type Me } from '@/lib/client/api';
 import { PASSWORD_MIN } from '@/lib/auth/rules';
@@ -68,9 +69,9 @@ export function PasswordForm() {
         </ul>
         {mismatch && <p className={styles.err}>새 비밀번호와 확인이 다릅니다.</p>}
         {err && <p className={styles.err}>{err}</p>}
-        <button className="btn btn-primary" disabled={busy || !current || next.length < PASSWORD_MIN || next !== confirm}>
+        <Button disabled={busy || !current || next.length < PASSWORD_MIN || next !== confirm}>
           {busy ? '바꾸는 중…' : '비밀번호 변경'}
-        </button>
+        </Button>
         {me && !me.mustChangePassword && (
           <a className={styles.back} href="/">
             ← 스튜디오로 돌아가기

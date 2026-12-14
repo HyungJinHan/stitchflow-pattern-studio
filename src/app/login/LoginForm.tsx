@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/client/api';
@@ -52,9 +53,9 @@ export function LoginForm() {
           <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {err && <p className={styles.err}>{err}</p>}
-        <button className="btn btn-primary" disabled={busy || !username || !password}>
+        <Button disabled={busy || !username || !password}>
           {busy ? '확인 중…' : '로그인'}
-        </button>
+        </Button>
       </form>
     </main>
   );

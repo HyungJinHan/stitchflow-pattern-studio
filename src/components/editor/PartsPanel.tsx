@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { JoinMode, Part, Shape } from '@/lib/crochet/types';
@@ -24,9 +25,9 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
       <section className={styles.section}>
         <div className={styles.sectionTitle}>
           <span>작품 파츠</span>
-          <button type="button" className="btn btn-sm" onClick={onAdd}>
+          <Button variant="outline" size="sm" type="button" onClick={onAdd}>
             + 파츠
-          </button>
+          </Button>
         </div>
         <div className={styles.tabs}>
           {parts.map((p) => (
@@ -58,9 +59,8 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
               onChange={(e) => onChange(part.id, { qty: Math.max(1, Math.min(99, Number(e.target.value) || 1)) })}
             />
           </label>
-          <button
+          <Button variant="ghost" size="sm"
             type="button"
-            className="btn btn-sm btn-ghost"
             disabled={parts.length <= 1}
             onClick={async () => {
               const ok = await confirm({
@@ -74,7 +74,7 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
             title="파츠 삭제"
           >
             삭제
-          </button>
+          </Button>
         </div>
         <div className={styles.row}>
           <label className={styles.field}>

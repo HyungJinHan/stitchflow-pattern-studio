@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useMemo, useState } from 'react';
 import { ErrorScreen } from '@/components/feedback/ErrorScreen';
 import { useGallery } from '@/hooks/useGallery';
@@ -44,9 +45,9 @@ export function Gallery() {
               </option>
             ))}
           </select>
-          <button className="btn btn-primary" onClick={create} disabled={busy}>
+          <Button onClick={create} disabled={busy}>
             + 새 작품
-          </button>
+          </Button>
         </div>
 
         {error && (
@@ -75,9 +76,9 @@ export function Gallery() {
                 )
               }
             >
-              <button type="button" className="btn btn-primary" onClick={loadList}>
+              <Button type="button" onClick={loadList}>
                 ↻ 다시 떠 보기
-              </button>
+              </Button>
             </ErrorScreen>
           </div>
         )}
@@ -85,9 +86,9 @@ export function Gallery() {
         {items && items.length === 0 && (
           <div className={styles.empty}>
             <p>아직 작품이 없어요.</p>
-            <button className="btn btn-primary" onClick={create} disabled={busy}>
+            <Button onClick={create} disabled={busy}>
               첫 작품 만들기
-            </button>
+            </Button>
           </div>
         )}
 

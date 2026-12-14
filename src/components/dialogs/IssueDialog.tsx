@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { api, type IssueSummary } from '@/lib/client/api';
 import type { IssueInput } from '@/lib/schemas';
@@ -108,12 +109,12 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
           </label>
           {err && <p className={styles.error}>{err}</p>}
           <div className={styles.actions}>
-            <button type="button" className="btn" onClick={onClose}>
+            <Button variant="outline" type="button" onClick={onClose}>
               닫기
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={busy || !list?.repo || title.trim().length < 2}>
+            </Button>
+            <Button type="submit" disabled={busy || !list?.repo || title.trim().length < 2}>
               {busy ? '등록 중…' : '이슈 등록'}
-            </button>
+            </Button>
           </div>
         </form>
 
@@ -121,9 +122,9 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
           <div className={styles.listHead}>
             최근 이슈
             <span className={styles.listTools}>
-              <button type="button" className="btn btn-sm btn-ghost" onClick={reload} disabled={loading} title="GitHub 에서 다시 불러오기">
+              <Button variant="ghost" size="sm" type="button" onClick={reload} disabled={loading} title="GitHub 에서 다시 불러오기">
                 {loading ? '불러오는 중…' : '↻ 새로고침'}
-              </button>
+              </Button>
               {list?.repo && (
                 <a href={`https://github.com/${list.repo}/issues`} target="_blank" rel="noreferrer">
                   전체 보기 ↗

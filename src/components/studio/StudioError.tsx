@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ErrorScreen } from '@/components/feedback/ErrorScreen';
 
@@ -11,9 +12,11 @@ export function StudioError({ notFound, error, onRetry }: { notFound: boolean; e
         title="이 작품을 찾을 수 없어요"
         message={<p>지워졌거나 주소가 잘못된 작품이에요. 전체 작품에서 다시 골라 주세요.</p>}
       >
-        <Link className="btn btn-primary" href="/">
+        <Button asChild>
+<Link href="/">
           ← 전체 작품으로
         </Link>
+</Button>
       </ErrorScreen>
     );
   }
@@ -29,12 +32,14 @@ export function StudioError({ notFound, error, onRetry }: { notFound: boolean; e
         </>
       }
     >
-      <button type="button" className="btn btn-primary" onClick={onRetry}>
+      <Button type="button" onClick={onRetry}>
         ↻ 다시 떠 보기
-      </button>
-      <Link className="btn" href="/">
+      </Button>
+      <Button asChild variant="outline">
+<Link href="/">
         ← 전체 작품으로
       </Link>
+</Button>
     </ErrorScreen>
   );
 }

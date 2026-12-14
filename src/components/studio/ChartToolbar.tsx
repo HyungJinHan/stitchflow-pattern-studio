@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import type { ExportKind } from '@/hooks/useChartExport';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
@@ -33,30 +34,30 @@ export function ChartToolbar(p: Props) {
           실 색상
           <input type="color" value={p.yarn} onChange={(e) => p.onYarn(e.target.value)} />
         </label>
-        <button className="btn btn-sm" onClick={p.onClearColors} disabled={!p.hasColors}>
+        <Button variant="outline" size="sm" onClick={p.onClearColors} disabled={!p.hasColors}>
           색 지우기
-        </button>
+        </Button>
         <label className={styles.yarn} title="단 끝 빼뜨기(●)를 도안에 그릴지 — 저장 · 출력에도 적용">
           <input type="checkbox" checked={p.showSlip} onChange={(e) => p.onShowSlip(e.target.checked)} />
           빼뜨기 표시
         </label>
         <span className={styles.sep} />
-        <button className="btn btn-sm" onClick={() => p.onZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1)))} aria-label="축소">
+        <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1)))} aria-label="축소">
           −
-        </button>
+        </Button>
         <span className={styles.zoom}>{Math.round(p.zoom * 100)}%</span>
-        <button className="btn btn-sm" onClick={() => p.onZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label="확대">
+        <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label="확대">
           +
-        </button>
+        </Button>
         <SaveMenu exporting={p.exporting} onExport={p.onExport} />
       </div>
       <div className={styles.help}>
         {p.tool ? (
           <>
             <b>{STITCHES[p.tool].name}</b> 선택됨 — 코를 누르면 교체, <b>+</b> 는 끼워넣기, 점선은 새 단{' '}
-            <button className="btn btn-sm btn-ghost" onClick={p.onClearTool}>
+            <Button variant="ghost" size="sm" onClick={p.onClearTool}>
               선택 해제
-            </button>
+            </Button>
           </>
         ) : (
           <>기호를 끌어다 코 위(교체)·코 사이 +(끼워넣기)·바깥 점선(새 단)에 놓기 · 클릭: 기호 순환 · 우클릭: 삭제</>

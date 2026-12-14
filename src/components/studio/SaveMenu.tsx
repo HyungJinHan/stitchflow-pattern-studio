@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import type { ExportKind } from '@/hooks/useChartExport';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -14,9 +15,9 @@ export function SaveMenu({ exporting, onExport }: { exporting: boolean; onExport
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="btn btn-sm" disabled={exporting}>
+        <Button variant="outline" size="sm" disabled={exporting}>
           {exporting ? '저장 중…' : '도안 저장 ▾'}
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">
         {ITEMS.map((it) => (
