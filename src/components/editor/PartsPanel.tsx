@@ -1,5 +1,7 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
@@ -42,8 +44,8 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
           ))}
         </div>
         <div className={styles.row}>
-          <input
-            className={styles.grow}
+          <Input
+            className="h-7 flex-1 bg-secondary text-xs"
             value={part.name}
             placeholder="파츠 이름"
             maxLength={60}
@@ -51,7 +53,8 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
           />
           <label className={styles.qty}>
             수량
-            <input
+            <Input
+              className="h-7 w-[52px] bg-secondary px-1 text-center text-xs"
               type="number"
               min={1}
               max={99}
@@ -79,24 +82,34 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
         <div className={styles.row}>
           <label className={styles.field}>
             모양
-            <select value={part.shape} onChange={(e) => onChange(part.id, { shape: e.target.value as Shape })}>
-              {(Object.keys(SHAPE_LABEL) as Shape[]).map((s) => (
-                <option key={s} value={s}>
-                  {SHAPE_LABEL[s]}
-                </option>
-              ))}
-            </select>
+            <Select value={part.shape} onValueChange={(v) => onChange(part.id, { shape: v as Shape })}>
+              <SelectTrigger size="sm" className="w-full bg-secondary text-xs text-foreground">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(SHAPE_LABEL) as Shape[]).map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {SHAPE_LABEL[s]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
           <label className={styles.field}>
             단 마무리
-            <select
+            <Select
               value={part.join}
               disabled={part.shape === 'flat'}
-              onChange={(e) => onChange(part.id, { join: e.target.value as JoinMode })}
+              onValueChange={(v) => onChange(part.id, { join: v as JoinMode })}
             >
-              <option value="joined">빼뜨기로 닫기</option>
-              <option value="spiral">나선뜨기</option>
-            </select>
+              <SelectTrigger size="sm" className="w-full bg-secondary text-xs text-foreground">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="joined">빼뜨기로 닫기</SelectItem>
+                <SelectItem value="spiral">나선뜨기</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
         </div>
       </section>

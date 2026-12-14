@@ -1,5 +1,6 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { useEffect, useState } from 'react';
@@ -58,8 +59,8 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
           ← 전체 작품
         </Button>
         <span className={styles.logo}>🧶 뜨개노트</span>
-        <input
-          className={styles.title}
+        <Input
+          className="h-8 w-[200px] bg-secondary"
           value={project.title}
           maxLength={100}
           onChange={(e) => store.setTitle(e.target.value)}

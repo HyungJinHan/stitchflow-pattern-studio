@@ -50,29 +50,12 @@
   align-items: center;
   margin-top: 6px;
 }
-.row input,
-.row select {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 5px;
-  padding: 4px 8px;
-  font-size: 12px;
-  min-width: 0;
-}
-.grow {
-  flex: 1;
-}
 .qty {
   display: flex;
   align-items: center;
   gap: 4px;
   font-size: 11.5px;
   color: var(--muted);
-}
-.qty input {
-  width: 52px;
-  text-align: center;
 }
 .field {
   flex: 1;
@@ -107,23 +90,6 @@
   display: flex;
   flex-direction: column;
   border-bottom: none;
-}
-.textarea {
-  width: 100%;
-  min-height: 190px;
-  resize: vertical;
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px;
-  font-size: 13px;
-  line-height: 1.6;
-  font-family: var(--font-mono);
-}
-.textarea:focus {
-  outline: none;
-  border-color: var(--accent);
 }
 
 .chips {

@@ -1,5 +1,8 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { api, type IssueSummary } from '@/lib/client/api';
@@ -102,10 +105,10 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
               </button>
             ))}
           </div>
-          <input placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} />
-          <textarea placeholder="내용 (마크다운 지원)" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
+          <Input className="bg-secondary" placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} />
+          <Textarea className="field-sizing-fixed min-h-[170px] resize-y bg-secondary" placeholder="내용 (마크다운 지원)" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
           <label className={styles.check}>
-            <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} /> 현재 파츠 도안 첨부
+            <Checkbox checked={attach} onCheckedChange={(v) => setAttach(v === true)} /> 현재 파츠 도안 첨부
           </label>
           {err && <p className={styles.error}>{err}</p>}
           <div className={styles.actions}>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import type { ExportKind } from '@/hooks/useChartExport';
 import { STITCHES } from '@/lib/crochet/stitches';
@@ -30,7 +31,7 @@ export function ChartToolbar(p: Props) {
     <div className={styles.toolbar}>
       <div className={styles.group}>
         <label className={styles.yarn} title="체크하면 수정한 코에 실 색상을 칠합니다">
-          <input type="checkbox" checked={p.useYarn} onChange={(e) => p.onUseYarn(e.target.checked)} />
+          <Checkbox checked={p.useYarn} onCheckedChange={(v) => p.onUseYarn(v === true)} />
           실 색상
           <input type="color" value={p.yarn} onChange={(e) => p.onYarn(e.target.value)} />
         </label>
@@ -38,7 +39,7 @@ export function ChartToolbar(p: Props) {
           색 지우기
         </Button>
         <label className={styles.yarn} title="단 끝 빼뜨기(●)를 도안에 그릴지 — 저장 · 출력에도 적용">
-          <input type="checkbox" checked={p.showSlip} onChange={(e) => p.onShowSlip(e.target.checked)} />
+          <Checkbox checked={p.showSlip} onCheckedChange={(v) => p.onShowSlip(v === true)} />
           빼뜨기 표시
         </label>
         <span className={styles.sep} />

@@ -23,19 +23,6 @@
   flex-direction: column;
   gap: 8px;
 }
-.form input:not([type='checkbox']),
-.form textarea {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 6px;
-  padding: 8px 10px;
-  font: inherit;
-  font-size: 13px;
-}
-.form textarea {
-  resize: vertical;
-}
 
 .segment {
   display: flex;

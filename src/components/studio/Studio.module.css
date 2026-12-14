@@ -29,15 +29,6 @@
   font-weight: 800;
   font-size: 15px;
 }
-.title {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 5px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  width: 200px;
-}
 .saveBox {
   display: flex;
   align-items: center;

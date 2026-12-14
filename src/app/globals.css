@@ -99,16 +99,22 @@ body {
   transition: background 0.2s, color 0.2s;
 }
 
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
+/* base 층 — Tailwind 글꼴 클래스(font-mono 등)가 이기도록 */
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+/* 기본 포커스 표시 — base 층이라 shadcn 컴포넌트의 ring(outline-none) 이 이긴다 */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
 }
 
 @media print {
