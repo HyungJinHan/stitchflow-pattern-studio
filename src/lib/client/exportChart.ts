@@ -45,6 +45,26 @@ export interface ExportMeta {
   info: string;
   /** 아래쪽 범례 한 줄 */
   legend: string;
+  /** 워터마크 (없으면 글자 서명만) */
+  watermark?: HTMLImageElement | null;
+}
+
+/** 워터마크 배치: 도안 뒤 가운데에 아주 연하게 + 오른쪽 아래에 작게 (서명) */
+export const WATERMARK_STYLE = {
+  /** 가운데 큰 워터마크 투명도 — 기호가 잘 읽히도록 아주 연하게 */
+  centerOpacity: 0.07,
+  /** 가운데 워터마크 너비 (도안 너비 대비) */
+  centerWidth: 0.7,
+  /** 오른쪽 아래 서명 투명도 · 높이(px) */
+  signOpacity: 0.8,
+  signHeight: 26,
+} as const;
+
+function drawFit(ctx: CanvasRenderingContext2D, img: HTMLImageElement, cx: number, cy: number, maxW: number, maxH: number) {
+  const k = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+  const w = img.naturalWidth * k;
+  const h = img.naturalHeight * k;
+  ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
 }
 
 /** 어떤 색 표기든 getComputedStyle 이 돌려주는 rgb(...) 표기로 맞춘다 */
@@ -160,6 +180,8 @@ function loadImage(url: string): Promise<HTMLImageElement> {
  */
 async function renderSheet(src: SVGSVGElement, meta: ExportMeta, scale: number): Promise<HTMLCanvasElement> {
   const svg = standaloneSvg(src);
+  // 종이(흰 바탕)는 캔버스가 칠한다 — SVG 바탕을 남기면 그 뒤의 워터마크를 가린다
+  svg.removeAttribute('style');
   const [, , vw, vh] = (svg.getAttribute('viewBox') ?? '0 0 400 400').split(/\s+/).map(Number);
   // 작은 도안도 읽을 만한 크기로 (긴 변 최소 640px)
   const fit = Math.max(1, 640 / Math.max(vw, vh));
@@ -193,6 +215,13 @@ async function renderSheet(src: SVGSVGElement, meta: ExportMeta, scale: number):
   ctx.font = `400 13px ${font}`;
   ctx.fillText(meta.info, pad, pad + 38, width - pad * 2);
 
+  if (meta.watermark) {
+    ctx.save();
+    ctx.globalAlpha = WATERMARK_STYLE.centerOpacity;
+    drawFit(ctx, meta.watermark, width / 2, head + ch / 2, cw * WATERMARK_STYLE.centerWidth, ch * WATERMARK_STYLE.centerWidth);
+    ctx.restore();
+  }
+
   const url = svgUrl(svg);
   try {
     const img = await loadImage(url);
@@ -204,9 +233,19 @@ async function renderSheet(src: SVGSVGElement, meta: ExportMeta, scale: number):
   ctx.font = `400 11px ${font}`;
   ctx.fillStyle = LIGHT['--seam'];
   ctx.fillText(meta.legend, pad, height - 16);
-  ctx.fillStyle = LIGHT['--muted'];
-  ctx.textAlign = 'right';
-  ctx.fillText('뜨개노트', width - pad, height - 16);
+  if (meta.watermark) {
+    const wm = meta.watermark;
+    const sh = WATERMARK_STYLE.signHeight;
+    const sw = Math.min((wm.naturalWidth / wm.naturalHeight) * sh, width * 0.35);
+    ctx.save();
+    ctx.globalAlpha = WATERMARK_STYLE.signOpacity;
+    drawFit(ctx, wm, width - pad - sw / 2, height - 16 - sh / 2 + 4, sw, sh);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = LIGHT['--muted'];
+    ctx.textAlign = 'right';
+    ctx.fillText('뜨개노트', width - pad, height - 16);
+  }
   return canvas;
 }
 

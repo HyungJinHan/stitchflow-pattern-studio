@@ -10,16 +10,27 @@ import { validatePattern } from '@/lib/crochet/validate';
 import styles from './PrintSheet.module.css';
 
 /** 인쇄 전용 종합 도안 (화면에서는 숨김, @media print 에서만 표시) */
-export function PrintSheet({ project }: { project: Project }) {
+export function PrintSheet({ project, watermarkUrl }: { project: Project; watermarkUrl?: string | null }) {
   const used = new Set<StitchId>(['ch', 'sl']);
 
   return (
     <div className={styles.sheet} aria-hidden>
+      {watermarkUrl && (
+        // 모든 쪽 가운데에 아주 연하게 (position: fixed 는 인쇄 시 쪽마다 반복된다)
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className={styles.watermark} src={watermarkUrl} alt="" />
+      )}
       <header className={styles.head}>
-        <h1>{project.title}</h1>
-        <p>
-          파츠 {project.data.parts.length}종 · {new Date().toLocaleDateString('ko-KR')}
-        </p>
+        <div>
+          <h1>{project.title}</h1>
+          <p>
+            파츠 {project.data.parts.length}종 · {new Date().toLocaleDateString('ko-KR')}
+          </p>
+        </div>
+        {watermarkUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className={styles.sign} src={watermarkUrl} alt="" />
+        )}
       </header>
       {project.photoUrl && (
         // eslint-disable-next-line @next/next/no-img-element
