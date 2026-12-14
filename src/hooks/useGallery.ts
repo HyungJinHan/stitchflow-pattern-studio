@@ -1,5 +1,6 @@
 'use client';
 
+import { useConfirm } from '@/components/ui/confirm';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useOnline } from '@/hooks/useOnline';
@@ -10,6 +11,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** 작품 목록 화면의 데이터: 목록 · 설정 · 로그인 정보, 새 작품 · 삭제 */
 export function useGallery() {
   const router = useRouter();
+  const confirm = useConfirm();
   const online = useOnline();
   const [items, setItems] = useState<ProjectSummary[] | null>(null);
   const [config, setConfig] = useState<AppConfig | null>(null);
@@ -48,7 +50,13 @@ export function useGallery() {
   };
 
   const remove = async (p: ProjectSummary) => {
-    if (!confirm(`'${p.title}' 작품을 삭제할까요? 사진도 함께 지워지며 되돌릴 수 없습니다.`)) return;
+    const ok = await confirm({
+      title: `'${p.title}' 작품을 삭제할까요?`,
+      description: '사진도 함께 지워지며 되돌릴 수 없습니다.',
+      action: '삭제',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await api.deleteProject(p.id);
       setItems((list) => list?.filter((x) => x.id !== p.id) ?? null);

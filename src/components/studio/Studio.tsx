@@ -7,6 +7,7 @@ import { IssueDialog } from '@/components/dialogs/IssueDialog';
 import { LeaveDialog } from '@/components/dialogs/LeaveDialog';
 import { PhotoDialog } from '@/components/dialogs/PhotoDialog';
 import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
+import { useConfirm } from '@/components/ui/confirm';
 import { PartsPanel } from '@/components/editor/PartsPanel';
 import { PatternEditor } from '@/components/editor/PatternEditor';
 import { SymbolPalette } from '@/components/editor/SymbolPalette';
@@ -37,6 +38,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const store = useProjectStore(projectId);
   const { theme, toggle: toggleTheme } = useTheme();
   const { toast, show } = useToast();
+  const confirm = useConfirm();
   const [tool, setTool] = useState<StitchId | null>(null);
   const [yarn, setYarn] = useState('#2563eb');
   const [useYarn, setUseYarn] = useState(false);
@@ -79,14 +81,20 @@ export function Studio({ projectId }: { projectId: string }) {
     show(ok ? '저장했습니다.' : navigator.onLine ? '저장하지 못했습니다.' : '인터넷이 연결되면 저장할게요.');
   };
 
-  const revert = () => {
+  const revert = async () => {
     if (!store.isDirty()) return;
-    if (!confirm('마지막으로 저장한 상태로 되돌릴까요? 저장하지 않은 수정은 사라집니다.')) return;
+    const ok = await confirm({
+      title: '마지막으로 저장한 상태로 되돌릴까요?',
+      description: '저장하지 않은 수정은 사라집니다.',
+      action: '되돌리기',
+      destructive: true,
+    });
+    if (!ok) return;
     store.revert();
     show('마지막 저장 상태로 되돌렸습니다.');
   };
 
-  useShortcutKeys({ save: () => void save(), revert, help: () => setKeysOpen(true) });
+  useShortcutKeys({ save: () => void save(), revert: () => void revert(), help: () => setKeysOpen(true) });
 
   const onExport = (kind: ExportKind) => {
     if (!project || !part || !report) return;
@@ -118,7 +126,7 @@ export function Studio({ projectId }: { projectId: string }) {
           onIssue={() => setIssueOpen(true)}
           onShortcuts={() => setKeysOpen(true)}
           onSave={() => void save()}
-          onRevert={revert}
+          onRevert={() => void revert()}
           onNavigate={(href) => guard(() => router.push(href))}
           guard={guard}
         />
@@ -140,9 +148,17 @@ export function Studio({ projectId }: { projectId: string }) {
                 })
               }
               onChange={updatePart}
-              onPreset={(key) => {
+              onPreset={async (key: string) => {
                 const p = PRESETS[key];
-                if (part.text.trim() && !confirm(`현재 도안을 '${p.label}' 프리셋으로 바꿀까요?`)) return;
+                if (
+                  part.text.trim() &&
+                  !(await confirm({
+                    title: `현재 도안을 '${p.label}' 프리셋으로 바꿀까요?`,
+                    description: '지금 쓴 서술형 도안과 실 색이 프리셋으로 바뀝니다.',
+                    action: '바꾸기',
+                  }))
+                )
+                  return;
                 updatePart(part.id, { shape: p.shape, join: p.join, text: p.text, colors: {} });
               }}
             />

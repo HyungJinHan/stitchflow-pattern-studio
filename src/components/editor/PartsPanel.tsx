@@ -1,5 +1,6 @@
 'use client';
 
+import { useConfirm } from '@/components/ui/confirm';
 import { PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { JoinMode, Part, Shape } from '@/lib/crochet/types';
 import styles from './Panel.module.css';
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, onPreset }: Props) {
+  const confirm = useConfirm();
   const part = parts.find((p) => p.id === activeId) ?? parts[0];
 
   return (
@@ -60,7 +62,15 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
             type="button"
             className="btn btn-sm btn-ghost"
             disabled={parts.length <= 1}
-            onClick={() => confirm(`'${part.name}' 파츠를 삭제할까요?`) && onRemove(part.id)}
+            onClick={async () => {
+              const ok = await confirm({
+                title: `'${part.name}' 파츠를 삭제할까요?`,
+                description: '이 파츠의 도안이 지워집니다. 저장하기 전이면 «되돌리기»로 되살릴 수 있어요.',
+                action: '삭제',
+                destructive: true,
+              });
+              if (ok) onRemove(part.id);
+            }}
             title="파츠 삭제"
           >
             삭제

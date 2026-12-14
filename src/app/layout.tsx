@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { OfflineBanner } from '@/components/feedback/OfflineBanner';
+import { ConfirmProvider } from '@/components/ui/confirm';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        {children}
+        <ConfirmProvider>{children}</ConfirmProvider>
         <OfflineBanner />
       </body>
     </html>
