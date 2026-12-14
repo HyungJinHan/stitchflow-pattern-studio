@@ -8,6 +8,8 @@ import { ErrorScreen } from '@/components/feedback/ErrorScreen';
 import { useGallery } from '@/hooks/useGallery';
 import { useTheme } from '@/hooks/useTheme';
 import { filterProjects, galleryStats, SORT_LABEL, type GallerySort as Sort } from '@/lib/gallery';
+import { IssueDialog } from '@/components/dialogs/IssueDialog';
+import { toast } from 'sonner';
 import { GalleryHeader } from './GalleryHeader';
 import { GallerySkeleton } from './GallerySkeleton';
 import { GalleryStats } from './GalleryStats';
@@ -20,13 +22,22 @@ export function Gallery() {
   const { items, config, me, online, error, loadError, busy, loadList, create, remove } = useGallery();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>('recent');
+  const [issueOpen, setIssueOpen] = useState(false);
 
   const shown = useMemo(() => (items ? filterProjects(items, query, sort) : []), [items, query, sort]);
   const stats = useMemo(() => galleryStats(items ?? []), [items]);
 
   return (
     <div className={styles.page}>
-      <GalleryHeader config={config} me={me} theme={theme} onToggleTheme={toggle} />
+      <GalleryHeader
+        config={config}
+        me={me}
+        theme={theme}
+        onToggleTheme={toggle}
+        onCreate={create}
+        creating={busy}
+        onIssue={() => setIssueOpen(true)}
+      />
 
       <main className={styles.main}>
         <GalleryStats stats={stats} loading={!items && !loadError} unknown={!items} />
@@ -52,9 +63,6 @@ export function Gallery() {
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={create} disabled={busy}>
-            + 새 작품
-          </Button>
         </div>
 
         {error && (
@@ -109,6 +117,15 @@ export function Gallery() {
           </ul>
         )}
       </main>
+      <IssueDialog
+        open={issueOpen}
+        onClose={() => setIssueOpen(false)}
+        patternContext=""
+        onDone={(m) => {
+          toast.success(m);
+          setIssueOpen(false);
+        }}
+      />
     </div>
   );
 }

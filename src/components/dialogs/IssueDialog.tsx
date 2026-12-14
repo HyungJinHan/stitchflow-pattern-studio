@@ -55,7 +55,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
     setBusy(true);
     setErr(null);
     try {
-      const full = attach ? `${body}\n\n<details><summary>현재 도안</summary>\n\n\`\`\`\n${patternContext}\n\`\`\`\n</details>` : body;
+      const full = attach && patternContext ? `${body}\n\n<details><summary>현재 도안</summary>\n\n\`\`\`\n${patternContext}\n\`\`\`\n</details>` : body;
       const res = await api.createIssue({ kind, title, body: full });
       if (res.mode === 'prefill') {
         window.open(res.url, '_blank', 'noopener');
@@ -107,9 +107,11 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
           </div>
           <Input className="bg-secondary" placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} />
           <Textarea className="field-sizing-fixed min-h-[170px] resize-y bg-secondary" placeholder="내용 (마크다운 지원)" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
-          <label className={styles.check}>
-            <Checkbox checked={attach} onCheckedChange={(v) => setAttach(v === true)} /> 현재 파츠 도안 첨부
-          </label>
+          {patternContext && (
+            <label className={styles.check}>
+              <Checkbox checked={attach} onCheckedChange={(v) => setAttach(v === true)} /> 현재 파츠 도안 첨부
+            </label>
+          )}
           {err && <p className={styles.error}>{err}</p>}
           <div className={styles.actions}>
             <Button variant="outline" type="button" onClick={onClose}>

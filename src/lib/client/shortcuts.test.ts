@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isMac, keysOf, matchShortcut, SHORTCUTS } from './shortcuts';
+import { isMac, keysOf, matchShortcut, shortcutText, SHORTCUTS } from './shortcuts';
 
 const ev = (o: Partial<{ key: string; code: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }>) => ({
   key: '',
@@ -18,7 +18,8 @@ describe('단축키', () => {
     expect(isMac('Win32')).toBe(false);
     expect(keysOf(byId('save'), true)).toEqual(['⌘', 'S']);
     expect(keysOf(byId('save'), false)).toEqual(['Ctrl', 'S']);
-    expect(keysOf(byId('revert'), true)).toEqual(['⌘', '⌥', 'Z']);
+    expect(keysOf(byId('revert'), true)).toEqual(['⌥', '⌘', 'Z']);
+    expect(keysOf(byId('revert'), false)).toEqual(['Ctrl', 'Alt', 'Z']);
     expect(keysOf(byId('help'), false)).toEqual(['?']);
     expect(byId('help').hint).toBe('Shift + /');
   });
@@ -43,5 +44,14 @@ describe('단축키', () => {
 
   it('출력(Ctrl+P)은 브라우저에 맡긴다', () => {
     expect(matchShortcut(ev({ code: 'KeyP', ctrlKey: true }), false, false)).toBeNull();
+  });
+
+  it('말풍선 · 메뉴용 한 줄 표기: 윈도우는 Ctrl+…, 맥은 ⌥⌘…', () => {
+    expect(shortcutText('revert', false)).toBe('Ctrl+Alt+Z');
+    expect(shortcutText('revert', true)).toBe('⌥⌘Z');
+    expect(shortcutText('save', false)).toBe('Ctrl+S');
+    expect(shortcutText('save', true)).toBe('⌘S');
+    expect(shortcutText('print', true)).toBe('⌘P');
+    expect(shortcutText('help', true)).toBe('Shift + /');
   });
 });

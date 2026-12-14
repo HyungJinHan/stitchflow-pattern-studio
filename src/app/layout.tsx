@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { OfflineBanner } from '@/components/feedback/OfflineBanner';
 import { ConfirmProvider } from '@/components/ui/confirm';
 import { Toaster } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -22,7 +23,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <ConfirmProvider>{children}</ConfirmProvider>
+        <TooltipProvider disableHoverableContent>
+          <ConfirmProvider>{children}</ConfirmProvider>
+        </TooltipProvider>
         <OfflineBanner />
         <Toaster position="bottom-right" duration={2400} />
       </body>

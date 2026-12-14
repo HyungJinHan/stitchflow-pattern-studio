@@ -2,10 +2,8 @@
 
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import type { ExportKind } from '@/hooks/useChartExport';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
-import { SaveMenu } from './SaveMenu';
 import styles from './Studio.module.css';
 
 interface Props {
@@ -19,13 +17,11 @@ interface Props {
   onShowSlip: (v: boolean) => void;
   zoom: number;
   onZoom: (fn: (z: number) => number) => void;
-  exporting: boolean;
-  onExport: (kind: ExportKind) => void;
   tool: StitchId | null;
   onClearTool: () => void;
 }
 
-/** 도안 위 도구 줄: 실 색상 · 빼뜨기 표시 · 확대 · 저장 · 도움말 */
+/** 도안 위 도구 줄: 실 색상 · 빼뜨기 표시 · 확대 (보기 설정) */
 export function ChartToolbar(p: Props) {
   return (
     <div className={styles.toolbar}>
@@ -50,7 +46,6 @@ export function ChartToolbar(p: Props) {
         <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label="확대">
           +
         </Button>
-        <SaveMenu exporting={p.exporting} onExport={p.onExport} />
       </div>
       <div className={styles.help}>
         {p.tool ? (

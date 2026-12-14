@@ -1,19 +1,19 @@
 'use client';
 
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { useConfirm } from '@/components/ui/confirm';
+import { BookOpen, ChevronLeft, Keyboard, MessageSquare, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, type Me } from '@/lib/client/api';
+import { HelpMenu } from '@/components/common/HelpMenu';
+import { ProfileMenu } from '@/components/common/ProfileMenu';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Hint } from '@/components/common/Hint';
+import { useIsMac } from '@/hooks/useIsMac';
+import { shortcutText } from '@/lib/client/shortcuts';
+import type { ExportKind } from '@/hooks/useChartExport';
 import type { useProjectStore } from '@/hooks/useProjectStore';
+import { api, type Me } from '@/lib/client/api';
 import { cn } from '@/lib/utils';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DownloadMenu } from './DownloadMenu';
 import styles from './Studio.module.css';
 
 type Store = ReturnType<typeof useProjectStore>;
@@ -22,12 +22,14 @@ interface Props {
   store: Store;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  onPhoto: () => void;
-  onPrint: () => void;
-  onIssue: () => void;
-  onShortcuts: () => void;
   onSave: () => void;
   onRevert: () => void;
+  exporting: boolean;
+  onExport: (kind: ExportKind) => void;
+  onPrint: () => void;
+  onShortcuts: () => void;
+  onGuide: () => void;
+  onIssue: () => void;
   /** 다른 화면으로 이동 (저장 안 된 내용이 있으면 먼저 묻는다) */
   onNavigate: (href: string) => void;
   /** 저장 안 된 내용이 있으면 먼저 묻고 action 을 한다 */
@@ -43,145 +45,101 @@ const SAVE_LABEL: Record<Store['saveState'], string> = {
   offline: '연결되면 저장',
 };
 
-export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue, onShortcuts, onSave, onRevert, onNavigate, guard }: Props) {
+/**
+ * 작품 화면 머리말 (Canva · Google Docs 방식)
+ * 왼쪽: 작품 목록 · 제목 / 오른쪽: 저장 상태 · 되돌리기 · 저장 · 내려받기 · 도움말 · 프로필
+ */
+export function Header(p: Props) {
+  const { store } = p;
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
     api.me().then(setMe).catch(() => undefined);
   }, []);
-  const { project, projects, config, saveState, dirty } = store;
-  const confirm = useConfirm();
+  const { project, config, saveState, dirty } = store;
   if (!project) return null;
+  const busy = saveState === 'saving';
+  const mac = useIsMac();
 
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
-        <Button variant="outline" size="sm" className={styles.back} onClick={() => onNavigate('/')} title="전체 작품 정리 화면으로">
-          ← 전체 작품
-        </Button>
-        <span className={styles.logo}>🧶 뜨개노트</span>
+        <Hint label="전체 작품 목록으로">
+          <Button variant="ghost" size="sm" onClick={() => p.onNavigate('/')} aria-label="작품 목록">
+            <ChevronLeft />
+            <span className="max-sm:hidden">작품 목록</span>
+          </Button>
+        </Hint>
+        <span className={styles.vsep} />
+        <span className={styles.logo} aria-hidden>
+          🧶
+        </span>
         <Input
-          className="h-8 w-[200px] bg-secondary"
+          className="h-8 w-[320px] min-w-0 shrink border-transparent bg-transparent px-2 text-[15px] font-bold shadow-none hover:border-input focus-visible:bg-background dark:bg-transparent"
           value={project.title}
           maxLength={100}
           onChange={(e) => store.setTitle(e.target.value)}
           aria-label="작품 제목"
+          title="눌러서 제목 바꾸기"
         />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">작품 {projects.length} ▾</Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="max-h-[min(420px,70vh)] w-72">
-            {projects.map((p) => (
-              <div key={p.id} className="flex items-stretch gap-0.5">
-                <DropdownMenuItem
-                  className={cn('min-w-0 flex-1 justify-between', p.id === project.id && 'bg-accent font-semibold')}
-                  onSelect={() => {
-                    if (p.id !== project.id) onNavigate(`/projects/${p.id}`);
-                  }}
-                >
-                  <span className="truncate">{p.title}</span>
-                  <small className="shrink-0 text-[11px] text-muted-foreground">
-                    {new Date(p.updatedAt).toLocaleDateString('ko-KR')}
-                  </small>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="px-2 text-muted-foreground focus:bg-destructive/10 focus:text-destructive"
-                  title={`'${p.title}' 삭제`}
-                  aria-label={`'${p.title}' 삭제`}
-                  onSelect={async () => {
-                    const ok = await confirm({
-                      title: `'${p.title}' 작품을 삭제할까요?`,
-                      description: '사진도 함께 지워지며 되돌릴 수 없습니다.',
-                      action: '삭제',
-                      destructive: true,
-                    });
-                    if (!ok) return;
-                    await store.remove(p.id);
-                    if (p.id === project.id) onNavigate('/');
-                  }}
-                >
-                  ✕
-                </DropdownMenuItem>
-              </div>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="font-semibold text-primary"
-              onSelect={() =>
-                guard(async () => {
-                  const p = await store.create();
-                  onNavigate(`/projects/${p.id}`);
-                })
-              }
-            >
-              + 새 작품
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <div className={styles.saveBox}>
-          <Button
-            type="button"
-            variant={dirty ? 'default' : 'outline'}
-            size="sm"
-            onClick={onSave}
-            disabled={!dirty || saveState === 'saving'}
-            title="저장 (Ctrl+S · ⌘S)"
-          >
-            {dirty && <span className={styles.dirtyDot} aria-hidden>●</span>}
-            저장
-          </Button>
-          <Button variant="ghost" size="sm" type="button" onClick={onRevert} disabled={!dirty || saveState === 'saving'} title="마지막으로 저장한 상태로 되돌리기">
-            ↺ 되돌리기
-          </Button>
-          <span
-            className={`${styles.save} ${saveState === 'error' ? styles.saveErr : saveState === 'offline' || saveState === 'dirty' ? styles.saveWait : ''}`}
-            title={store.error ?? ''}
-            role="status"
-          >
-            {SAVE_LABEL[saveState]}
-          </span>
-        </div>
         {config?.storage === 'file' && (
           <span className={styles.devBadge} title="Supabase 환경변수가 없어 .data/ 폴더에 저장 중">
             로컬 파일 저장
           </span>
         )}
       </div>
+
       <div className={styles.actions}>
-        <Button variant="outline" onClick={onShortcuts} title="단축키 보기 (? · Shift + /)">
-          ⌘ 단축키
-        </Button>
-        <Button variant="outline" onClick={onToggleTheme}>
-          {theme === 'dark' ? '☀️ 라이트' : '🌙 다크'}
-        </Button>
-        <Button variant="outline" onClick={onPhoto}>
-          📷 완성 사진
-        </Button>
-        <Button variant="outline" onClick={onPrint}>
-          🖨 도안 출력
-        </Button>
-        <Button onClick={onIssue}>
-          GitHub 문의
-        </Button>
-        {me?.username && (
-          <Button asChild variant="ghost">
-<a href="/account/password" title="비밀번호 변경">
-            👤 {me.username}
-          </a>
-</Button>
-        )}
-        {me?.username && (
-          <Button variant="ghost"
-            onClick={() =>
-              guard(async () => {
-                await api.logout();
-                location.href = '/login';
-              })
-            }
+        <span
+          className={cn(styles.save, saveState === 'error' ? styles.saveErr : (saveState === 'offline' || saveState === 'dirty') && styles.saveWait)}
+          title={store.error ?? ''}
+          role="status"
+        >
+          {dirty && <span className={styles.dirtyDot} aria-hidden>●</span>}
+          <span className="max-sm:hidden">{SAVE_LABEL[saveState]}</span>
+        </span>
+        {/* 꺼진 버튼에도 말풍선이 뜨도록 wrap — 왜 못 누르는지 알려 준다 */}
+        <Hint
+          wrap
+          label={dirty ? '되돌리기 · 마지막으로 저장한 상태로' : '되돌릴 변경이 없어요'}
+          shortcut={dirty ? shortcutText('revert', mac) : undefined}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={p.onRevert}
+            disabled={!dirty || busy}
+            aria-label="되돌리기 (마지막으로 저장한 상태로)"
           >
-            로그아웃
+            <Undo2 />
           </Button>
-        )}
+        </Hint>
+        <Hint wrap label={dirty ? '저장' : '저장할 변경이 없어요'} shortcut={dirty ? shortcutText('save', mac) : undefined}>
+          <Button onClick={p.onSave} disabled={!dirty || busy}>
+            저장
+          </Button>
+        </Hint>
+        <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} />
+        <span className={styles.vsep} />
+        <HelpMenu
+          hint="도움말 · 단축키 · 작성법 · 문의"
+          items={[
+            { icon: Keyboard, label: '단축키', shortcut: shortcutText('help', mac), onSelect: p.onShortcuts },
+            { icon: BookOpen, label: '서술형 도안 작성법', onSelect: p.onGuide },
+            { icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: p.onIssue },
+          ]}
+        />
+        <ProfileMenu
+          me={me}
+          theme={p.theme}
+          onToggleTheme={p.onToggleTheme}
+          onNavigate={p.onNavigate}
+          onLogout={() =>
+            p.guard(async () => {
+              await api.logout();
+              location.href = '/login';
+            })
+          }
+        />
       </div>
     </header>
   );

@@ -1,15 +1,9 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-import { isMac, keysOf, MOUSE_HINTS, SHORTCUTS } from '@/lib/client/shortcuts';
+import { useIsMac } from '@/hooks/useIsMac';
+import { keysOf, MOUSE_HINTS, SHORTCUTS } from '@/lib/client/shortcuts';
 import { Dialog } from './Dialog';
 import styles from './Dialog.module.css';
-
-const subscribe = () => () => undefined;
-/** 맥이면 ⌘ · ⌥ 로 보인다 (서버에서 그릴 땐 Ctrl) */
-export function useIsMac(): boolean {
-  return useSyncExternalStore(subscribe, () => isMac(navigator.platform), () => false);
-}
 
 /** ⌨ 단축키 창: 키보드 단축키 + 도안 위 마우스 조작 */
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {

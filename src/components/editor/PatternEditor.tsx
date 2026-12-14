@@ -24,9 +24,15 @@ interface Props {
   report: PatternReport;
   warnings: ParseWarning[];
   startLabel: string;
+  /** 작성법 창 (밖에서 열고 닫을 때 — 도움말 메뉴) */
+  guide?: GuideTopic | null;
+  onGuide?: (t: GuideTopic | null) => void;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, guide: guideProp, onGuide }: Props) {
+  const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
+  const guide = guideProp !== undefined ? guideProp : ownGuide;
+  const setGuide = onGuide ?? setOwnGuide;
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const insert = (snippet: string) => {
@@ -63,7 +69,6 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel }: 
     });
   };
 
-  const [guide, setGuide] = useState<GuideTopic | null>(null);
   const errors = report.rounds.filter((r) => r.status !== 'ok');
 
   return (
@@ -102,20 +107,21 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel }: 
               : `확인 필요 ${errors.length}건`}
         </div>
         <ol className={styles.roundList}>
-          {report.rounds.map((r) => (
-            <li key={r.number} className={styles[r.status]}>
+          {/* 단 번호는 사용자가 쓴 글에서 오므로 겹칠 수 있다 (예: "1단"을 두 번) → 순서로 key */}
+          {report.rounds.map((r, i) => (
+            <li key={i} className={styles[r.status]}>
               <b>{r.number}단</b> {r.stitches}코
               {r.chainSpaces > 0 && <span className={styles.dim}> + 사슬 {r.chainSpaces}</span>}
-              {r.messages.map((m) => (
-                <div key={m} className={styles.msg}>
+              {r.messages.map((m, j) => (
+                <div key={j} className={styles.msg}>
                   {m}
                 </div>
               ))}
             </li>
           ))}
         </ol>
-        {warnings.map((w) => (
-          <div key={`${w.line}${w.msg}`} className={`${styles.msg} ${styles.warn}`}>
+        {warnings.map((w, i) => (
+          <div key={i} className={`${styles.msg} ${styles.warn}`}>
             {w.line}번째 줄: {w.msg}
           </div>
         ))}

@@ -8,6 +8,7 @@ import { IssueDialog } from '@/components/dialogs/IssueDialog';
 import { LeaveDialog } from '@/components/dialogs/LeaveDialog';
 import { PhotoDialog } from '@/components/dialogs/PhotoDialog';
 import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
+import type { GuideTopic } from '@/components/dialogs/GuideDialog';
 import { useConfirm } from '@/components/ui/confirm';
 import { PartsPanel } from '@/components/editor/PartsPanel';
 import { PatternEditor } from '@/components/editor/PatternEditor';
@@ -30,6 +31,7 @@ import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
 import { StudioError } from './StudioError';
 import { StudioSkeleton } from './StudioSkeleton';
+import { WorkCard } from './WorkCard';
 import styles from './Studio.module.css';
 
 /** 작품 화면: 왼쪽 파츠 · 도안 글, 오른쪽 기호 도안 */
@@ -46,6 +48,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const [issueOpen, setIssueOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [guide, setGuide] = useState<GuideTopic | null>(null);
   /** 저장 안 된 채로 떠나려 할 때, 묻고 나서 할 일 */
   const [leave, setLeave] = useState<{ action: () => void | Promise<void> } | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -123,10 +126,12 @@ export function Studio({ projectId }: { projectId: string }) {
           store={store}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onPhoto={() => setPhotoOpen(true)}
+          exporting={exporting}
+          onExport={onExport}
           onPrint={() => window.print()}
           onIssue={() => setIssueOpen(true)}
           onShortcuts={() => setKeysOpen(true)}
+          onGuide={() => setGuide('top')}
           onSave={() => void save()}
           onRevert={() => void revert()}
           onNavigate={(href) => guard(() => router.push(href))}
@@ -135,6 +140,7 @@ export function Studio({ projectId }: { projectId: string }) {
 
         <div className={styles.workspace}>
           <aside className={styles.left}>
+            <WorkCard project={project} onOpen={() => setPhotoOpen(true)} />
             <PartsPanel
               parts={project.data.parts}
               activeId={part.id}
@@ -170,6 +176,8 @@ export function Studio({ projectId }: { projectId: string }) {
               report={report}
               warnings={parsed.warnings}
               startLabel={startLabel(parsed, part)}
+              guide={guide}
+              onGuide={setGuide}
             />
           </aside>
 
@@ -185,8 +193,6 @@ export function Studio({ projectId }: { projectId: string }) {
               onShowSlip={setShowSlip}
               zoom={zoom}
               onZoom={setZoom}
-              exporting={exporting}
-              onExport={onExport}
               tool={tool}
               onClearTool={() => setTool(null)}
             />
