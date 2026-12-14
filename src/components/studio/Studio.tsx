@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
@@ -17,7 +18,6 @@ import { useProjectStore } from '@/hooks/useProjectStore';
 import { useShortcutKeys } from '@/hooks/useShortcutKeys';
 import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
-import { useToast } from '@/hooks/useToast';
 import { chartInfo, chartLegend, lastStitches, startLabel } from '@/lib/crochet/chartMeta';
 import { computeLayout } from '@/lib/crochet/layout';
 import { parsePattern } from '@/lib/crochet/parser';
@@ -37,7 +37,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const router = useRouter();
   const store = useProjectStore(projectId);
   const { theme, toggle: toggleTheme } = useTheme();
-  const { toast, show } = useToast();
+  const show = (msg: string) => toast(msg);
   const confirm = useConfirm();
   const [tool, setTool] = useState<StitchId | null>(null);
   const [yarn, setYarn] = useState('#2563eb');
@@ -67,7 +67,7 @@ export function Studio({ projectId }: { projectId: string }) {
   );
 
   const onChartAction = useChartActions(part, updatePart, show, useYarn ? yarn : undefined);
-  const { exporting, exportChart } = useChartExport(svgRef, show);
+  const { exporting, exportChart } = useChartExport(svgRef);
 
   /** 저장 안 된 내용이 있으면 먼저 묻고 action 을 한다 */
   const guard = (action: () => void | Promise<void>) => {
@@ -78,7 +78,9 @@ export function Studio({ projectId }: { projectId: string }) {
   const save = async () => {
     if (!store.isDirty()) return;
     const ok = await store.save();
-    show(ok ? '저장했습니다.' : navigator.onLine ? '저장하지 못했습니다.' : '인터넷이 연결되면 저장할게요.');
+    if (ok) toast.success('저장했습니다.');
+    else if (navigator.onLine) toast.error('저장하지 못했습니다.');
+    else toast.warning('인터넷이 연결되면 저장할게요.');
   };
 
   const revert = async () => {
@@ -225,7 +227,7 @@ export function Studio({ projectId }: { projectId: string }) {
         project={project}
         onUpdated={(p) => {
           store.setProject((cur) => (cur ? { ...cur, photoUrl: p.photoUrl, thumbUrl: p.thumbUrl, updatedAt: p.updatedAt } : cur));
-          show('사진을 저장했습니다.');
+          toast.success('사진을 저장했습니다.');
         }}
       />
 
@@ -247,7 +249,7 @@ export function Studio({ projectId }: { projectId: string }) {
           setLeaving(false);
           if (!ok) {
             setLeave(null);
-            show(navigator.onLine ? '저장하지 못해 이동하지 않았어요.' : '인터넷이 끊겨 저장하지 못했어요. 연결되면 저장할게요.');
+            toast.error(navigator.onLine ? '저장하지 못해 이동하지 않았어요.' : '인터넷이 끊겨 저장하지 못했어요. 연결되면 저장할게요.');
             return;
           }
           setLeave(null);
@@ -255,9 +257,6 @@ export function Studio({ projectId }: { projectId: string }) {
         }}
       />
 
-      <div className={`${styles.toast} ${toast ? styles.toastShow : ''}`} role="status">
-        {toast}
-      </div>
     </>
   );
 }

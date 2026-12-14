@@ -167,24 +167,6 @@
   display: inline-block;
 }
 
-.toast {
-  position: fixed;
-  bottom: 48px;
-  right: 20px;
-  background: var(--text);
-  color: var(--panel);
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s;
-  z-index: 99;
-}
-.toastShow {
-  opacity: 1;
-}
-
 @media (max-width: 900px) {
   .app {
     height: auto;

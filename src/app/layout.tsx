@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { OfflineBanner } from '@/components/feedback/OfflineBanner';
 import { ConfirmProvider } from '@/components/ui/confirm';
+import { Toaster } from '@/components/ui/sonner';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ConfirmProvider>{children}</ConfirmProvider>
         <OfflineBanner />
+        <Toaster position="bottom-right" duration={2400} />
       </body>
     </html>
   );
