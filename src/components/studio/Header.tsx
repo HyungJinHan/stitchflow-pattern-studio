@@ -6,6 +6,7 @@ import { HelpMenu } from '@/components/common/HelpMenu';
 import { ProfileMenu } from '@/components/common/ProfileMenu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { ExportKind } from '@/hooks/useChartExport';
 import type { useProjectStore } from '@/hooks/useProjectStore';
 import { api, type Me } from '@/lib/client/api';
@@ -91,16 +92,25 @@ export function Header(p: Props) {
           {dirty && <span className={styles.dirtyDot} aria-hidden>●</span>}
           <span className="max-sm:hidden">{SAVE_LABEL[saveState]}</span>
         </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={p.onRevert}
-          disabled={!dirty || busy}
-          title="되돌리기 — 마지막으로 저장한 상태로 (Ctrl+Alt+Z)"
-          aria-label="되돌리기"
-        >
-          <Undo2 />
-        </Button>
+        <Tooltip>
+          {/* 비활성 버튼은 마우스 이벤트를 받지 않아 감싼 span이 말풍선을 띄움 */}
+          <TooltipTrigger asChild>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={p.onRevert}
+                disabled={!dirty || busy}
+                aria-label="되돌리기 (마지막으로 저장한 상태로)"
+              >
+                <Undo2 />
+              </Button>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            되돌리기 · 마지막으로 저장한 상태로 <span className="opacity-70">(Ctrl+Alt+Z)</span>
+          </TooltipContent>
+        </Tooltip>
         <Button onClick={p.onSave} disabled={!dirty || busy} title="저장 (Ctrl+S · ⌘S)">
           저장
         </Button>
