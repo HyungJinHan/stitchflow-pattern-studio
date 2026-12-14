@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { isMac, keysOf, matchShortcut, SHORTCUTS } from './shortcuts';
+
+const ev = (o: Partial<{ key: string; code: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }>) => ({
+  key: '',
+  code: '',
+  ctrlKey: false,
+  metaKey: false,
+  altKey: false,
+  shiftKey: false,
+  ...o,
+});
+const byId = (id: string) => SHORTCUTS.find((s) => s.id === id)!;
+
+describe('단축키', () => {
+  it('맥은 ⌘, 그 밖은 Ctrl', () => {
+    expect(isMac('MacIntel')).toBe(true);
+    expect(isMac('Win32')).toBe(false);
+    expect(keysOf(byId('save'), true)).toEqual(['⌘', 'S']);
+    expect(keysOf(byId('save'), false)).toEqual(['Ctrl', 'S']);
+    expect(keysOf(byId('revert'), true)).toEqual(['⌘', '⌥', 'Z']);
+    expect(keysOf(byId('help'), false)).toEqual(['?']);
+  });
+
+  it('저장: Ctrl+S (윈도우) · ⌘S (맥), 글을 쓰는 중에도', () => {
+    expect(matchShortcut(ev({ code: 'KeyS', ctrlKey: true }), false, true)?.id).toBe('save');
+    expect(matchShortcut(ev({ code: 'KeyS', metaKey: true }), true, false)?.id).toBe('save');
+    expect(matchShortcut(ev({ code: 'KeyS', metaKey: true }), false, false)).toBeNull();
+    expect(matchShortcut(ev({ code: 'KeyS' }), false, false)).toBeNull();
+  });
+
+  it('되돌리기: Ctrl+Alt+Z · ⌘⌥Z (맥 Option 키는 key 가 바뀌어도 code 로)', () => {
+    expect(matchShortcut(ev({ code: 'KeyZ', key: 'Ω', metaKey: true, altKey: true }), true, true)?.id).toBe('revert');
+    // 그냥 Ctrl+Z 는 글 쓰기 되돌리기라 가로채지 않는다
+    expect(matchShortcut(ev({ code: 'KeyZ', ctrlKey: true }), false, true)).toBeNull();
+  });
+
+  it('? 는 글을 쓰는 중이 아닐 때만', () => {
+    expect(matchShortcut(ev({ key: '?', code: 'Slash', shiftKey: true }), false, false)?.id).toBe('help');
+    expect(matchShortcut(ev({ key: '?', code: 'Slash', shiftKey: true }), false, true)).toBeNull();
+  });
+
+  it('출력(Ctrl+P)은 브라우저에 맡긴다', () => {
+    expect(matchShortcut(ev({ code: 'KeyP', ctrlKey: true }), false, false)).toBeNull();
+  });
+});

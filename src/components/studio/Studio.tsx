@@ -4,13 +4,16 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
+import { LeaveDialog } from '@/components/dialogs/LeaveDialog';
 import { PhotoDialog } from '@/components/dialogs/PhotoDialog';
+import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
 import { PartsPanel } from '@/components/editor/PartsPanel';
 import { PatternEditor } from '@/components/editor/PatternEditor';
 import { SymbolPalette } from '@/components/editor/SymbolPalette';
 import { useChartActions } from '@/hooks/useChartActions';
 import { useChartExport, type ExportKind } from '@/hooks/useChartExport';
 import { useProjectStore } from '@/hooks/useProjectStore';
+import { useShortcutKeys } from '@/hooks/useShortcutKeys';
 import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/hooks/useToast';
@@ -40,6 +43,10 @@ export function Studio({ projectId }: { projectId: string }) {
   const [zoom, setZoom] = useState(1.4);
   const [issueOpen, setIssueOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
+  /** 저장 안 된 채로 떠나려 할 때, 묻고 나서 할 일 */
+  const [leave, setLeave] = useState<{ action: () => void | Promise<void> } | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const watermark = useWatermark();
   const [showSlip, setShowSlip] = useShowSlip();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -59,6 +66,27 @@ export function Studio({ projectId }: { projectId: string }) {
 
   const onChartAction = useChartActions(part, updatePart, show, useYarn ? yarn : undefined);
   const { exporting, exportChart } = useChartExport(svgRef, show);
+
+  /** 저장 안 된 내용이 있으면 먼저 묻고 action 을 한다 */
+  const guard = (action: () => void | Promise<void>) => {
+    if (store.isDirty()) setLeave({ action });
+    else void action();
+  };
+
+  const save = async () => {
+    if (!store.isDirty()) return;
+    const ok = await store.save();
+    show(ok ? '저장했습니다.' : navigator.onLine ? '저장하지 못했습니다.' : '인터넷이 연결되면 저장할게요.');
+  };
+
+  const revert = () => {
+    if (!store.isDirty()) return;
+    if (!confirm('마지막으로 저장한 상태로 되돌릴까요? 저장하지 않은 수정은 사라집니다.')) return;
+    store.revert();
+    show('마지막 저장 상태로 되돌렸습니다.');
+  };
+
+  useShortcutKeys({ save: () => void save(), revert, help: () => setKeysOpen(true) });
 
   const onExport = (kind: ExportKind) => {
     if (!project || !part || !report) return;
@@ -86,15 +114,13 @@ export function Studio({ projectId }: { projectId: string }) {
           theme={theme}
           onToggleTheme={toggleTheme}
           onPhoto={() => setPhotoOpen(true)}
-          onPrint={async () => {
-            await store.flush();
-            window.print();
-          }}
+          onPrint={() => window.print()}
           onIssue={() => setIssueOpen(true)}
-          onNavigate={async (href) => {
-            await store.flush();
-            router.push(href);
-          }}
+          onShortcuts={() => setKeysOpen(true)}
+          onSave={() => void save()}
+          onRevert={revert}
+          onNavigate={(href) => guard(() => router.push(href))}
+          guard={guard}
         />
 
         <div className={styles.workspace}>
@@ -184,6 +210,32 @@ export function Studio({ projectId }: { projectId: string }) {
         onUpdated={(p) => {
           store.setProject((cur) => (cur ? { ...cur, photoUrl: p.photoUrl, thumbUrl: p.thumbUrl, updatedAt: p.updatedAt } : cur));
           show('사진을 저장했습니다.');
+        }}
+      />
+
+      <ShortcutsDialog open={keysOpen} onClose={() => setKeysOpen(false)} />
+      <LeaveDialog
+        open={!!leave}
+        busy={leaving}
+        onStay={() => setLeave(null)}
+        onDiscardAndGo={() => {
+          const action = leave?.action;
+          store.revert();
+          setLeave(null);
+          void action?.();
+        }}
+        onSaveAndGo={async () => {
+          const action = leave?.action;
+          setLeaving(true);
+          const ok = await store.save();
+          setLeaving(false);
+          if (!ok) {
+            setLeave(null);
+            show(navigator.onLine ? '저장하지 못해 이동하지 않았어요.' : '인터넷이 끊겨 저장하지 못했어요. 연결되면 저장할게요.');
+            return;
+          }
+          setLeave(null);
+          void action?.();
         }}
       />
 

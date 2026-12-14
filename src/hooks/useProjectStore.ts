@@ -5,15 +5,16 @@ import { api, ApiError, type AppConfig, type ProjectSummary } from '@/lib/client
 import { defaultProjectData } from '@/lib/crochet/presets';
 import type { Part, Project, ProjectData } from '@/lib/crochet/types';
 
-/** offline: 인터넷이 끊겨 저장을 미뤄 둔 상태 — 다시 연결되면 저장한다 */
+/** offline: 저장을 눌렀지만 인터넷이 끊겨 미뤄 둔 상태 — 다시 연결되면 저장한다 */
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'offline';
 
-const AUTOSAVE_MS = 800;
+type Patch = { title?: string; data?: ProjectData };
 
 /**
- * 편집 화면(/projects/[id])의 작품 상태 + 서버 자동 저장.
- * 편집은 즉시 로컬 상태에 반영하고, 800ms 동안 입력이 없으면 서버에 저장한다.
- * 다른 작품으로 옮길 때는 flush() 후 주소를 바꾼다 (페이지가 작품마다 새로 마운트됨).
+ * 편집 화면(/projects/[id])의 작품 상태 + 서버 저장.
+ * 편집은 즉시 화면(로컬 상태)에만 반영하고, **«저장»(또는 Ctrl/⌘+S)을 눌러야 서버에 저장한다** (12-14 형진님).
+ * 자동 저장은 하지 않는다 — 바꿔 본 내용을 «되돌리기»나 새로고침으로 버릴 수 있게.
+ * 저장 안 된 내용이 있으면 dirty 가 true 이고, 화면을 떠날 때 묻는다 (Studio 쪽).
  */
 export function useProjectStore(projectIdParam: string) {
   const [config, setConfig] = useState<AppConfig | null>(null);
@@ -26,63 +27,75 @@ export function useProjectStore(projectIdParam: string) {
   /** 처음 불러오기 다시 시도 횟수 — 바뀌면 다시 불러온다 */
   const [attempt, setAttempt] = useState(0);
 
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pending = useRef<{ title?: string; data?: ProjectData } | null>(null);
+  /** 저장 안 된 바뀐 부분 */
+  const pending = useRef<Patch | null>(null);
+  /** 서버에 마지막으로 저장된 제목 · 도안 («되돌리기» 기준) */
+  const saved = useRef<{ title: string; data: ProjectData } | null>(null);
+  /** 저장을 눌렀지만 끊겨서 미뤄 둔 상태 — 다시 연결되면 저장 */
+  const waitOnline = useRef(false);
   const projectId = useRef<string | null>(null);
+  /** 저장 안 된 내용이 있는가 */
+  const [dirty, setDirty] = useState(false);
 
   const refreshList = useCallback(async () => setProjects(await api.listProjects()), []);
 
-  const flush = useCallback(async () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
+  /** 저장 안 된 내용을 서버에 저장한다. 저장했거나 저장할 것이 없으면 true */
+  const save = useCallback(async (): Promise<boolean> => {
     const id = projectId.current;
     const patch = pending.current;
-    if (!id || !patch) return;
+    if (!id || !patch) return true;
     pending.current = null;
     setSaveState('saving');
     try {
-      const saved = await api.updateProject(id, patch);
-      setSaveState(pending.current ? 'dirty' : 'saved');
-      setProjects((list) =>
-        list.map((p) => (p.id === id ? { ...p, title: saved.title, updatedAt: saved.updatedAt } : p)),
-      );
+      const res = await api.updateProject(id, patch);
+      waitOnline.current = false;
+      if (saved.current) saved.current = { title: res.title, data: patch.data ?? saved.current.data };
+      const more = pending.current !== null;
+      setSaveState(more ? 'dirty' : 'saved');
+      setDirty(more);
+      setProjects((list) => list.map((p) => (p.id === id ? { ...p, title: res.title, updatedAt: res.updatedAt } : p)));
+      return true;
     } catch (e) {
       pending.current = { ...patch, ...(pending.current ?? {}) };
       if (!navigator.onLine) {
         // 끊긴 동안은 오류가 아니라 «연결되면 저장» — 화면 위 띠가 안내한다
+        waitOnline.current = true;
         setSaveState('offline');
-        return;
+        return false;
       }
       setSaveState('error');
       setError(e instanceof Error ? e.message : String(e));
+      return false;
     }
   }, []);
 
-  const schedule = useCallback(
-    (patch: { title?: string; data?: ProjectData }) => {
-      pending.current = { ...pending.current, ...patch };
-      setSaveState('dirty');
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(flush, AUTOSAVE_MS);
-    },
-    [flush],
-  );
+  /** 바뀐 내용을 저장 대기로 표시만 한다 (서버에는 «저장» 때) */
+  const markDirty = useCallback((patch: Patch) => {
+    pending.current = { ...pending.current, ...patch };
+    setSaveState('dirty');
+    setDirty(true);
+  }, []);
+
+  /** 마지막으로 저장한 제목 · 도안으로 되돌린다 (완성 사진은 그대로) */
+  const revert = useCallback(() => {
+    const s0 = saved.current;
+    if (!s0) return;
+    pending.current = null;
+    waitOnline.current = false;
+    setProject((p) => (p ? { ...p, title: s0.title, data: s0.data } : p));
+    setSaveState('idle');
+    setDirty(false);
+  }, []);
 
   /** 새 작품을 만들고 돌려준다 — 호출한 쪽이 그 주소로 이동한다 */
-  const create = useCallback(
-    async (title = '새 작품') => {
-      await flush();
-      return api.createProject(title, defaultProjectData());
-    },
-    [flush],
-  );
+  const create = useCallback(async (title = '새 작품') => api.createProject(title, defaultProjectData()), []);
 
   /** 작품 삭제 — 지금 보고 있는 작품이면 호출한 쪽이 목록으로 이동한다 */
   const remove = useCallback(
     async (id: string) => {
       if (id === projectId.current) {
-        if (timer.current) clearTimeout(timer.current);
         pending.current = null;
+        setDirty(false);
       }
       await api.deleteProject(id);
       await refreshList();
@@ -97,6 +110,7 @@ export function useProjectStore(projectIdParam: string) {
         const [cfg, p, list] = await Promise.all([api.config(), api.getProject(projectIdParam), api.listProjects()]);
         setConfig(cfg);
         projectId.current = p.id;
+        saved.current = { title: p.title, data: p.data };
         setProject(p);
         setProjects(list);
       } catch (e) {
@@ -107,30 +121,33 @@ export function useProjectStore(projectIdParam: string) {
     })();
   }, [projectIdParam, attempt]);
 
-  // 다시 연결되면 미뤄 둔 저장을 한다
+  // 저장을 눌렀는데 끊겨 있었다면, 다시 연결될 때 저장한다
   useEffect(() => {
     const onOnline = () => {
-      if (pending.current) void flush();
+      if (waitOnline.current && pending.current) void save();
     };
     window.addEventListener('online', onOnline);
     return () => window.removeEventListener('online', onOnline);
-  }, [flush]);
+  }, [save]);
 
-  // 탭을 닫기 전 저장
+  // 저장 안 된 채로 새로고침 · 창 닫기 → 브라우저가 «나가시겠어요?» 를 묻는다
+  // (state 가 아니라 ref 를 본다 — «저장하지 않고 이동» 직후 바로 떠날 때 다시 묻지 않게)
   useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === 'hidden') void flush();
+    const onBefore = (e: BeforeUnloadEvent) => {
+      if (!pending.current) return;
+      e.preventDefault();
+      e.returnValue = '';
     };
-    document.addEventListener('visibilitychange', onHide);
-    return () => document.removeEventListener('visibilitychange', onHide);
-  }, [flush]);
+    window.addEventListener('beforeunload', onBefore);
+    return () => window.removeEventListener('beforeunload', onBefore);
+  }, []);
 
   const setTitle = useCallback(
     (title: string) => {
       setProject((p) => (p ? { ...p, title } : p));
-      if (title.trim()) schedule({ title: title.trim() });
+      if (title.trim()) markDirty({ title: title.trim() });
     },
-    [schedule],
+    [markDirty],
   );
 
   const setData = useCallback(
@@ -138,11 +155,11 @@ export function useProjectStore(projectIdParam: string) {
       setProject((p) => {
         if (!p) return p;
         const data = fn(p.data);
-        schedule({ data });
+        markDirty({ data });
         return { ...p, data };
       });
     },
-    [schedule],
+    [markDirty],
   );
 
   const updatePart = useCallback(
@@ -156,6 +173,10 @@ export function useProjectStore(projectIdParam: string) {
     projects,
     project,
     saveState,
+    /** 저장 안 된 내용이 있는가 (화면 표시용) */
+    dirty,
+    /** 저장 안 된 내용이 있는가 (지금 이 순간 — 이동 직전 판단용) */
+    isDirty: () => pending.current !== null,
     error,
     notFound,
     /** 처음 불러오기를 다시 시도 */
@@ -168,7 +189,8 @@ export function useProjectStore(projectIdParam: string) {
     setProject,
     create,
     remove,
-    flush,
+    save,
+    revert,
     setTitle,
     setData,
     updatePart,

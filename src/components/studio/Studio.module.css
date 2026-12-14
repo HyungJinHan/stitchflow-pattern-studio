@@ -38,6 +38,16 @@
   font-size: 13px;
   width: 200px;
 }
+.saveBox {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dirtyDot {
+  font-size: 9px;
+  margin-right: 4px;
+  vertical-align: 1px;
+}
 .save {
   font-size: 11.5px;
   color: var(--muted);
