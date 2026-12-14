@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type AppConfig, type ProjectSummary } from '@/lib/client/api';
 import { defaultProjectData } from '@/lib/crochet/presets';
 import type { Part, Project, ProjectData } from '@/lib/crochet/types';
+import { hasChanges } from '@/lib/client/unsaved';
 
 /** offline: 저장을 눌렀지만 인터넷이 끊겨 미뤄 둔 상태 — 다시 연결되면 저장한다 */
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'offline';
@@ -71,7 +72,16 @@ export function useProjectStore(projectIdParam: string) {
 
   /** 바뀐 내용을 저장 대기로 표시만 한다 (서버에는 «저장» 때) */
   const markDirty = useCallback((patch: Patch) => {
-    pending.current = { ...pending.current, ...patch };
+    const next = { ...pending.current, ...patch };
+    if (saved.current && !hasChanges(saved.current, next)) {
+      // 보기만 바꿨거나(파츠 고르기) 원래대로 돌려놓았다 → 저장할 것 없음
+      pending.current = null;
+      waitOnline.current = false;
+      setSaveState((s) => (s === 'dirty' || s === 'offline' || s === 'error' ? 'idle' : s));
+      setDirty(false);
+      return;
+    }
+    pending.current = next;
     setSaveState('dirty');
     setDirty(true);
   }, []);
