@@ -1,0 +1,111 @@
+/**
+ * 릴리스 노트 — 이 파일 하나가 원본이다.
+ * 앱 안 «새 소식» 창과 GitHub 릴리스 본문(`npm run release:notes -- <버전>`)이 모두 여기서 만들어진다.
+ * 새 버전은 배열 맨 앞에 넣는다 (최신이 위).
+ */
+
+export interface ReleaseItem {
+  /** 굵게 보일 앞머리 (없으면 본문만) */
+  title?: string;
+  text: string;
+}
+
+export type SectionKind = 'new' | 'ui' | 'fix';
+
+export interface ReleaseSection {
+  kind: SectionKind;
+  items: ReleaseItem[];
+}
+
+export interface Release {
+  version: string;
+  /** YYYY-MM-DD */
+  date: string;
+  title: string;
+  intro?: string;
+  sections: ReleaseSection[];
+}
+
+export const SECTION_TITLE: Record<SectionKind, string> = {
+  new: '✨ 할 수 있는 것',
+  ui: '🎨 화면 정리',
+  fix: '🐛 고친 것',
+};
+
+export const RELEASES: Release[] = [
+  {
+    version: '1.0.0',
+    date: '2026-12-14',
+    title: '뜨개노트 첫 정식 버전',
+    intro: '서술형 도안을 글로 적으면 기호 도안으로 그려 주고, 콧수가 맞는지 확인해 주는 내 도안 노트예요.',
+    sections: [
+      {
+        kind: 'new',
+        items: [
+          {
+            title: '글로 쓰면 도안으로',
+            text: '«1단: 짧은뜨기 6코 (6코)»처럼 적으면 원형 · 타원 · 사각 모티브 · 평면 도안을 그리고, 단마다 콧수를 맞춰 봐요.',
+          },
+          {
+            title: '도안 위에서 바로 고치기',
+            text: '기호를 끌어다 코 위에 놓으면 바뀌고, 코 사이에 놓으면 끼워 넣어지고, 바깥 점선에 놓으면 새 단이 돼요. 클릭하면 기호가 바뀌고 우클릭하면 지워져요.',
+          },
+          {
+            title: '처음이어도 쉽게',
+            text: '서술형 도안 작성법과 빠른 시작 프리셋(매직링 원형 · 인형 머리 · 파우치 바닥 · 사각 모티브 · 평면)이 있어요.',
+          },
+          { title: '작품 · 파츠 관리', text: '작품 하나에 여러 파츠(머리 ×1, 팔 ×2…)를 두고, 완성 사진을 올릴 수 있어요.' },
+          { title: '전체 작품 화면', text: '작품 검색 · 정렬 · 통계를 볼 수 있어요.' },
+          {
+            title: '내려받기 · 인쇄',
+            text: '이미지(PNG), PDF(A4 한 장), SVG로 받거나 인쇄할 수 있고, 로고 워터마크가 들어가요.',
+          },
+          {
+            title: '안전한 저장',
+            text: '저장 버튼과 되돌리기가 있고, 저장 안 하고 나가려 하면 알려 줘요. 인터넷이 끊기면 알려 주고, 다시 연결되면 저장해요.',
+          },
+          { title: '단축키', text: '저장 Ctrl+S, 되돌리기 Ctrl+Alt+Z, 단축키 목록 ?. 맥에서는 ⌘ · ⌥로 보여요.' },
+          { text: '다크 모드와 휴대폰 화면을 지원해요.' },
+          { text: '아이디로 로그인하고 비밀번호를 바꿀 수 있어요.' },
+          { text: '도움말에서 문의 · 버그를 바로 알릴 수 있어요.' },
+        ],
+      },
+      {
+        kind: 'ui',
+        items: [
+          { text: '위쪽 버튼을 «내려받기 ▾ · 도움말 · 내 계정» 메뉴로 묶어 깔끔해졌어요.' },
+          { text: '버튼에 마우스를 올리면 설명 말풍선이 떠요.' },
+          { text: '저장 성공 알림은 초록, 실패는 빨강으로 보여요.' },
+        ],
+      },
+      {
+        kind: 'fix',
+        items: [
+          { text: '파츠만 바꿔 봐도 «저장 안 됨»이 뜨던 문제' },
+          { text: '사각 모티브 모서리 사슬이 꼭짓점에 오지 않던 문제' },
+          { text: '빼뜨기 위치와 단 이음선 주변 빈 공간' },
+          { text: '문의 창의 최근 이슈가 옛 내용으로 보이던 문제' },
+          { text: '같은 단 번호를 두 번 쓰면 생기던 오류' },
+        ],
+      },
+    ],
+  },
+];
+
+export const LATEST_RELEASE: Release = RELEASES[0];
+
+/** GitHub 릴리스 본문 (마크다운) */
+export function releaseMarkdown(r: Release): string {
+  const out: string[] = [`## v${r.version} — ${r.title}`, ''];
+  if (r.intro) out.push(r.intro, '');
+  for (const s of r.sections) {
+    out.push(`### ${SECTION_TITLE[s.kind]}`, '');
+    for (const it of s.items) out.push(it.title ? `- **${it.title}:** ${it.text}` : `- ${it.text}`);
+    out.push('');
+  }
+  return out.join('\n').trimEnd() + '\n';
+}
+
+export function findRelease(version: string): Release | undefined {
+  return RELEASES.find((r) => r.version === version.replace(/^v/, ''));
+}

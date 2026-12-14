@@ -7,6 +7,7 @@ import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
 import { LeaveDialog } from '@/components/dialogs/LeaveDialog';
 import { PhotoDialog } from '@/components/dialogs/PhotoDialog';
+import { WhatsNewDialog } from '@/components/dialogs/WhatsNewDialog';
 import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
 import type { GuideTopic } from '@/components/dialogs/GuideDialog';
 import { useConfirm } from '@/components/ui/confirm';
@@ -48,6 +49,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const [issueOpen, setIssueOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [newsOpen, setNewsOpen] = useState(false);
   const [guide, setGuide] = useState<GuideTopic | null>(null);
   /** 저장 안 된 채로 떠나려 할 때, 묻고 나서 할 일 */
   const [leave, setLeave] = useState<{ action: () => void | Promise<void> } | null>(null);
@@ -130,6 +132,7 @@ export function Studio({ projectId }: { projectId: string }) {
           onExport={onExport}
           onPrint={() => window.print()}
           onIssue={() => setIssueOpen(true)}
+          onWhatsNew={() => setNewsOpen(true)}
           onShortcuts={() => setKeysOpen(true)}
           onGuide={() => setGuide('top')}
           onSave={() => void save()}
@@ -238,6 +241,7 @@ export function Studio({ projectId }: { projectId: string }) {
       />
 
       <ShortcutsDialog open={keysOpen} onClose={() => setKeysOpen(false)} />
+      <WhatsNewDialog open={newsOpen} onClose={() => setNewsOpen(false)} />
       <LeaveDialog
         open={!!leave}
         busy={leaving}

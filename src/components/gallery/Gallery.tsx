@@ -9,6 +9,7 @@ import { useGallery } from '@/hooks/useGallery';
 import { useTheme } from '@/hooks/useTheme';
 import { filterProjects, galleryStats, SORT_LABEL, type GallerySort as Sort } from '@/lib/gallery';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
+import { WhatsNewDialog } from '@/components/dialogs/WhatsNewDialog';
 import { toast } from 'sonner';
 import { GalleryHeader } from './GalleryHeader';
 import { GallerySkeleton } from './GallerySkeleton';
@@ -23,6 +24,7 @@ export function Gallery() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>('recent');
   const [issueOpen, setIssueOpen] = useState(false);
+  const [newsOpen, setNewsOpen] = useState(false);
 
   const shown = useMemo(() => (items ? filterProjects(items, query, sort) : []), [items, query, sort]);
   const stats = useMemo(() => galleryStats(items ?? []), [items]);
@@ -37,6 +39,7 @@ export function Gallery() {
         onCreate={create}
         creating={busy}
         onIssue={() => setIssueOpen(true)}
+        onWhatsNew={() => setNewsOpen(true)}
       />
 
       <main className={styles.main}>
@@ -126,6 +129,7 @@ export function Gallery() {
           setIssueOpen(false);
         }}
       />
+      <WhatsNewDialog open={newsOpen} onClose={() => setNewsOpen(false)} />
     </div>
   );
 }

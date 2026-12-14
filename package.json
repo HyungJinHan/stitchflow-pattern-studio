@@ -8,6 +8,7 @@
     "start": "next start -p 4310",
     "lint": "tsc --noEmit",
     "test": "vitest run",
+    "release:notes": "tsx scripts/release-notes.ts",
     "user:create": "tsx --env-file-if-exists=.env.local scripts/create-user.ts"
   },
   "dependencies": {

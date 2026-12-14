@@ -1,6 +1,7 @@
 'use client';
 
-import { MessageSquare, Plus } from 'lucide-react';
+import { MessageSquare, Plus, Sparkles } from 'lucide-react';
+import { LATEST_RELEASE } from '@/lib/releases';
 import { HelpMenu } from '@/components/common/HelpMenu';
 import { ProfileMenu } from '@/components/common/ProfileMenu';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ export function GalleryHeader({
   onCreate,
   creating,
   onIssue,
+  onWhatsNew,
 }: {
   config: AppConfig | null;
   me: Me | null;
@@ -24,6 +26,7 @@ export function GalleryHeader({
   onCreate: () => void;
   creating: boolean;
   onIssue: () => void;
+  onWhatsNew: () => void;
 }) {
   return (
     <header className={styles.top}>
@@ -40,7 +43,13 @@ export function GalleryHeader({
         <Button onClick={onCreate} disabled={creating}>
           <Plus />새 작품
         </Button>
-        <HelpMenu hint="도움말 · 문의 · 버그 알리기" items={[{ icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: onIssue }]} />
+        <HelpMenu
+          hint="도움말 · 새 소식 · 문의"
+          items={[
+            { icon: Sparkles, label: '새 소식', shortcut: `v${LATEST_RELEASE.version}`, onSelect: onWhatsNew },
+            { icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: onIssue },
+          ]}
+        />
         <ProfileMenu
           me={me}
           theme={theme}

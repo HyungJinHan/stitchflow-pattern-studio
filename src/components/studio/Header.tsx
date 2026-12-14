@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, ChevronLeft, Keyboard, MessageSquare, Undo2 } from 'lucide-react';
+import { BookOpen, ChevronLeft, Keyboard, MessageSquare, Sparkles, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HelpMenu } from '@/components/common/HelpMenu';
 import { ProfileMenu } from '@/components/common/ProfileMenu';
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Hint } from '@/components/common/Hint';
 import { useIsMac } from '@/hooks/useIsMac';
 import { shortcutText } from '@/lib/client/shortcuts';
+import { LATEST_RELEASE } from '@/lib/releases';
 import type { ExportKind } from '@/hooks/useChartExport';
 import type { useProjectStore } from '@/hooks/useProjectStore';
 import { api, type Me } from '@/lib/client/api';
@@ -30,6 +31,7 @@ interface Props {
   onShortcuts: () => void;
   onGuide: () => void;
   onIssue: () => void;
+  onWhatsNew: () => void;
   /** 다른 화면으로 이동 (저장 안 된 내용이 있으면 먼저 묻는다) */
   onNavigate: (href: string) => void;
   /** 저장 안 된 내용이 있으면 먼저 묻고 action 을 한다 */
@@ -121,10 +123,11 @@ export function Header(p: Props) {
         <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} />
         <span className={styles.vsep} />
         <HelpMenu
-          hint="도움말 · 단축키 · 작성법 · 문의"
+          hint="도움말 · 단축키 · 작성법 · 새 소식 · 문의"
           items={[
             { icon: Keyboard, label: '단축키', shortcut: shortcutText('help', mac), onSelect: p.onShortcuts },
             { icon: BookOpen, label: '서술형 도안 작성법', onSelect: p.onGuide },
+            { icon: Sparkles, label: '새 소식', shortcut: `v${LATEST_RELEASE.version}`, onSelect: p.onWhatsNew },
             { icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: p.onIssue },
           ]}
         />
