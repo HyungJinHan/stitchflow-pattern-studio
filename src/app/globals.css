@@ -38,8 +38,8 @@
     font: inherit;
     cursor: pointer;
   }
-  [data-slot='alert-dialog-title'],
-  [data-slot='alert-dialog-description'] {
+  [data-slot$='-title'],
+  [data-slot$='-description'] {
     margin: 0;
   }
 }
