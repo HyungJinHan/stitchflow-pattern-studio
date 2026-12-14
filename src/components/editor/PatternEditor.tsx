@@ -107,20 +107,21 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, gu
               : `확인 필요 ${errors.length}건`}
         </div>
         <ol className={styles.roundList}>
-          {report.rounds.map((r) => (
-            <li key={r.number} className={styles[r.status]}>
+          {/* 단 번호는 사용자가 쓴 글에서 오므로 겹칠 수 있다 (예: "1단"을 두 번) → 순서로 key */}
+          {report.rounds.map((r, i) => (
+            <li key={i} className={styles[r.status]}>
               <b>{r.number}단</b> {r.stitches}코
               {r.chainSpaces > 0 && <span className={styles.dim}> + 사슬 {r.chainSpaces}</span>}
-              {r.messages.map((m) => (
-                <div key={m} className={styles.msg}>
+              {r.messages.map((m, j) => (
+                <div key={j} className={styles.msg}>
                   {m}
                 </div>
               ))}
             </li>
           ))}
         </ol>
-        {warnings.map((w) => (
-          <div key={`${w.line}${w.msg}`} className={`${styles.msg} ${styles.warn}`}>
+        {warnings.map((w, i) => (
+          <div key={i} className={`${styles.msg} ${styles.warn}`}>
             {w.line}번째 줄: {w.msg}
           </div>
         ))}
