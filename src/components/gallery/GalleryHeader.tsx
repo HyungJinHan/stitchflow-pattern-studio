@@ -1,21 +1,29 @@
 'use client';
 
+import { MessageSquare, Plus } from 'lucide-react';
+import { HelpMenu } from '@/components/common/HelpMenu';
+import { ProfileMenu } from '@/components/common/ProfileMenu';
 import { Button } from '@/components/ui/button';
-import Link from 'next/link';
 import { api, type AppConfig, type Me } from '@/lib/client/api';
 import styles from './Gallery.module.css';
 
-/** 목록 화면 머리말: 앱 이름 · 저장 위치 표시 · 테마 · 계정 */
+/** 목록 화면 머리말: 앱 이름 · 저장 위치 표시 / + 새 작품 · 도움말 · 프로필 */
 export function GalleryHeader({
   config,
   me,
   theme,
   onToggleTheme,
+  onCreate,
+  creating,
+  onIssue,
 }: {
   config: AppConfig | null;
   me: Me | null;
-  theme: string;
+  theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  onCreate: () => void;
+  creating: boolean;
+  onIssue: () => void;
 }) {
   return (
     <header className={styles.top}>
@@ -29,26 +37,19 @@ export function GalleryHeader({
         )}
       </div>
       <div className={styles.actions}>
-        <Button variant="outline" onClick={onToggleTheme}>
-          {theme === 'dark' ? '☀️ 라이트' : '🌙 다크'}
+        <Button onClick={onCreate} disabled={creating}>
+          <Plus />새 작품
         </Button>
-        {me?.username && (
-          <>
-            <Button asChild variant="ghost">
-<Link href="/account/password" title="비밀번호 변경">
-              👤 {me.username}
-            </Link>
-</Button>
-            <Button variant="ghost"
-              onClick={async () => {
-                await api.logout();
-                location.href = '/login';
-              }}
-            >
-              로그아웃
-            </Button>
-          </>
-        )}
+        <HelpMenu items={[{ icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: onIssue }]} />
+        <ProfileMenu
+          me={me}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+          onLogout={async () => {
+            await api.logout();
+            location.href = '/login';
+          }}
+        />
       </div>
     </header>
   );

@@ -313,3 +313,13 @@
   height: 100% !important;
   border-radius: 0;
 }
+
+@media (max-width: 640px) {
+  .top {
+    padding: 6px 12px;
+  }
+  .sub,
+  .devBadge {
+    display: none;
+  }
+}

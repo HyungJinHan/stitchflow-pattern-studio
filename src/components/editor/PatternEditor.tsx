@@ -24,9 +24,15 @@ interface Props {
   report: PatternReport;
   warnings: ParseWarning[];
   startLabel: string;
+  /** 작성법 창 (밖에서 열고 닫을 때 — 도움말 메뉴) */
+  guide?: GuideTopic | null;
+  onGuide?: (t: GuideTopic | null) => void;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, guide: guideProp, onGuide }: Props) {
+  const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
+  const guide = guideProp !== undefined ? guideProp : ownGuide;
+  const setGuide = onGuide ?? setOwnGuide;
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const insert = (snippet: string) => {
@@ -63,7 +69,6 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel }: 
     });
   };
 
-  const [guide, setGuide] = useState<GuideTopic | null>(null);
   const errors = report.rounds.filter((r) => r.status !== 'ok');
 
   return (
