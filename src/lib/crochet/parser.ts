@@ -1,5 +1,6 @@
 import { STITCHES, aliasPattern, lookupAlias, turningChainsFor } from './stitches';
 import type { LoopMod, ParsedPattern, PatternStart, StitchId, StitchToken } from './types';
+import { stitchCount } from './validate';
 
 // 서술형 도안 텍스트 → 구조화된 도안 모델
 //
@@ -12,6 +13,7 @@ import type { LoopMod, ParsedPattern, PatternStart, StitchId, StitchToken } from
 //   9단: 뒷이랑 짧은뜨기 18코
 //   10단: [짧은뜨기 1, 줄이기 1] 6회 반복 = 12코
 //   *한길긴뜨기 3, 사슬 2* x 4
+//   7~11단: 한코에 하나씩 반복   ← 이전 단 각 코에 1코씩 (기호를 안 쓰면 이전 단의 기본 코)
 //   # 메모 줄 (무시)
 
 const STITCH_RE = new RegExp(`^(?:(뒷이랑|앞이랑)\\s*)?(${aliasPattern()})`, 'i');
@@ -22,8 +24,31 @@ const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s
 const START_RE = /^\s*(시작|기초코|기초\s*사슬|시작코)\s*[:：]\s*(.*)$/;
 const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|→|->)\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?)\s*$/;
 
+// «한 코에 하나씩» = 이전 단 모든 코에 1코씩 (늘림 · 줄임 없이)
+const EACH_RE = /(?:(?:한|1|각|매|모든)\s*코\s*(?:에|마다)\s*(?:(?:하나|한\s*코|1\s*코|한\s*개|1\s*개)\s*씩)?|코\s*마다\s*(?:하나|한\s*코|1\s*코)\s*씩|(?:한|1)\s*코\s*씩)/;
+/** 늘리기 · 줄이기 기호의 기본 코 */
+const BASE_OF: Partial<Record<StitchId, StitchId>> = {
+  inc: 'sc', inc3: 'sc', dec: 'sc', hdc_inc: 'hdc', hdc_dec: 'hdc', dc_inc: 'dc', dc_dec: 'dc',
+};
+
+/** 이전 단에서 가장 많이 쓴 기본 코 (사슬 · 빼뜨기 제외) */
+function baseStitchOf(tokens: StitchToken[]): StitchId {
+  const n = new Map<StitchId, number>();
+  for (const t of tokens) {
+    if (t.sym === 'ch' || t.sym === 'sl') continue;
+    const b = BASE_OF[t.sym] ?? t.sym;
+    n.set(b, (n.get(b) ?? 0) + 1);
+  }
+  let best: StitchId = 'sc';
+  let max = 0;
+  n.forEach((v, k) => {
+    if (v > max) [best, max] = [k, v];
+  });
+  return best;
+}
+
 // 해석 대상이 아닌 연결어 (경고하지 않고 넘어간다)
-const FILLER_RE = /(?:매직링에|매직링|원형코에|원형코|에|코에|코마다|각\s*코에|다음\s*코에|같은\s*코에|첫\s*코에|둘째\s*코부터|두\s*번째\s*코부터|기둥코|그대로|변화\s*없이|반복|까지|부터|하고|후|및|그리고|then|in|each|st|sts|ring|mr|[,、;/·+&:]|\s)/i;
+const FILLER_RE = /(?:(?:하나|한\s*개|1\s*개)\s*씩|매직링에|매직링|원형코에|원형코|에|코에|코마다|각\s*코에|다음\s*코에|같은\s*코에|첫\s*코에|둘째\s*코부터|두\s*번째\s*코부터|기둥코|그대로|변화\s*없이|반복|까지|부터|하고|후|및|그리고|then|in|each|st|sts|ring|mr|[,、;/·+&:]|\s)/i;
 
 export function parsePattern(text: string): ParsedPattern {
   const lines = (text || '').split('\n');
@@ -62,7 +87,24 @@ export function parsePattern(text: string): ParsedPattern {
       result.start = { type: 'magic', chains: 0 };
     }
 
-    const { tokens, unknown } = parseSequence(body);
+    // «한 코에 하나씩»: 기호가 없거나 한 번만 적혔으면 이전 단 콧수만큼 펼친다
+    const each = EACH_RE.exec(body);
+    if (each) body = (body.slice(0, each.index) + ' ' + body.slice(each.index + each[0].length)).trim();
+
+    const parsedSeq = parseSequence(body);
+    const unknown = parsedSeq.unknown;
+    let tokens = parsedSeq.tokens;
+    if (each && tokens.length <= 1) {
+      const prev = result.rounds[result.rounds.length - 1];
+      if (!prev) {
+        result.warnings.push({ line: lineNo + 1, msg: `"${each[0].trim()}" 은 이전 단이 있어야 쓸 수 있습니다.` });
+      } else {
+        const sym = tokens[0]?.sym ?? baseStitchOf(prev.tokens);
+        const n = Math.floor(stitchCount(prev.tokens) / Math.max(1, STITCHES[sym].consume));
+        const loop = tokens[0]?.loop;
+        tokens = Array.from({ length: n }, () => (loop ? { sym, loop } : { sym }));
+      }
+    }
     if (unknown.length) {
       result.warnings.push({ line: lineNo + 1, msg: `해석하지 못한 부분: "${unknown.join('", "')}"` });
     }
@@ -138,7 +180,8 @@ function parseSeq(
     const j = junk.trim();
     if (j) {
       const rest = j.replace(new RegExp(FILLER_RE.source, 'gi'), ' ').trim();
-      if (rest && /[\p{L}]/u.test(rest)) unknown.push(rest);
+      // 경고에는 연결어를 지운 나머지가 아니라 원래 글을 그대로 보여준다
+      if (rest && /[\p{L}]/u.test(rest)) unknown.push(j.replace(/^[\s,、;/·+&:]+|[\s,、;/·+&:]+$/g, ''));
     }
     junk = '';
   };

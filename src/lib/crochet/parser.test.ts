@@ -112,3 +112,28 @@ describe('parsePattern - 숫자가 들어간 기호 이름', () => {
     expect(syms('짧은뜨기 6코, 3코 늘리기 1, 짧은뜨기 5코')).toHaveLength(12);
   });
 });
+
+describe('parsePattern - 한 코에 하나씩', () => {
+  const base = '시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: 늘리기 6번 (12코)\n';
+
+  it('"한코에 하나씩 반복"은 이전 단 콧수만큼 기본 코를 뜬다 (범위 단 포함)', () => {
+    const p = parsePattern(base + '3~5단:한코에 하나씩 반복');
+    expect(p.warnings).toEqual([]);
+    expect(p.rounds.map((r) => r.number)).toEqual([1, 2, 3, 4, 5]);
+    for (const r of p.rounds.slice(2)) {
+      expect(r.tokens).toHaveLength(12);
+      expect(r.tokens.every((t) => t.sym === 'sc')).toBe(true);
+    }
+  });
+
+  it('기호를 적으면 그 기호로 뜬다', () => {
+    const p = parsePattern(base + '3단: 한 코에 한길긴뜨기 하나씩 (12코)');
+    expect(p.rounds[2].tokens).toHaveLength(12);
+    expect(p.rounds[2].tokens.every((t) => t.sym === 'dc')).toBe(true);
+  });
+
+  it('해석 못한 부분은 원래 글 그대로 경고한다', () => {
+    const p = parsePattern(base + '3단: 짧은뜨기 12코 뭐라뭐라 반복');
+    expect(p.warnings[0].msg).toContain('뭐라뭐라 반복');
+  });
+});

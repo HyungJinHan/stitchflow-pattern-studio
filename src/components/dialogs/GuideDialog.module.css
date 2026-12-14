@@ -1,0 +1,154 @@
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.tocItem {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.tocItem:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.body {
+  max-height: min(68vh, 640px);
+  overflow-y: auto;
+  padding-right: 4px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.section {
+  padding: 14px 0 6px;
+  scroll-margin-top: 4px;
+}
+.section + .section {
+  border-top: 1px dashed var(--border);
+}
+.section h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.section ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+.section li {
+  margin: 2px 0;
+}
+.lead {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+
+.example {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+.example pre,
+.compare pre {
+  flex: 1;
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+.exampleSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 92px;
+}
+.note {
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.table th {
+  text-align: left;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  color: var(--ink);
+}
+.name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.aliases {
+  color: var(--muted) !important;
+  word-break: keep-all;
+}
+.count {
+  white-space: nowrap;
+  color: var(--muted) !important;
+}
+
+.warning {
+  margin: 8px 0 12px;
+}
+.warning p {
+  margin: 3px 0;
+}
+.warnMsg {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  border-radius: 5px;
+  padding: 2px 8px;
+  margin-bottom: 2px;
+}
+.compare {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.compare > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bad,
+.good {
+  font-size: 11.5px;
+  font-weight: 700;
+  min-width: 44px;
+}
+.bad {
+  color: var(--err);
+}
+.good {
+  color: var(--ok);
+}

@@ -67,6 +67,11 @@ export function lookupAlias(word: string): StitchId | null {
   return null;
 }
 
+/** 서술형에서 이 기호로 읽히는 이름들 (작성법 매뉴얼용, 긴 이름부터) */
+export function aliasesOf(sym: StitchId): string[] {
+  return ALIASES.filter(([, s]) => s === sym).map(([a]) => a);
+}
+
 function escapeRe(c: string): string {
   return c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
