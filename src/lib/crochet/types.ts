@@ -69,5 +69,7 @@ export interface Project {
   title: string;
   data: ProjectData;
   photoUrl: string | null;
+  /** 목록 카드용 작은 사진 (없으면 photoUrl 과 같다) */
+  thumbUrl?: string | null;
   updatedAt: string;
 }

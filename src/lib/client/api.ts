@@ -60,9 +60,10 @@ export const api = {
   updateProject: (id: string, patch: { title?: string; data?: ProjectData }) =>
     request<Project>(`/api/projects/${id}`, json('PUT', patch)),
   deleteProject: (id: string) => request<void>(`/api/projects/${id}`, { method: 'DELETE' }),
-  uploadPhoto: (id: string, file: Blob) => {
+  uploadPhoto: (id: string, file: Blob, thumb?: Blob) => {
     const form = new FormData();
     form.append('file', file, 'photo.jpg');
+    if (thumb) form.append('thumb', thumb, 'thumb.jpg');
     return request<Project>(`/api/projects/${id}/photo`, { method: 'POST', body: form });
   },
   deletePhoto: (id: string) => request<Project>(`/api/projects/${id}/photo`, { method: 'DELETE' }),

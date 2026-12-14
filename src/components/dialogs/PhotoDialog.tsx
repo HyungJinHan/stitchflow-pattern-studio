@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { api } from '@/lib/client/api';
-import { resizeImage } from '@/lib/client/image';
+import { preparePhoto } from '@/lib/client/image';
 import type { Project } from '@/lib/crochet/types';
 import { Dialog } from './Dialog';
 import styles from './Dialog.module.css';
@@ -23,8 +23,8 @@ export function PhotoDialog({ open, onClose, project, onUpdated }: Props) {
     setBusy(true);
     setErr(null);
     try {
-      const blob = await resizeImage(file);
-      onUpdated(await api.uploadPhoto(project.id, blob));
+      const { photo, thumb } = await preparePhoto(file);
+      onUpdated(await api.uploadPhoto(project.id, photo, thumb));
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {

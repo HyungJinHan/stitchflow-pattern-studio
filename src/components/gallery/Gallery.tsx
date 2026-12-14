@@ -280,7 +280,7 @@ function Thumb({ item }: { item: ProjectSummary }) {
     return (
       <div className={styles.thumb}>
         {/* eslint-disable-next-line @next/next/no-img-element -- 로그인 쿠키가 필요한 비공개 사진이라 next/image 최적화를 쓰지 않는다 */}
-        <img src={item.photoUrl} alt={`${item.title} 완성 사진`} loading="lazy" />
+        <img src={item.thumbUrl ?? item.photoUrl} alt={`${item.title} 완성 사진`} loading="lazy" />
         <span className={styles.thumbTag}>📷 완성 사진</span>
       </div>
     );
