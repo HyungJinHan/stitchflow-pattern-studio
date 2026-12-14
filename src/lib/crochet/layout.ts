@@ -75,6 +75,8 @@ const MIN_SPACING = 15;
 /** 빼뜨기(●)와 이음선 사이 거리(px) */
 const SLIP_OFFSET = 7;
 const CHAIN_STEP = 9;
+/** 원형 도안에서 부모 코 위치를 얼마나 따를지 (0 = 단마다 고르게, 1 = 부모 바로 위) */
+const INHERIT_WEIGHT = 0.35;
 
 function thicknessFor(tokens: StitchToken[], turning: number, join: JoinMode): number {
   const maxH = Math.max(1, ...tokens.map((t) => STITCHES[t.sym].height));
@@ -116,6 +118,10 @@ function inheritSpans(tokens: StitchToken[], parents: Span[], lo: number, hi: nu
     k += c;
     return span;
   });
+}
+
+function blendSpans(from: Span[], to: Span[], w: number): Span[] {
+  return from.map((f, i) => ({ a: f.a * w + to[i].a * (1 - w), b: f.b * w + to[i].b * (1 - w) }));
 }
 
 /** 토큰 구간을 생산 코 수만큼 나눠 다음 단의 부모 구간을 만든다 */
@@ -182,9 +188,17 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     const dTop = dBase + thick;
     const dMid = dBase + thick / 2;
 
-    const gapPx = joined ? MIN_SPACING * 0.9 : MIN_SPACING * 0.3;
-    const g = Math.min(0.2, gapPx / track.perimeterAt(dMid));
-    const spans = r === 0 ? evenSpans(tokens, g, 1 - g) : inheritSpans(tokens, parents, g, 1 - g);
+    // 코 위치는 0~1 정규 좌표로 계산하고(부모 상속도 이 좌표로), 단마다 이음선 여백 g 만 따로 적용한다.
+    // 예전엔 여백까지 비율로 물려받아 바깥 단으로 갈수록 기둥 사슬 옆 빈 공간이 커졌다 (이슈 #7)
+    // 부모 위치를 그대로 물려받으면 늘리기 줄기 쪽에 코가 몰리고 사이가 비므로, 고르게 나눈 위치와 섞는다
+    const even = evenSpans(tokens, 0, 1);
+    const norm = r === 0 ? even : blendSpans(inheritSpans(tokens, parents, 0, 1), even, INHERIT_WEIGHT);
+    const per = track.perimeterAt(dMid);
+    // 기둥 사슬이 코 한 자리를 차지하는 것처럼: 이음선 ~ 첫/마지막 코 중심 = 코 간격 1개
+    const pitch = per / (n + (joined ? 1 : 0.3));
+    const gapPx = joined ? Math.max(8, pitch / 2) : pitch * 0.15;
+    const g = Math.min(0.2, gapPx / per);
+    const spans = norm.map(({ a, b }) => ({ a: g + a * (1 - 2 * g), b: g + b * (1 - 2 * g) }));
 
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
       const { a, b } = spans[s];
@@ -248,7 +262,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
       guide: track.path(dTop),
     });
 
-    parents = childSpans(tokens, spans);
+    parents = childSpans(tokens, norm);
     dBase = dTop;
   });
 
