@@ -1,0 +1,34 @@
+import { SHAPE_LABEL } from './presets';
+import type { Part, ParsedPattern } from './types';
+import type { PatternReport } from './validate';
+
+type PartShape = Pick<Part, 'shape' | 'join'>;
+
+/** 마지막 단 콧수 (단이 없으면 0) */
+export function lastStitches(report: PatternReport): number {
+  return report.rounds.at(-1)?.stitches ?? 0;
+}
+
+/** 저장 · 출력 제목 아래 한 줄: 모양 · 마무리 · 단 수 · 마지막 단 콧수 */
+export function chartInfo(part: PartShape, report: PatternReport): string {
+  return [
+    SHAPE_LABEL[part.shape],
+    part.shape === 'flat' ? '왕복뜨기' : part.join === 'spiral' ? '나선뜨기' : '빼뜨기 마무리',
+    `${report.rounds.length}단`,
+    `마지막 단 ${lastStitches(report)}코`,
+  ].join(' · ');
+}
+
+/** 저장 · 출력 아래쪽 범례 한 줄 */
+export function chartLegend(part: PartShape, showSlip: boolean): string {
+  if (part.shape === 'flat') return '○ 기둥 사슬 · 화살표: 뜨는 방향 (홀수 단 ←, 짝수 단 →)';
+  if (part.join === 'spiral') return '● 단 시작 표시 · 나선뜨기 (기둥 사슬 · 빼뜨기 없음)';
+  return showSlip ? '● 12시 이음선: 기둥 사슬(○) + 빼뜨기(●)' : '○ 12시 이음선: 기둥 사슬 (빼뜨기로 닫음)';
+}
+
+/** 편집기 위 «시작» 표시 */
+export function startLabel(parsed: ParsedPattern, part: PartShape): string {
+  if (parsed.start.type === 'magic') return '매직링 시작';
+  if (parsed.start.type === 'chain') return `기초 사슬 ${parsed.start.chains}코`;
+  return SHAPE_LABEL[part.shape];
+}
