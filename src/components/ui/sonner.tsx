@@ -18,6 +18,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme}
+      richColors
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
@@ -32,6 +33,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
           '--normal-text': 'var(--text)',
           '--normal-border': 'var(--border)',
           '--border-radius': '10px',
+          // 성공 초록 · 실패 빨강 · 대기 노랑 — 앱 «콧수 검증» 띠와 같은 색 (라이트/다크 함께)
+          '--success-bg': 'color-mix(in srgb, var(--ok) 14%, var(--panel))',
+          '--success-border': 'color-mix(in srgb, var(--ok) 35%, var(--panel))',
+          '--success-text': 'var(--ok)',
+          '--error-bg': 'color-mix(in srgb, var(--err) 12%, var(--panel))',
+          '--error-border': 'color-mix(in srgb, var(--err) 35%, var(--panel))',
+          '--error-text': 'var(--err)',
+          '--warning-bg': 'color-mix(in srgb, var(--warn) 14%, var(--panel))',
+          '--warning-border': 'color-mix(in srgb, var(--warn) 35%, var(--panel))',
+          '--warning-text': 'var(--warn)',
         } as React.CSSProperties
       }
       {...props}
