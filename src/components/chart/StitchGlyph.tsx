@@ -31,6 +31,94 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       return line(mx - 3.2, my + 2, mx + 3.2, my - 2, `${k}${i}`);
     });
 
+  /** 구슬뜨기 · 팝콘뜨기: 아래 한 점에서 n 줄이 부풀었다가 위에서 모인다 (긴뜨기=사선 없음, 한길=사선 1개) */
+  const cluster = (n: number, dc: boolean, pop: boolean) => {
+    const w = Math.min(7, 3 + n * 0.9);
+    const out: React.ReactNode[] = [];
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1; // -1 … 1
+      const cx = t * w * 1.25;
+      out.push(
+        <path key={`p${i}`} d={`M0,${base} Q${cx},0 0,${top + 3}`} fill="none" stroke={color} strokeWidth={1.3} strokeLinecap="round" />,
+      );
+      if (dc) {
+        const mx = cx * 0.5;
+        out.push(<line key={`s${i}`} x1={mx - 2.4} y1={1.6} x2={mx + 2.4} y2={-1.6} stroke={color} strokeWidth={1.2} strokeLinecap="round" />);
+      }
+    }
+    // 팝콘: 머리를 작은 고리로 닫는다 / 구슬: 머리에 가로 막대
+    out.push(
+      pop ? (
+        <ellipse key="cap" cx={0} cy={top + 1.5} rx={w * 0.9} ry={2.2} fill="none" stroke={color} strokeWidth={1.3} />
+      ) : (
+        bar(0, top + 2, 8, 'cap')
+      ),
+    );
+    return out;
+  };
+
+  /** 부채꼴: 아래 한 점에서 n 줄의 한길긴뜨기가 벌어진다 (arc = 위를 원호로 잇기) */
+  const fan = (n: number, arc: boolean) => {
+    const out: React.ReactNode[] = [];
+    const R = h;
+    const half = Math.min(Math.PI / 2.4, (n - 1) * 0.2);
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (n === 1 ? 0 : -half + (2 * half * i) / (n - 1));
+      const x2 = Math.cos(a) * R;
+      const y2 = base + Math.sin(a) * R;
+      out.push(line(0, base, x2, y2, `f${i}`));
+      out.push(...slashes(0, base, x2, y2, 1, `fs${i}`));
+      if (!arc) {
+        const nx = -Math.sin(a);
+        const ny = Math.cos(a);
+        out.push(line(x2 - nx * 2.6, y2 - ny * 2.6, x2 + nx * 2.6, y2 + ny * 2.6, `fb${i}`));
+      }
+    }
+    if (arc) {
+      const a0 = -Math.PI / 2 - half - 0.12;
+      const a1 = -Math.PI / 2 + half + 0.12;
+      out.push(
+        <path
+          key="arc"
+          d={`M${Math.cos(a0) * R},${base + Math.sin(a0) * R} A${R},${R} 0 0 1 ${Math.cos(a1) * R},${base + Math.sin(a1) * R}`}
+          fill="none"
+          stroke={color}
+          strokeWidth={SW}
+          strokeLinecap="round"
+        />,
+      );
+    }
+    return out;
+  };
+
+  /** 피코: 사슬 3코를 고리로 (위에 둥글게 세 개) + 아래 줄기 */
+  const picot = (dot: boolean) => {
+    const r = Math.min(7, h / 3);
+    const cy = top + r + 1;
+    const out: React.ReactNode[] = [];
+    for (let i = 0; i < 3; i++) {
+      const a = -Math.PI / 2 + ((i - 1) * 2 * Math.PI) / 3.4;
+      const ex = Math.cos(a) * r * 0.62;
+      const ey = cy + Math.sin(a) * r * 0.62;
+      out.push(
+        <ellipse
+          key={`c${i}`}
+          cx={ex}
+          cy={ey}
+          rx={r * 0.5}
+          ry={r * 0.34}
+          transform={`rotate(${(a * 180) / Math.PI + 90} ${ex} ${ey})`}
+          fill="none"
+          stroke={color}
+          strokeWidth={1.3}
+        />,
+      );
+    }
+    out.push(line(0, cy + r * 0.6, 0, base - (dot ? 2 : 0), 'stem'));
+    if (dot) out.push(<ellipse key="dot" cx={0} cy={base - 1} rx={2.6} ry={2} fill={color} />);
+    return out;
+  };
+
   let body: React.ReactNode;
   switch (sym) {
     case 'ch':
@@ -83,6 +171,94 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
         bar(0, top, 10, 'c'),
         ...(sym === 'dc_dec' ? [...slashes(-sp, base, 0, top, 1, 'l'), ...slashes(sp, base, 0, top, 1, 'r')] : []),
       ];
+      break;
+    case 'dc_inc3':
+      body = [
+        line(0, base, -sp, top, 'a'),
+        line(0, base, 0, top, 'b'),
+        line(0, base, sp, top, 'c'),
+        bar(-sp, top, 6, 'd'),
+        bar(0, top, 6, 'e'),
+        bar(sp, top, 6, 'f'),
+        ...slashes(0, base, -sp, top, 1, 'l'),
+        ...slashes(0, base, 0, top, 1, 'm'),
+        ...slashes(0, base, sp, top, 1, 'r'),
+      ];
+      break;
+    case 'dc3tog':
+      body = [
+        line(-sp, base, 0, top, 'a'),
+        line(0, base, 0, top, 'b'),
+        line(sp, base, 0, top, 'c'),
+        bar(0, top, 10, 'd'),
+        ...slashes(-sp, base, 0, top, 1, 'l'),
+        ...slashes(0, base, 0, top, 1, 'm'),
+        ...slashes(sp, base, 0, top, 1, 'r'),
+      ];
+      break;
+    case 'rsc':
+      // 짧은뜨기 위에 물결 — 반대 방향(왼쪽 → 오른쪽)으로 뜬다
+      body = [
+        line(-4.2, -2.2, 4.2, 6.2, 'a'),
+        line(4.2, -2.2, -4.2, 6.2, 'b'),
+        <path key="w" d="M-5,-5.5 q2.5,-3 5,0 t5,0" fill="none" stroke={color} strokeWidth={1.4} strokeLinecap="round" />,
+      ];
+      break;
+    case 'fpdc':
+    case 'bpdc': {
+      // 한길긴뜨기 + 아래 갈고리 (앞걸어 = 오른쪽으로, 뒤걸어 = 왼쪽으로 감아 올림)
+      const k = sym === 'fpdc' ? 1 : -1;
+      body = [
+        line(0, base - 3, 0, top, 'a'),
+        bar(0, top, 10, 'b'),
+        ...slashes(0, base, 0, top, 1, 's'),
+        <path key="h" d={`M0,${base - 3} q0,4 ${3.5 * k},4 q${2 * k},0 ${2 * k},-3`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
+      ];
+      break;
+    }
+    case 'hdc_bob3':
+      body = cluster(3, false, false);
+      break;
+    case 'dc_bob3':
+      body = cluster(3, true, false);
+      break;
+    case 'dc_bob5':
+      body = cluster(5, true, false);
+      break;
+    case 'hdc_pop4':
+      body = cluster(4, false, true);
+      break;
+    case 'hdc_pop5':
+      body = cluster(5, false, true);
+      break;
+    case 'dc_pop5':
+      body = cluster(5, true, true);
+      break;
+    case 'sk':
+      // 도안에서는 빈 자리 — 편집할 수 있게 옅은 점선 고리만
+      body = <circle r={3} fill="none" stroke={color} strokeWidth={1} strokeDasharray="1.5 1.5" opacity={0.45} />;
+      break;
+    case 'picot':
+      body = picot(false);
+      break;
+    case 'picot_sl':
+      body = picot(true);
+      break;
+    case 'xdc':
+      body = [
+        line(-sp, base, sp, top, 'a'),
+        line(sp, base, -sp, top, 'b'),
+        bar(-sp, top, 6, 'c'),
+        bar(sp, top, 6, 'd'),
+        ...slashes(-sp, base, sp, top, 1, 'l'),
+        ...slashes(sp, base, -sp, top, 1, 'r'),
+      ];
+      break;
+    case 'shell5':
+      body = fan(5, false);
+      break;
+    case 'pine7':
+      body = fan(7, true);
       break;
   }
 

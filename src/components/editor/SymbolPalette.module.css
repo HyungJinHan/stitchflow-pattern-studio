@@ -1,12 +1,12 @@
 .palette {
-  width: 76px;
+  width: 128px;
   flex-shrink: 0;
   background: var(--panel);
   border-right: 1px solid var(--border);
   padding: 8px 6px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   overflow-y: auto;
 }
 
@@ -17,11 +17,59 @@
   text-align: center;
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 3px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.groupHead:hover {
+  background: var(--panel-2);
+}
+.groupHead small {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.caret {
+  font-size: 10px;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.groupHead[aria-expanded='true'] .caret {
+  transform: rotate(90deg);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
 .item {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1px;
+  min-width: 0;
   padding: 4px 2px;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -31,6 +79,10 @@
   user-select: none;
 }
 .item span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 10.5px;
   color: var(--muted);
 }
@@ -48,18 +100,64 @@
   font-weight: 700;
 }
 
+/* 좁은 화면 전용 — 넓은 화면에서는 숨긴다 */
+.mobile {
+  display: none;
+}
+
+/*
+ * 좁은 화면: 이모지 키보드(아이폰 · Gboard)처럼 위에 분류 탭, 아래에 고른 분류의 기호 한 줄.
+ * 분류는 작은 알약, 기호는 네모 버튼이라 모양과 자리가 갈린다 (12-14 형진님 권장안)
+ */
 @media (max-width: 900px) {
   .palette {
-    width: auto;
-    flex-direction: row;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    overflow-x: auto;
-  }
-  .title {
     display: none;
   }
-  .item {
+  .mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+    padding: 6px 8px 8px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs,
+  .row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tab small {
+    font-size: 10px;
+    font-weight: 500;
+    opacity: 0.8;
+  }
+  .tab[aria-selected='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--text);
+    font-weight: 700;
+  }
+  .row .item {
+    flex-shrink: 0;
     min-width: 52px;
   }
 }

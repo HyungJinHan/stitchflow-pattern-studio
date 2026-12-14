@@ -67,6 +67,8 @@ export function Studio({ projectId }: { projectId: string }) {
   const parsed = useMemo(() => (part && parts ? parsePattern(part.text, partContext(parts, part.id)) : null), [part, parts]);
   /** 이 파트를 다리로 이어 시작하는 파트 (다리 파트에 안내를 붙인다) */
   const joinTargets = useMemo(() => (part && parts ? joinedInto(parts, part) : []), [part, parts]);
+  /** 이 파트 도안에서 쓴 기호 (팔레트 맨 위) */
+  const usedSyms = useMemo(() => [...new Set(parsed?.rounds.flatMap((r) => r.tokens.map((t) => t.sym)) ?? [])], [parsed]);
   const layout = useMemo(
     () => (part && parsed ? computeLayout(parsed, { shape: part.shape, join: part.join }) : null),
     [part, parsed],
@@ -208,7 +210,7 @@ export function Studio({ projectId }: { projectId: string }) {
             />
 
             <div className={styles.canvasBody}>
-              <SymbolPalette tool={tool} onToolChange={setTool} />
+              <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} />
               <div className={styles.stage}>
                 <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} />
               </div>
