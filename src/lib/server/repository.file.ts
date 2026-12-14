@@ -3,6 +3,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { Project, ProjectData } from '@/lib/crochet/types';
+import { toProjectSummary } from '@/lib/crochet/summary';
 import type { PhotoResult, ProjectRepository, ProjectSummary } from './repository';
 
 /**
@@ -51,7 +52,7 @@ export class FileRepository implements ProjectRepository {
     const rows = await load();
     return rows
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .map((r) => ({ id: r.id, title: r.title, updatedAt: r.updatedAt, hasPhoto: !!r.photo }));
+      .map((r) => toProjectSummary(toProject(r)));
   }
 
   async get(id: string): Promise<Project | null> {

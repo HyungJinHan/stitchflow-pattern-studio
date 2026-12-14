@@ -1,4 +1,6 @@
-# 🧶 StitchFlow Pattern Studio
+# 🧶 뜨개노트
+
+> 저장소 이름: `stitchflow-pattern-studio`
 
 서술형 뜨개 도안을 **기호 도안(JIS/한국식)** 으로 변환·검증·편집하는 개인용 도안 스튜디오.
 
@@ -11,6 +13,7 @@
   - 각 코는 떠 들어가는 **이전 단 코 바로 위**에 배치 (늘리기 ∨ 는 한 코에서 벌어지고, 줄이기 ∧ 는 두 코를 모음)
 - 콧수 검증: 적힌 콧수 vs 계산, 이전 단 코를 다 떴는지 / 초과했는지
 - 도안 편집: 기호 끌어놓기(교체) · 코 사이 끼워넣기 · 새 단 추가 · 클릭 순환 · 우클릭 삭제 · 실 색상
+- **메인 = 전체 작품 정리 화면**: 작품 카드(완성 사진 또는 도안 미리보기 · 파츠 목록 · 단 수 · 조각 수 · 콧수 경고), 검색 · 정렬, 전체 요약 숫자
 - 작품/파츠 관리, 완성 사진, 인쇄용 종합 도안, SVG 저장, 라이트/다크 모드
 - **GitHub Issues 연동**: 앱에서 문의/버그/기능 요청을 이 저장소 이슈로 등록
 
@@ -29,14 +32,16 @@
 ```
 src/
 ├─ app/                    # 라우트 (페이지 + API)
-│  ├─ page.tsx             # 스튜디오
-│  ├─ login/               # 임시 비밀번호 잠금 화면
+│  ├─ page.tsx             # 메인: 전체 작품 정리 화면
+│  ├─ projects/[id]/       # 작품 편집 스튜디오
+│  ├─ login/               # 로그인
+│  ├─ account/password/    # 비밀번호 변경 (첫 로그인 시 강제)
 │  └─ api/
 │     ├─ projects/         # 작품 CRUD, [id]/photo 사진
 │     ├─ issues/           # GitHub Issues 조회/등록
 │     ├─ health/           # DB 상태 + Supabase 휴면 방지 (Cron)
 │     ├─ config/           # 클라이언트용 기능 설정 상태
-│     └─ auth/             # login / logout
+│     └─ auth/             # login / logout / password / me
 ├─ proxy.ts                # 접근 제어 (Next 16의 middleware)
 ├─ components/
 │  ├─ chart/               # 기호 도안 SVG (ChartCanvas, StitchGlyph)

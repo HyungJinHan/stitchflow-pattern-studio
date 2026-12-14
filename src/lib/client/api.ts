@@ -1,14 +1,10 @@
+import type { ProjectSummary } from '@/lib/crochet/summary';
 import type { Project, ProjectData } from '@/lib/crochet/types';
 import type { IssueInput } from '@/lib/schemas';
 
 // 브라우저 → Next API 라우트 클라이언트
 
-export interface ProjectSummary {
-  id: string;
-  title: string;
-  updatedAt: string;
-  hasPhoto: boolean;
-}
+export type { ProjectSummary };
 
 export interface IssueSummary {
   number: number;

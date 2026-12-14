@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ChartCanvas, type ChartAction } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
@@ -21,8 +23,9 @@ import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
 import styles from './Studio.module.css';
 
-export function Studio() {
-  const store = useProjectStore();
+export function Studio({ projectId }: { projectId: string }) {
+  const router = useRouter();
+  const store = useProjectStore(projectId);
   const { theme, toggle: toggleTheme } = useTheme();
   const { toast, show } = useToast();
   const [tool, setTool] = useState<StitchId | null>(null);
@@ -105,9 +108,14 @@ export function Studio() {
       <div className={styles.fatal}>
         <h2>불러오지 못했습니다</h2>
         <p>{store.error}</p>
-        <button className="btn" onClick={() => location.reload()}>
-          다시 시도
-        </button>
+        <div className={styles.fatalActions}>
+          <Link className="btn" href="/">
+            ← 전체 작품
+          </Link>
+          <button className="btn" onClick={() => location.reload()}>
+            다시 시도
+          </button>
+        </div>
       </div>
     );
   }
@@ -129,6 +137,10 @@ export function Studio() {
             window.print();
           }}
           onIssue={() => setIssueOpen(true)}
+          onNavigate={async (href) => {
+            await store.flush();
+            router.push(href);
+          }}
         />
 
         <div className={styles.workspace}>
