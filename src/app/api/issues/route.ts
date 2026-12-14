@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { issueSchema } from '@/lib/schemas';
 import { createIssue, githubStatus, listIssues } from '@/lib/server/github';
-import { handle } from '@/lib/server/http';
+import { authed } from '@/lib/server/auth';
 
-export const GET = handle(async () => {
+export const GET = authed(async () => {
   // 목록 조회 실패(레이트 리밋 등)는 이슈 등록을 막지 않도록 에러 메시지만 함께 돌려준다
   try {
     return NextResponse.json({ ...githubStatus(), issues: await listIssues(), error: null });
@@ -12,7 +12,7 @@ export const GET = handle(async () => {
   }
 });
 
-export const POST = handle(async (req: Request) => {
+export const POST = authed(async (req: Request) => {
   const input = issueSchema.parse(await req.json());
   return NextResponse.json(await createIssue(input), { status: 201 });
 });

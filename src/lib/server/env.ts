@@ -8,9 +8,6 @@ export const env = {
   githubToken: process.env.GITHUB_TOKEN ?? '',
   /** "owner/repo" */
   githubRepo: process.env.GITHUB_REPO ?? '',
-  /** 임시 잠금 비밀번호 (개인 계정 기능 도입 전까지) */
-  appPassword: process.env.APP_PASSWORD ?? '',
-  sessionSecret: process.env.SESSION_SECRET ?? process.env.APP_PASSWORD ?? 'dev-secret',
   cronSecret: process.env.CRON_SECRET ?? '',
 };
 

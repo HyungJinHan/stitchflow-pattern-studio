@@ -75,7 +75,12 @@ npm run dev
 
 → http://localhost:4310
 
-환경변수가 하나도 없어도 동작합니다. 이때 작품은 `.data/` 폴더에 파일로 저장되고, 화면 상단에 `로컬 파일 저장` 배지가 표시됩니다.
+환경변수가 하나도 없어도 동작합니다. 이때 작품과 계정은 `.data/` 폴더에 파일로 저장되고, 화면 상단에 `로컬 파일 저장` 배지가 표시됩니다.
+처음에는 로그인할 계정이 없으므로 아래 명령으로 만듭니다 (임시 비밀번호가 터미널에 한 번 표시됨).
+
+```bash
+npm run user:create -- <아이디>
+```
 Supabase / GitHub 를 연결하려면 `.env.example` 을 `.env.local` 로 복사해 값을 채운 뒤 `npm run dev` 를 다시 실행합니다.
 
 ```bash
@@ -105,7 +110,7 @@ npm run build     # 프로덕션 빌드
 ### 1. Supabase (DB + 사진)
 
 1. https://supabase.com 에서 새 프로젝트 생성 (Free)
-2. **SQL Editor** 에 `supabase/migrations/0001_init.sql` 내용을 붙여 넣고 Run
+2. **SQL Editor** 에 `supabase/migrations/0001_init.sql`, `0002_users.sql` 내용을 차례로 붙여 넣고 Run
 3. **Project Settings → API** 에서 `Project URL`, `service_role` 키 복사
 
 > 테이블은 RLS 로 잠겨 있고 정책이 없어서 공개 anon 키로는 접근할 수 없습니다. 서버(API 라우트)만 service_role 키로 접근합니다.
@@ -130,13 +135,22 @@ GitHub → Settings → Developer settings → **Fine-grained tokens** → Gener
    | `SUPABASE_SERVICE_ROLE_KEY` | service_role 키 |
    | `GITHUB_REPO` | `HyungJinHan/stitchflow-pattern-studio` |
    | `GITHUB_TOKEN` | 위에서 만든 토큰 |
-   | `APP_PASSWORD` | 접속 비밀번호 (임시 잠금) |
-   | `SESSION_SECRET` | 임의의 긴 문자열 |
+   | `SESSION_SECRET` | 임의의 긴 문자열 (필수, 16자 이상) |
    | `CRON_SECRET` | 임의의 긴 문자열 |
 
 3. Deploy → 이후 `main` 에 push 할 때마다 자동 배포
 
 ## 접근 제어
 
-현재는 `APP_PASSWORD` 기반 **임시 잠금**입니다 (설정 시 모든 페이지/API 가 로그인 필요, 서명된 httpOnly 쿠키 30일).
-개인 계정 기능은 추후 `src/proxy.ts` 와 `src/lib/server/session.ts` 를 교체해 붙일 예정입니다.
+모든 페이지/API 는 **아이디·비밀번호 로그인**이 필요합니다 (`/api/health` 제외). 회원가입 화면은 없고, 계정은 명령으로만 만듭니다.
+
+1. PC 의 `.env.local` 에 Supabase 값(`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`)을 넣고
+2. `npm run user:create -- <아이디>` → 무작위 임시 비밀번호가 터미널에 **한 번만** 표시됨
+3. 배포된 주소에서 그 아이디/임시 비밀번호로 로그인 → **비밀번호 변경 화면으로 강제 이동**
+4. 새 비밀번호를 저장하면 Supabase `users` 표에 해시로 저장되고 바로 사용 가능
+
+- 비밀번호는 원문이 아닌 scrypt 해시로만 저장됩니다.
+- 5번 연속 틀리면 15분 동안 잠깁니다.
+- 비밀번호를 바꾸면 다른 기기의 기존 로그인은 모두 끊깁니다.
+- 비밀번호를 잊으면 같은 명령을 다시 실행해 임시 비밀번호를 새로 발급합니다.
+- 세션은 서명된 httpOnly 쿠키(30일)이며 `src/proxy.ts` 와 각 API 에서 함께 검사합니다.

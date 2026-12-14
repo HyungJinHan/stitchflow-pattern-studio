@@ -1,8 +1,18 @@
 // 세션 쿠키 서명/검증 (Web Crypto — proxy 와 route handler 양쪽에서 사용)
-// 개인 계정 기능이 추가되면 이 모듈을 교체한다.
+//
+// 쿠키 값: v2.<userId>.<passwordVersion>.<mustChange 0|1>.<exp>.<HMAC>
+//  - passwordVersion = 비밀번호를 바꾼 시각(ms). 비밀번호를 바꾸면 이전 세션은 API 에서 거부된다.
+//  - proxy 는 서명·만료·mustChange 만 본다(DB 없이 빠르게). DB 대조는 API(requireUser)가 한다.
 
 export const SESSION_COOKIE = 'sf_session';
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30일
+
+export interface SessionClaims {
+  uid: string;
+  pwv: number;
+  mustChange: boolean;
+  exp: number;
+}
 
 const enc = new TextEncoder();
 
@@ -14,22 +24,22 @@ async function hmac(secret: string, data: string): Promise<string> {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export async function signSession(secret: string): Promise<string> {
+export async function signSession(secret: string, c: Omit<SessionClaims, 'exp'>): Promise<string> {
   const exp = Math.floor(Date.now() / 1000) + SESSION_MAX_AGE;
-  const payload = `v1.${exp}`;
+  const payload = `v2.${c.uid}.${c.pwv}.${c.mustChange ? 1 : 0}.${exp}`;
   return `${payload}.${await hmac(secret, payload)}`;
 }
 
-export async function verifySession(secret: string, token: string | undefined): Promise<boolean> {
-  if (!token) return false;
+export async function verifySession(secret: string, token: string | undefined): Promise<SessionClaims | null> {
+  if (!token) return null;
   const i = token.lastIndexOf('.');
-  if (i < 0) return false;
+  if (i < 0) return null;
   const payload = token.slice(0, i);
   const sig = token.slice(i + 1);
-  const [ver, expStr] = payload.split('.');
-  if (ver !== 'v1' || !(Number(expStr) > Date.now() / 1000)) return false;
-  const expected = await hmac(secret, payload);
-  return timingSafeEqual(expected, sig);
+  const [ver, uid, pwv, mc, exp] = payload.split('.');
+  if (ver !== 'v2' || !uid || !(Number(exp) > Date.now() / 1000)) return null;
+  if (!timingSafeEqual(await hmac(secret, payload), sig)) return null;
+  return { uid, pwv: Number(pwv), mustChange: mc === '1', exp: Number(exp) };
 }
 
 function timingSafeEqual(a: string, b: string): boolean {
@@ -37,4 +47,25 @@ function timingSafeEqual(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+/** 서명 키. 운영에서 SESSION_SECRET 이 없으면 로그인을 막는다 (빈 키로 서명하지 않도록). */
+export function sessionSecret(): string | null {
+  const s = process.env.SESSION_SECRET;
+  if (s && s.length >= 16) return s;
+  return process.env.NODE_ENV === 'production' ? null : 'dev-only-session-secret';
+}
+
+/** 로그인 없이 쓰는 모드 — 로컬 개발에서만. 운영에서는 무시한다. */
+export function authDisabled(): boolean {
+  return process.env.AUTH_DISABLED === 'true' && process.env.NODE_ENV !== 'production';
+}
+
+export function readCookie(header: string | null, name: string): string | undefined {
+  if (!header) return undefined;
+  for (const part of header.split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === name) return decodeURIComponent(v.join('='));
+  }
+  return undefined;
 }

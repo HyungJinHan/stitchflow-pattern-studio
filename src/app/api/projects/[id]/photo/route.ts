@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { handle, jsonError } from '@/lib/server/http';
+import { authed } from '@/lib/server/auth';
+import { jsonError } from '@/lib/server/http';
 import { getRepository } from '@/lib/server/repository';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -7,7 +8,7 @@ type Ctx = { params: Promise<{ id: string }> };
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 
-export const GET = handle(async (_req: Request, { params }: Ctx) => {
+export const GET = authed(async (_req: Request, { params }: Ctx) => {
   const photo = await getRepository().getPhoto((await params).id);
   if (!photo) return jsonError(404, '사진이 없습니다.');
   if (photo.redirect) return NextResponse.redirect(photo.redirect);
@@ -16,7 +17,7 @@ export const GET = handle(async (_req: Request, { params }: Ctx) => {
   });
 });
 
-export const POST = handle(async (req: Request, { params }: Ctx) => {
+export const POST = authed(async (req: Request, { params }: Ctx) => {
   const form = await req.formData();
   const file = form.get('file');
   if (!(file instanceof File)) return jsonError(400, 'file 필드가 필요합니다.');
@@ -27,7 +28,7 @@ export const POST = handle(async (req: Request, { params }: Ctx) => {
   return NextResponse.json(await getRepository().get(id));
 });
 
-export const DELETE = handle(async (_req: Request, { params }: Ctx) => {
+export const DELETE = authed(async (_req: Request, { params }: Ctx) => {
   const { id } = await params;
   await getRepository().removePhoto(id);
   return NextResponse.json(await getRepository().get(id));

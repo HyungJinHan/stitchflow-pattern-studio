@@ -23,7 +23,11 @@ export interface IssueSummary {
 export interface AppConfig {
   storage: 'supabase' | 'file';
   github: { repo: string | null; api: boolean };
-  locked: boolean;
+}
+
+export interface Me {
+  username: string | null;
+  mustChangePassword: boolean;
 }
 
 export class ApiError extends Error {
@@ -34,8 +38,10 @@ export class ApiError extends Error {
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
-  if (res.status === 401 && typeof window !== 'undefined') {
-    window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+  // 세션이 끝났거나 비밀번호 변경이 필요하면 해당 화면으로 (로그인·변경 API 자체의 실패는 화면에 보여 준다)
+  if (typeof window !== 'undefined' && !url.startsWith('/api/auth/')) {
+    if (res.status === 401) window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+    if (res.status === 403) window.location.href = '/account/password';
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -67,6 +73,10 @@ export const api = {
   listIssues: () => request<{ repo: string | null; api: boolean; issues: IssueSummary[]; error: string | null }>('/api/issues'),
   createIssue: (input: IssueInput) =>
     request<{ mode: 'created'; issue: IssueSummary } | { mode: 'prefill'; url: string }>('/api/issues', json('POST', input)),
-  login: (password: string) => request<{ ok: true }>('/api/auth/login', json('POST', { password })),
+  login: (username: string, password: string) =>
+    request<{ ok: true; mustChangePassword: boolean }>('/api/auth/login', json('POST', { username, password })),
+  changePassword: (current: string, next: string) =>
+    request<{ ok: true }>('/api/auth/password', json('POST', { current, next })),
+  me: () => request<Me>('/api/auth/me'),
   logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
 };
