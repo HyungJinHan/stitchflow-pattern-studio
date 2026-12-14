@@ -254,7 +254,6 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   });
 
   const dNew = dBase + 24;
-  const newP = track.at(0, dNew + 14);
   const scale = opts.shape === 'square' ? (track.hw + dNew) / track.hw : 1;
   const halfW = Math.max(track.hw * scale, track.hw + dNew) + 30;
   const halfH = Math.max(track.hh * scale, track.hh + dNew) + 40;
@@ -266,7 +265,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     foundation,
     rounds: out,
     seam: opts.join === 'joined' && rounds.length ? { x1: 0, y1: -track.hh + 4, x2: seamTop.x, y2: seamTop.y } : null,
-    newRound: { path: track.path(dNew), x: newP.x, y: newP.y },
+    newRound: { path: track.path(dNew), x: 0, y: -(halfH - 40) - 8 },
   };
 }
 
