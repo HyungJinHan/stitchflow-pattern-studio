@@ -1,0 +1,162 @@
+.screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--bg);
+}
+.card {
+  width: min(460px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 28px 24px;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.08);
+  /* 도안 종이처럼 옅은 모눈 */
+  background-image: radial-gradient(color-mix(in srgb, var(--guide) 55%, transparent) 1px, transparent 1px);
+  background-size: 14px 14px;
+  background-position: center;
+}
+
+.art {
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+.art svg {
+  overflow: visible;
+}
+
+.code {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--ink);
+  line-height: 1;
+}
+.chain {
+  width: 28px;
+  height: 42px;
+}
+.chain ellipse {
+  fill: none;
+  stroke: var(--seam);
+  stroke-width: 3.6;
+}
+
+.title {
+  margin: 14px 0 6px;
+  font-size: 19px;
+}
+.message {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.message p {
+  margin: 0;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.actions a {
+  text-decoration: none;
+}
+.reference {
+  margin: 14px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* ── 그림 ── */
+.guide {
+  fill: none;
+  stroke: var(--guide);
+  stroke-dasharray: 2 4;
+}
+.ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.cross line {
+  stroke: var(--ink);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.hole {
+  fill: color-mix(in srgb, var(--seam) 10%, transparent);
+  stroke: var(--seam);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 2.5;
+  animation: blink 1.8s ease-in-out infinite;
+}
+.holeMark {
+  fill: var(--seam);
+  font-size: 12px;
+  font-weight: 800;
+  text-anchor: middle;
+  font-family: var(--font-mono);
+}
+
+.yarn path,
+.ball {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.ball {
+  fill: var(--accent-soft);
+}
+.loose {
+  stroke-dasharray: 260;
+  animation: tangle 3.2s ease-in-out infinite alternate;
+}
+.hook line,
+.hook path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes tangle {
+  from {
+    stroke-dashoffset: 40;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hole,
+  .loose {
+    animation: none;
+  }
+}
+/* 두 번째 문단 = 자세한 오류 내용 (작게) */
+.message p + p {
+  margin-top: 8px;
+  font-size: 12.5px;
+  opacity: 0.8;
+}

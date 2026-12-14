@@ -1,0 +1,78 @@
+/* 스켈레톤 — 내용이 들어올 자리를 흐린 막대로 먼저 보여준다 */
+.bone {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--panel-2) 0%,
+    color-mix(in srgb, var(--border) 70%, var(--panel-2)) 45%,
+    var(--panel-2) 90%
+  );
+  background-size: 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.round {
+  border-radius: 999px;
+}
+
+/* 서술형 도안 자리: 실제 입력란처럼 테두리 안에 «N단: …» 줄 */
+.textBox {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 190px;
+}
+.line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.roundNo {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--guide);
+  min-width: 34px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* 아주 빨리 끝나는 로딩에서 깜빡이지 않게 잠깐 뒤에 나타난다 */
+.fadeIn {
+  animation: appear 0.2s ease-out 0.12s both;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bone,
+  .fadeIn {
+    animation: none;
+  }
+}

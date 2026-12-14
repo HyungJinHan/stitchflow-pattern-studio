@@ -6,6 +6,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ChartCanvas, type ChartAction } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
 import { PhotoDialog } from '@/components/dialogs/PhotoDialog';
+import { ErrorScreen } from '@/components/feedback/ErrorScreen';
 import { PartsPanel } from '@/components/editor/PartsPanel';
 import { PatternEditor } from '@/components/editor/PatternEditor';
 import { SymbolPalette } from '@/components/editor/SymbolPalette';
@@ -24,6 +25,7 @@ import { exportPdf, exportPng, exportSvg, safeFileName } from '@/lib/client/expo
 import { useWatermark } from '@/lib/client/watermark';
 import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
+import { StudioSkeleton } from './StudioSkeleton';
 import styles from './Studio.module.css';
 
 export function Studio({ projectId }: { projectId: string }) {
@@ -128,22 +130,39 @@ export function Studio({ projectId }: { projectId: string }) {
   };
 
   if (store.error && !project) {
-    return (
-      <div className={styles.fatal}>
-        <h2>불러오지 못했습니다</h2>
-        <p>{store.error}</p>
-        <div className={styles.fatalActions}>
-          <Link className="btn" href="/">
-            ← 전체 작품
-          </Link>
-          <button className="btn" onClick={() => location.reload()}>
-            다시 시도
-          </button>
-        </div>
-      </div>
+    return store.notFound ? (
+      <ErrorScreen
+        code="404"
+        art="dropped"
+        title="이 작품을 찾을 수 없어요"
+        message={<p>지워졌거나 주소가 잘못된 작품이에요. 전체 작품에서 다시 골라 주세요.</p>}
+      >
+        <Link className="btn btn-primary" href="/">
+          ← 전체 작품으로
+        </Link>
+      </ErrorScreen>
+    ) : (
+      <ErrorScreen
+        code="500"
+        art="tangled"
+        title="작품을 불러오지 못했어요"
+        message={
+          <>
+            <p>잠시 뒤 다시 떠 보세요. 저장된 도안은 그대로 있어요.</p>
+            <p>{store.error}</p>
+          </>
+        }
+      >
+        <button type="button" className="btn btn-primary" onClick={store.retryLoad}>
+          ↻ 다시 떠 보기
+        </button>
+        <Link className="btn" href="/">
+          ← 전체 작품으로
+        </Link>
+      </ErrorScreen>
     );
   }
-  if (!project || !part || !parsed || !layout || !report) return <div className={styles.loading}>불러오는 중…</div>;
+  if (!project || !part || !parsed || !layout || !report) return <StudioSkeleton />;
 
   const startLabel =
     parsed.start.type === 'magic' ? '매직링 시작' : parsed.start.type === 'chain' ? `기초 사슬 ${parsed.start.chains}코` : SHAPE_LABEL[part.shape];
