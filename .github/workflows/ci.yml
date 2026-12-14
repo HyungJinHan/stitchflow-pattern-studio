@@ -1,8 +1,10 @@
 name: CI
 
+# 브랜치 전략(12-14): feature/* · fix/* → develop(PR, squash) → main(릴리스 PR, merge 커밋)
+# main · develop 푸시와 모든 PR 에서 돈다. 보호 규칙의 «필수 검사» 이름은 아래 job 이름 check.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 jobs:
