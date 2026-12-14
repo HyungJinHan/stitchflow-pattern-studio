@@ -180,6 +180,26 @@ describe('computeLayout - 사각 모티브 모서리', () => {
     expect(corners).toHaveLength(4);
   });
 
+  it('마지막 모서리 사슬은 오른쪽 위 꼭짓점, 기둥 사슬은 꼭짓점을 지나 윗변에 선다 (겹치지 않게)', () => {
+    const text = '시작: 매직링\n1단: (한길긴뜨기 3, 사슬 2) x 4\n2단: (한길긴뜨기 5, 사슬 2) x 4\n3단: (한길긴뜨기 7, 사슬 2) x 4';
+    for (const r of [0, 1, 2]) {
+      const { layout, out } = chainCenters(text, r);
+      const last = out[3];
+      expect(last.x).toBeGreaterThan(0);
+      expect(last.y).toBeLessThan(0);
+      expect(onDiagonal(last)).toBe(true);
+      for (const c of layout.rounds[r].turning) {
+        // 윗변 쪽: 꼭짓점보다 왼쪽(x 가 작다)이고 |y| > |x|
+        expect(c.x).toBeLessThan(last.x);
+        expect(Math.abs(c.y)).toBeGreaterThan(Math.abs(c.x));
+      }
+      // 기둥 사슬(맨 위)과 모서리 사슬 사이가 기호 하나(9px) 이상 떨어진다
+      const top = layout.rounds[r].turning[layout.rounds[r].turning.length - 1];
+      const chs = layout.rounds[r].stitches.filter((s) => s.sym === 'ch').slice(-2);
+      for (const ch of chs) expect(Math.hypot(ch.x - top.x, ch.y - top.y)).toBeGreaterThan(9);
+    }
+  });
+
   it('원형 도안에는 적용하지 않는다', () => {
     const text = '시작: 매직링\n1단: (한길긴뜨기 3, 사슬 2) x 4';
     const a = computeLayout(parsePattern(text), { shape: 'circle', join: 'joined' });

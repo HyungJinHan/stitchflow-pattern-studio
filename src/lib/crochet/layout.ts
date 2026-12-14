@@ -61,7 +61,8 @@ export interface ChartLayout {
   magicRing: { x: number; y: number; r: number } | null;
   foundation: PlacedChain[];
   rounds: RoundLayout[];
-  seam: { x1: number; y1: number; x2: number; y2: number } | null;
+  /** 이음선 꺾은선 (SVG polyline points) — 단마다 기둥 사슬 자리를 잇는다 */
+  seam: { points: string } | null;
   newRound: { path: string; x: number; y: number };
 }
 
@@ -191,27 +192,37 @@ function squareSeamOf(parsed: ParsedPattern): SquareSeam {
 
 /**
  * 사슬 묶음의 가운데가 꼭짓점에 오도록 단 안의 코 위치를 늘이고 줄인다.
- * - 이음선이 꼭짓점이면 꼭짓점은 u = 0, ¼, ½, ¾ (1 = 이음선). 첫 묶음이 ¼ 에 가는 경우와
- *   0(이음선)에 가는 경우 중 더 가까운 쪽을 고른다.
- * - 이음선이 변 가운데면 꼭짓점은 u = ⅛, ⅜, ⅝, ⅞.
+ * - 이음선이 변 가운데(side)면 꼭짓점은 u = ⅛, ⅜, ⅝, ⅞.
+ * - 이음선이 꼭짓점 쪽(corner)이면 꼭짓점은 u = 0(=1), ¼, ½, ¾ 이고, 단 끝(또는 처음)의 사슬 묶음이
+ *   이음선 꼭짓점 자체를 맡는다. 이때 단 전체를 rot 만큼 돌려 기둥 사슬이 꼭짓점을 지나
+ *   첫 변이 시작하는 자리에 서게 한다 (기둥 사슬과 모서리 사슬이 한 꼭짓점에 몰려 겹치지 않게).
+ * 돌려받은 rot 은 단의 모든 위치(코 · 기둥 사슬 · 빼뜨기 · 단 번호)에 더한다.
  */
-function pinCorners(norm: Span[], groups: [number, number][], g: number, seam: SquareSeam): Span[] {
+function pinCorners(norm: Span[], groups: [number, number][], g: number, seam: SquareSeam): { spans: Span[]; rot: number } {
   const centers = groups.map(([i, j]) => (norm[i].a + norm[j].b) / 2);
+  const widths = groups.map(([i, j]) => norm[j].b - norm[i].a);
+  /** 단 기준(rot 적용 전) u → 정규 좌표 */
   const toNorm = (u: number) => clamp((u - g) / (1 - 2 * g), 0, 1);
-  let targets: number[];
-  if (seam === 'side') {
-    targets = [0.125, 0.375, 0.625, 0.875].map(toNorm);
-  } else {
-    const options = [
-      [0.25, 0.5, 0.75, 1].map(toNorm),
-      [0, 0.25, 0.5, 0.75].map(toNorm),
-    ];
-    const cost = (t: number[]) => t.reduce((n, v, i) => n + Math.abs(v - centers[i]), 0);
-    targets = cost(options[1]) < cost(options[0]) - 1e-9 ? options[1] : options[0];
-  }
-  const from = [0, ...centers, 1];
-  const to = [0, ...targets, 1];
-  return norm.map(({ a, b }) => ({ a: warp(a, from, to), b: warp(b, from, to) }));
+  const warpAll = (targets: number[]) => {
+    const from = [0, ...centers, 1];
+    const to = [0, ...targets, 1];
+    return norm.map(({ a, b }) => ({ a: warp(a, from, to), b: warp(b, from, to) }));
+  };
+  if (seam === 'side') return { spans: warpAll([0.125, 0.375, 0.625, 0.875].map(toNorm)), rot: 0 };
+
+  // (가) 마지막 사슬 묶음이 이음선 꼭짓점: 묶음이 단 끝에 붙고, 단을 앞으로 돌려 그 가운데가 꼭짓점에 오게
+  const tEnd = 1 - widths[3] / 2;
+  const rotEnd = 1 - (g + tEnd * (1 - 2 * g));
+  const endTargets = [0.25, 0.5, 0.75].map((u) => toNorm(u - rotEnd)).concat(tEnd);
+  // (나) 첫 사슬 묶음이 이음선 꼭짓점: 묶음이 단 처음에 붙고, 단을 뒤로 돌린다
+  const tStart = widths[0] / 2;
+  const rotStart = -(g + tStart * (1 - 2 * g));
+  const startTargets = [tStart].concat([0.25, 0.5, 0.75].map((u) => toNorm(u - rotStart)));
+
+  const cost = (t: number[]) => t.reduce((n, v, i) => n + Math.abs(v - centers[i]), 0);
+  return cost(startTargets) < cost(endTargets) - 1e-9
+    ? { spans: warpAll(startTargets), rot: rotStart }
+    : { spans: warpAll(endTargets), rot: rotEnd };
 }
 
 function blendSpans(from: Span[], to: Span[], w: number): Span[] {
@@ -273,6 +284,8 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   const out: RoundLayout[] = [];
   let dBase = 0;
   let parents: Span[] = [];
+  /** 이음선이 지나는 점: 안쪽 시작점 + 단마다 기둥 사슬 아래 · 위 */
+  const seamPts: { x: number; y: number }[] = [{ x: 0, y: -track.hh + 4 }];
 
   rounds.forEach((round, r) => {
     const tokens = round.tokens;
@@ -294,16 +307,19 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     const pitch = per / (n + (joined ? 1 : 0.3));
     const gapPx = joined ? Math.max(8, pitch / 2) : pitch * 0.15;
     const g = Math.min(0.2, gapPx / per);
+    /** 단을 트랙 위에서 돌리는 양 (사각 모티브 모서리 맞춤에서만 0 이 아니다) */
+    let rot = 0;
     if (opts.shape === 'square') {
       const groups = cornerGroups(tokens, round.repeat);
-      if (groups) norm = pinCorners(norm, groups, g, squareSeam);
+      if (groups) ({ spans: norm, rot } = pinCorners(norm, groups, g, squareSeam));
     }
+    const at = (u: number, d: number) => track.at(u + rot, d);
     const spans = norm.map(({ a, b }) => ({ a: g + a * (1 - 2 * g), b: g + b * (1 - 2 * g) }));
 
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
       const { a, b } = spans[s];
       const u = (a + b) / 2;
-      const p = track.at(u, dMid);
+      const p = at(u, dMid);
       const spanPx = Math.abs(b - a) * track.perimeterAt(t.sym === 'dec' || t.sym.endsWith('_dec') ? dBase : dTop);
       return {
         r,
@@ -322,7 +338,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     const turningChains: PlacedChain[] = [];
     for (let c = 0; c < turning; c++) {
       const d = dBase + (thick * (c + 0.5)) / turning;
-      const p = track.at(0, d);
+      const p = at(0, d);
       turningChains.push({ x: p.x, y: p.y, rot: rotationFor(p.nx, p.ny) + 90 });
     }
 
@@ -331,25 +347,27 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     let slip: RoundLayout['slip'] = null;
     if (joined && tokens.length > 0) {
       const d = dTop - 3;
-      const dot = track.at(1 - SLIP_OFFSET / track.perimeterAt(d), d);
+      const dot = at(1 - SLIP_OFFSET / track.perimeterAt(d), d);
       slip = { x: dot.x, y: dot.y };
     }
 
     let marker: PlacedChain | null = null;
     if (!joined && stitches.length) {
-      const p = track.at((spans[0].a + spans[0].b) / 2, dTop + 3);
+      const p = at((spans[0].a + spans[0].b) / 2, dTop + 3);
       marker = { x: p.x, y: p.y, rot: rotationFor(p.nx, p.ny) };
     }
 
     const inserts: InsertSlot[] = [];
     for (let s = 0; s < tokens.length - 1; s++) {
       const u = (spans[s].b + spans[s + 1].a) / 2;
-      const p = track.at(u, dMid);
+      const p = at(u, dMid);
       inserts.push({ r, after: s, x: p.x, y: p.y });
     }
 
+    seamPts.push(at(0, dBase), at(0, dTop + (r === rounds.length - 1 ? 6 : 0)));
+
     // 단 번호는 이음선 왼쪽 (오른쪽은 빼뜨기 자리)
-    const lp = track.at(0, dTop - 2);
+    const lp = at(0, dTop - 2);
     out.push({
       r,
       number: round.number,
@@ -371,13 +389,15 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   const halfW = Math.max(track.hw * scale, track.hw + dNew) + 30;
   const halfH = Math.max(track.hh * scale, track.hh + dNew) + 40;
 
-  const seamTop = track.at(0, dBase + 6);
   return {
     viewBox: [-halfW, -halfH, halfW * 2, halfH * 2],
     magicRing,
     foundation,
     rounds: out,
-    seam: opts.join === 'joined' && rounds.length ? { x1: 0, y1: -track.hh + 4, x2: seamTop.x, y2: seamTop.y } : null,
+    seam:
+      opts.join === 'joined' && rounds.length
+        ? { points: seamPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') }
+        : null,
     newRound: { path: track.path(dNew), x: 0, y: -(halfH - 40) - 8 },
   };
 }

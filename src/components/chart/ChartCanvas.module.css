@@ -13,6 +13,7 @@
 }
 
 .seam {
+  fill: none;
   stroke: var(--seam);
   stroke-width: 1;
   stroke-dasharray: 4 3;
