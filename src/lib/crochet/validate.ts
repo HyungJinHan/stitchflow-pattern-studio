@@ -1,5 +1,5 @@
 import { STITCHES } from './stitches';
-import type { JoinMode, ParsedPattern, Round, Shape, StitchToken } from './types';
+import { joinRingCount, type JoinMode, type ParsedPattern, type Round, type Shape, type StitchToken } from './types';
 
 export type RoundStatus = 'ok' | 'warn' | 'error';
 
@@ -95,6 +95,20 @@ export function validatePattern(
       if (consumed > maxUse) {
         bump('error');
         messages.push(`기초 사슬 ${base}코에 ${consumed}코를 떠 넣을 수 없습니다.`);
+      }
+    } else if (parsed.start.type === 'join') {
+      // 다리 잇기: 두 다리 둘레 + 사슬 양쪽이 이전 단 역할을 한다 (다리 파트를 못 찾으면 확인하지 않는다)
+      const ring = joinRingCount(parsed.start);
+      const legs = parsed.start.join?.legs;
+      if (ring != null && legs) {
+        const what = `다리 ${legs[0]}코 + ${legs[1]}코${parsed.start.chains ? ` + 사슬 양쪽 ${parsed.start.chains * 2}코` : ''}, 모두 ${ring}코`;
+        if (consumed < ring) {
+          bump('warn');
+          messages.push(`${what} 중 ${consumed}코만 떴습니다 (${ring - consumed}코 남음).`);
+        } else if (consumed > ring) {
+          bump('error');
+          messages.push(`${what}인데 ${consumed}코에 떠 넣었습니다 (${consumed - ring}코 초과).`);
+        }
       }
     } else if (parsed.start.type === 'none' && opts.shape !== 'flat') {
       bump('warn');

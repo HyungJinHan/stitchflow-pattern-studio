@@ -1,5 +1,5 @@
 import { STITCHES, aliasPattern, lookupAlias, turningChainsFor } from './stitches';
-import type { LoopMod, ParsedPattern, PatternStart, RepeatInfo, StitchId, StitchToken } from './types';
+import { joinRingCount, type LoopMod, type ParseContext, type ParsedPattern, type PatternStart, type RepeatInfo, type StitchId, type StitchToken } from './types';
 import { stitchCount } from './validate';
 
 // 서술형 도안 텍스트 → 구조화된 도안 모델
@@ -14,6 +14,7 @@ import { stitchCount } from './validate';
 //   10단: [짧은뜨기 1, 줄이기 1] 6회 반복 = 12코
 //   *한길긴뜨기 3, 사슬 2* x 4
 //   7~11단: 한코에 하나씩 반복   ← 이전 단 각 코에 1코씩 (기호를 안 쓰면 이전 단의 기본 코)
+//   시작: 다리 잇기 (다리, 사슬 3)   ← 두 다리를 사슬로 이어 몸통 1단을 뜬다 (다리 둘레 × 2 + 사슬 × 2)
 //   # 메모 줄 (무시)
 
 const STITCH_RE = new RegExp(`^(?:(뒷이랑|앞이랑)\\s*)?(${aliasPattern()})`, 'i');
@@ -50,7 +51,7 @@ function baseStitchOf(tokens: StitchToken[]): StitchId {
 // 해석 대상이 아닌 연결어 (경고하지 않고 넘어간다)
 const FILLER_RE = /(?:(?:하나|한\s*개|1\s*개)\s*씩|매직링에|매직링|원형코에|원형코|에|코에|코마다|각\s*코에|다음\s*코에|같은\s*코에|첫\s*코에|둘째\s*코부터|두\s*번째\s*코부터|기둥코|그대로|변화\s*없이|반복|까지|부터|하고|후|및|그리고|then|in|each|st|sts|ring|mr|[,、;/·+&:]|\s)/i;
 
-export function parsePattern(text: string): ParsedPattern {
+export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
   const lines = (text || '').split('\n');
   const result: ParsedPattern = { start: { type: 'none', chains: 0 }, rounds: [], warnings: [] };
 
@@ -62,6 +63,7 @@ export function parsePattern(text: string): ParsedPattern {
     const sm = line.match(START_RE);
     if (sm) {
       result.start = parseStart(sm[2]);
+      if (result.start.type === 'join' && ctx) resolveJoin(result, ctx, lineNo + 1);
       return;
     }
 
@@ -97,7 +99,14 @@ export function parsePattern(text: string): ParsedPattern {
     let repeat = parsedSeq.repeat;
     if (each && tokens.length <= 1) {
       const prev = result.rounds[result.rounds.length - 1];
-      if (!prev) {
+      const ring = joinRingCount(result.start);
+      if (!prev && ring != null) {
+        // 다리 잇기 1단: 이음 한 바퀴(두 다리 둘레 + 사슬 양쪽)의 모든 코에 1코씩
+        const sym = tokens[0]?.sym ?? 'sc';
+        const loop = tokens[0]?.loop;
+        tokens = Array.from({ length: Math.floor(ring / Math.max(1, STITCHES[sym].consume)) }, () => (loop ? { sym, loop } : { sym }));
+        repeat = undefined;
+      } else if (!prev) {
         result.warnings.push({ line: lineNo + 1, msg: `"${each[0].trim()}" 은 이전 단이 있어야 쓸 수 있습니다.` });
       } else {
         const sym = tokens[0]?.sym ?? baseStitchOf(prev.tokens);
@@ -157,11 +166,53 @@ export function parsePattern(text: string): ParsedPattern {
   return result;
 }
 
+const JOIN_RE = /잇기|이어/;
+
 function parseStart(s: string): PatternStart {
+  if (JOIN_RE.test(s)) return parseJoin(s);
   if (/매직링|원형코|magic/i.test(s)) return { type: 'magic', chains: 0 };
   const m = s.match(/(\d+)/);
   if (/사슬|ch/i.test(s) && m) return { type: 'chain', chains: parseInt(m[1], 10) };
   return { type: 'magic', chains: 0 };
+}
+
+/**
+ * «다리 잇기 (다리, 사슬 3)» · «다리 잇기 (왼다리 + 오른다리, 사슬 3)» · «다리 이어 시작 (다리, 사슬 3)»
+ * · «다리 ×2 잇기, 사이 사슬 3». 사슬을 안 적으면 0 (두 다리를 바로 붙인다).
+ */
+function parseJoin(s: string): PatternStart {
+  const cm = s.match(/사슬\s*(\d+)/);
+  const chains = cm ? parseInt(cm[1], 10) : 0;
+  const paren = s.match(/[(（]([^)）]*)[)）]/);
+  let src = paren ? paren[1] : s;
+  src = src
+    .replace(/사슬\s*\d+\s*코?/g, ' ')
+    .replace(/사이|잇기|이어서|이어|시작|[x×X*]\s*2|2\s*개|[,，]/g, ' ');
+  const names = src
+    .split('+')
+    .map((n) => n.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .slice(0, 2);
+  return { type: 'join', chains, join: { names: names.length ? names : ['다리'], legs: null } };
+}
+
+/** 다리 파트의 마지막 단 콧수를 찾아 채운다 */
+function resolveJoin(result: ParsedPattern, ctx: ParseContext, line: number): void {
+  const join = result.start.join;
+  if (!join) return;
+  const infos = join.names.map((n) => ctx.partInfo(n));
+  const missing = join.names.filter((_, i) => !infos[i]);
+  if (missing.length) {
+    result.warnings.push({ line, msg: `이을 파트 "${missing.join('", "')}" 를 이 작품에서 찾지 못했습니다.` });
+    return;
+  }
+  const [a, b] = infos as { last: number; qty: number }[];
+  if (join.names.length === 1) {
+    if (a.qty < 2) result.warnings.push({ line, msg: `"${join.names[0]}" 파트 수량이 ${a.qty}개입니다. 다리 잇기는 두 개를 잇습니다.` });
+    join.legs = [a.last, a.last];
+  } else {
+    join.legs = [a.last, b.last];
+  }
 }
 
 // 재귀 하강 파서: 괄호 그룹과 반복을 펼쳐서 평평한 토큰 배열로 만든다.

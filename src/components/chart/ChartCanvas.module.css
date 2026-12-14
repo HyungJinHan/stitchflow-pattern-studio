@@ -31,6 +31,21 @@
   color: var(--ink);
 }
 
+/* 다리 잇기: 두 다리 마지막 단 */
+.leg circle {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  opacity: 0.45;
+}
+
+.leg text {
+  fill: var(--ink);
+  opacity: 0.55;
+  font-size: 11px;
+}
+
 .slip path {
   fill: none;
   stroke: var(--seam);

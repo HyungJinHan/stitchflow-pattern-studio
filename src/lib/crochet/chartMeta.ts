@@ -30,5 +30,6 @@ export function chartLegend(part: PartShape, showSlip: boolean): string {
 export function startLabel(parsed: ParsedPattern, part: PartShape): string {
   if (parsed.start.type === 'magic') return '매직링 시작';
   if (parsed.start.type === 'chain') return `기초 사슬 ${parsed.start.chains}코`;
+  if (parsed.start.type === 'join') return '다리 잇기';
   return SHAPE_LABEL[part.shape];
 }

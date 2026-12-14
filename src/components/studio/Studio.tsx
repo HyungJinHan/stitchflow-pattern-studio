@@ -22,6 +22,7 @@ import { useShortcutKeys } from '@/hooks/useShortcutKeys';
 import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
 import { chartInfo, chartLegend, lastStitches, startLabel } from '@/lib/crochet/chartMeta';
+import { joinedInto, partContext } from '@/lib/crochet/join';
 import { computeLayout } from '@/lib/crochet/layout';
 import { parsePattern } from '@/lib/crochet/parser';
 import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
@@ -62,7 +63,10 @@ export function Studio({ projectId }: { projectId: string }) {
   const { project, setData, updatePart } = store;
   const part = project ? (project.data.parts.find((p) => p.id === project.data.activePartId) ?? project.data.parts[0]) : null;
 
-  const parsed = useMemo(() => (part ? parsePattern(part.text) : null), [part]);
+  const parts = project?.data.parts;
+  const parsed = useMemo(() => (part && parts ? parsePattern(part.text, partContext(parts, part.id)) : null), [part, parts]);
+  /** 이 파트를 다리로 이어 시작하는 파트 (다리 파트에 안내를 붙인다) */
+  const joinTargets = useMemo(() => (part && parts ? joinedInto(parts, part) : []), [part, parts]);
   const layout = useMemo(
     () => (part && parsed ? computeLayout(parsed, { shape: part.shape, join: part.join }) : null),
     [part, parsed],
@@ -181,6 +185,7 @@ export function Studio({ projectId }: { projectId: string }) {
               report={report}
               warnings={parsed.warnings}
               startLabel={startLabel(parsed, part)}
+              notes={joinTargets.map((n) => `두 번째 다리는 실을 끊지 않고 «${n}» 1단으로 이어 갑니다 (첫 번째 다리는 실을 끊어 둡니다).`)}
               guide={guide}
               onGuide={setGuide}
             />
