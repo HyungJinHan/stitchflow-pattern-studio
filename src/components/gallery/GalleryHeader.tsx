@@ -18,6 +18,7 @@ export function GalleryHeader({
   creating,
   onIssue,
   onWhatsNew,
+  newsDot,
 }: {
   config: AppConfig | null;
   me: Me | null;
@@ -27,6 +28,7 @@ export function GalleryHeader({
   creating: boolean;
   onIssue: () => void;
   onWhatsNew: () => void;
+  newsDot: boolean;
 }) {
   return (
     <header className={styles.top}>
@@ -46,7 +48,7 @@ export function GalleryHeader({
         <HelpMenu
           hint="도움말 · 새 소식 · 문의"
           items={[
-            { icon: Sparkles, label: '새 소식', shortcut: `v${LATEST_RELEASE.version}`, onSelect: onWhatsNew },
+            { icon: Sparkles, label: '새 소식', shortcut: `v${LATEST_RELEASE.version}`, dot: newsDot, onSelect: onWhatsNew },
             { icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: onIssue },
           ]}
         />
