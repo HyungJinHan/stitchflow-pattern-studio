@@ -1,0 +1,78 @@
+.sheet {
+  display: none;
+}
+
+@media print {
+  .sheet {
+    display: block;
+    color: #111;
+    --ink: #111;
+    --guide: #bbb;
+    --seam: #d33;
+    --muted: #555;
+    --accent: #2563eb;
+  }
+  .head h1 {
+    font-size: 20px;
+    margin: 0;
+  }
+  .head p {
+    margin: 2px 0 10px;
+    color: #555;
+    font-size: 12px;
+  }
+  .photo {
+    max-width: 50%;
+    max-height: 70mm;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .part {
+    break-inside: avoid;
+    border-top: 1px solid #ccc;
+    padding-top: 8px;
+    margin-top: 8px;
+  }
+  .part h2 {
+    font-size: 15px;
+    margin: 0 0 6px;
+  }
+  .part h2 small {
+    font-weight: 400;
+    color: #555;
+    font-size: 11px;
+  }
+  .body {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .chart {
+    flex: 0 0 55%;
+  }
+  .chart svg {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 120mm;
+  }
+  .text {
+    font-size: 11.5px;
+    padding-left: 16px;
+    margin: 0;
+    line-height: 1.6;
+  }
+  .total {
+    list-style: none;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .legend {
+    margin-top: 10px;
+    border-top: 1px solid #ccc;
+    padding-top: 6px;
+    font-size: 11px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}

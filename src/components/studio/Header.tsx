@@ -1,0 +1,118 @@
+'use client';
+
+import { useState } from 'react';
+import { api } from '@/lib/client/api';
+import type { useProjectStore } from '@/hooks/useProjectStore';
+import styles from './Studio.module.css';
+
+type Store = ReturnType<typeof useProjectStore>;
+
+interface Props {
+  store: Store;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  onPhoto: () => void;
+  onPrint: () => void;
+  onIssue: () => void;
+}
+
+const SAVE_LABEL: Record<Store['saveState'], string> = {
+  idle: '',
+  dirty: '수정됨',
+  saving: '저장 중…',
+  saved: '저장됨',
+  error: '저장 실패',
+};
+
+export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue }: Props) {
+  const [menu, setMenu] = useState(false);
+  const { project, projects, config, saveState } = store;
+  if (!project) return null;
+
+  return (
+    <header className={styles.header}>
+      <div className={styles.brand}>
+        <span className={styles.logo}>🧶 StitchFlow</span>
+        <input
+          className={styles.title}
+          value={project.title}
+          maxLength={100}
+          onChange={(e) => store.setTitle(e.target.value)}
+          aria-label="작품 제목"
+        />
+        <div className={styles.menuWrap}>
+          <button className="btn btn-sm" onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
+            작품 {projects.length} ▾
+          </button>
+          {menu && (
+            <div className={styles.menu} onMouseLeave={() => setMenu(false)}>
+              {projects.map((p) => (
+                <div key={p.id} className={`${styles.menuItem} ${p.id === project.id ? styles.menuActive : ''}`}>
+                  <button
+                    onClick={() => {
+                      setMenu(false);
+                      void store.open(p.id);
+                    }}
+                  >
+                    {p.title}
+                    <small>{new Date(p.updatedAt).toLocaleDateString('ko-KR')}</small>
+                  </button>
+                  <button
+                    className={styles.menuDel}
+                    title="삭제"
+                    onClick={() => confirm(`'${p.title}' 작품을 삭제할까요? 되돌릴 수 없습니다.`) && void store.remove(p.id)}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              <button
+                className={styles.menuNew}
+                onClick={() => {
+                  setMenu(false);
+                  void store.create();
+                }}
+              >
+                + 새 작품
+              </button>
+            </div>
+          )}
+        </div>
+        <span className={`${styles.save} ${saveState === 'error' ? styles.saveErr : ''}`} title={store.error ?? ''}>
+          {SAVE_LABEL[saveState]}
+        </span>
+        {config?.storage === 'file' && (
+          <span className={styles.devBadge} title="Supabase 환경변수가 없어 .data/ 폴더에 저장 중">
+            로컬 파일 저장
+          </span>
+        )}
+      </div>
+      <div className={styles.actions}>
+        <button className="btn" onClick={onToggleTheme}>
+          {theme === 'dark' ? '☀️ 라이트' : '🌙 다크'}
+        </button>
+        <button className="btn" onClick={onPhoto}>
+          📷 완성 사진
+        </button>
+        <button className="btn" onClick={onPrint}>
+          🖨 도안 출력
+        </button>
+        <button className="btn btn-primary" onClick={onIssue}>
+          GitHub 문의
+        </button>
+        {config?.locked && (
+          <button
+            className="btn btn-ghost"
+            onClick={async () => {
+              await store.flush();
+              await api.logout();
+              location.href = '/login';
+            }}
+          >
+            로그아웃
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}

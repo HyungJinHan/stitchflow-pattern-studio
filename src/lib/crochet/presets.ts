@@ -1,0 +1,85 @@
+import type { JoinMode, Part, ProjectData, Shape } from './types';
+
+export interface Preset {
+  label: string;
+  shape: Shape;
+  join: JoinMode;
+  text: string;
+}
+
+export const PRESETS: Record<string, Preset> = {
+  circle: {
+    label: '원형 (매직링)',
+    shape: 'circle',
+    join: 'joined',
+    text: [
+      '시작: 매직링',
+      '1단: 매직링에 짧은뜨기 6코 (6코)',
+      '2단: 늘리기 6번 (12코)',
+      '3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)',
+      '4단: (짧은뜨기 2, 늘리기 1) x 6 (24코)',
+    ].join('\n'),
+  },
+  amigurumi: {
+    label: '인형 머리 (나선)',
+    shape: 'circle',
+    join: 'spiral',
+    text: [
+      '시작: 매직링',
+      '1단: 짧은뜨기 6코 (6코)',
+      '2단: 늘리기 6번 (12코)',
+      '3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)',
+      '4단: (짧은뜨기 2, 늘리기 1) x 6 (24코)',
+      '5~6단: 짧은뜨기 24코 (24코)',
+      '7단: (짧은뜨기 2, 줄이기 1) x 6 (18코)',
+    ].join('\n'),
+  },
+  oval: {
+    label: '타원 (파우치 바닥)',
+    shape: 'oval',
+    join: 'joined',
+    text: [
+      '시작: 사슬 8코',
+      '1단: 짧은뜨기 6코, 3코 늘리기 1, 짧은뜨기 5코, 늘리기 1 (16코)',
+      '2단: 늘리기 1, 짧은뜨기 5코, 늘리기 3번, 짧은뜨기 5코, 늘리기 2번 (22코)',
+    ].join('\n'),
+  },
+  square: {
+    label: '사각 모티브',
+    shape: 'square',
+    join: 'joined',
+    text: [
+      '시작: 매직링',
+      '1단: (한길긴뜨기 3, 사슬 2) x 4 (12코)',
+      '2단: (한길긴뜨기 1, 한길긴뜨기 늘리기 1, 한길긴뜨기 1, 사슬 2) x 4 (16코)',
+    ].join('\n'),
+  },
+  flat: {
+    label: '평면 왕복뜨기',
+    shape: 'flat',
+    join: 'joined',
+    text: ['시작: 사슬 10코', '1~3단: 짧은뜨기 10코 (10코)', '4단: 한길긴뜨기 10코 (10코)'].join('\n'),
+  },
+};
+
+export const SHAPE_LABEL: Record<Shape, string> = {
+  circle: '원형',
+  oval: '타원형',
+  square: '사각',
+  flat: '평면',
+};
+
+export function newId(prefix = 'p'): string {
+  return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function newPart(name: string, presetKey = 'circle'): Part {
+  const p = PRESETS[presetKey];
+  return { id: newId(), name, qty: 1, shape: p.shape, join: p.join, text: p.text, colors: {} };
+}
+
+export function defaultProjectData(): ProjectData {
+  const head = newPart('머리', 'amigurumi');
+  const arm = { ...newPart('팔', 'circle'), qty: 2 };
+  return { parts: [head, arm], activePartId: head.id };
+}

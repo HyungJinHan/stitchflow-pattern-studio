@@ -1,0 +1,65 @@
+'use client';
+
+import { ChartCanvas } from '@/components/chart/ChartCanvas';
+import { computeLayout } from '@/lib/crochet/layout';
+import { parsePattern } from '@/lib/crochet/parser';
+import { SHAPE_LABEL } from '@/lib/crochet/presets';
+import { STITCHES } from '@/lib/crochet/stitches';
+import type { Project, StitchId } from '@/lib/crochet/types';
+import { validatePattern } from '@/lib/crochet/validate';
+import styles from './PrintSheet.module.css';
+
+/** 인쇄 전용 종합 도안 (화면에서는 숨김, @media print 에서만 표시) */
+export function PrintSheet({ project }: { project: Project }) {
+  const used = new Set<StitchId>(['ch', 'sl']);
+
+  return (
+    <div className={styles.sheet} aria-hidden>
+      <header className={styles.head}>
+        <h1>{project.title}</h1>
+        <p>
+          파츠 {project.data.parts.length}종 · {new Date().toLocaleDateString('ko-KR')}
+        </p>
+      </header>
+      {project.photoUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className={styles.photo} src={project.photoUrl} alt="" />
+      )}
+      {project.data.parts.map((part) => {
+        const parsed = parsePattern(part.text);
+        parsed.rounds.forEach((r) => r.tokens.forEach((t) => used.add(t.sym)));
+        const layout = computeLayout(parsed, { shape: part.shape, join: part.join });
+        const report = validatePattern(parsed, { shape: part.shape, join: part.join });
+        return (
+          <section key={part.id} className={styles.part}>
+            <h2>
+              {part.name} <small>× {part.qty}개 · {SHAPE_LABEL[part.shape]} · {part.join === 'joined' ? '빼뜨기로 닫기' : '나선뜨기'}</small>
+            </h2>
+            <div className={styles.body}>
+              <div className={styles.chart}>
+                <ChartCanvas layout={layout} colors={part.colors} interactive={false} zoom={1} />
+              </div>
+              <ol className={styles.text}>
+                {part.text
+                  .split('\n')
+                  .filter((l) => l.trim())
+                  .map((l, i) => (
+                    <li key={i}>{l}</li>
+                  ))}
+                <li className={styles.total}>합계 {report.total}코</li>
+              </ol>
+            </div>
+          </section>
+        );
+      })}
+      <footer className={styles.legend}>
+        {[...used].map((s) => (
+          <span key={s}>
+            <b>{STITCHES[s].label}</b> {STITCHES[s].name}
+          </span>
+        ))}
+        <span>※ 기둥 사슬·마무리 빼뜨기는 콧수 제외</span>
+      </footer>
+    </div>
+  );
+}

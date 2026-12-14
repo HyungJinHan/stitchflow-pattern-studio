@@ -1,0 +1,108 @@
+'use client';
+
+import { PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
+import type { JoinMode, Part, Shape } from '@/lib/crochet/types';
+import styles from './Panel.module.css';
+
+interface Props {
+  parts: Part[];
+  activeId: string;
+  onSelect: (id: string) => void;
+  onAdd: () => void;
+  onRemove: (id: string) => void;
+  onChange: (id: string, patch: Partial<Part>) => void;
+  onPreset: (key: string) => void;
+}
+
+export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, onPreset }: Props) {
+  const part = parts.find((p) => p.id === activeId) ?? parts[0];
+
+  return (
+    <>
+      <section className={styles.section}>
+        <div className={styles.sectionTitle}>
+          <span>작품 파츠</span>
+          <button type="button" className="btn btn-sm" onClick={onAdd}>
+            + 파츠
+          </button>
+        </div>
+        <div className={styles.tabs}>
+          {parts.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={`${styles.tab} ${p.id === part.id ? styles.tabActive : ''}`}
+              onClick={() => onSelect(p.id)}
+            >
+              {p.name || '이름 없음'} <small>×{p.qty}</small>
+            </button>
+          ))}
+        </div>
+        <div className={styles.row}>
+          <input
+            className={styles.grow}
+            value={part.name}
+            placeholder="파츠 이름"
+            maxLength={60}
+            onChange={(e) => onChange(part.id, { name: e.target.value })}
+          />
+          <label className={styles.qty}>
+            수량
+            <input
+              type="number"
+              min={1}
+              max={99}
+              value={part.qty}
+              onChange={(e) => onChange(part.id, { qty: Math.max(1, Math.min(99, Number(e.target.value) || 1)) })}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            disabled={parts.length <= 1}
+            onClick={() => confirm(`'${part.name}' 파츠를 삭제할까요?`) && onRemove(part.id)}
+            title="파츠 삭제"
+          >
+            삭제
+          </button>
+        </div>
+        <div className={styles.row}>
+          <label className={styles.field}>
+            모양
+            <select value={part.shape} onChange={(e) => onChange(part.id, { shape: e.target.value as Shape })}>
+              {(Object.keys(SHAPE_LABEL) as Shape[]).map((s) => (
+                <option key={s} value={s}>
+                  {SHAPE_LABEL[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.field}>
+            단 마무리
+            <select
+              value={part.join}
+              disabled={part.shape === 'flat'}
+              onChange={(e) => onChange(part.id, { join: e.target.value as JoinMode })}
+            >
+              <option value="joined">빼뜨기로 닫기</option>
+              <option value="spiral">나선뜨기</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <div className={styles.sectionTitle}>
+          <span>빠른 시작 프리셋</span>
+        </div>
+        <div className={styles.presets}>
+          {Object.entries(PRESETS).map(([key, p]) => (
+            <button key={key} type="button" className={styles.preset} onClick={() => onPreset(key)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}

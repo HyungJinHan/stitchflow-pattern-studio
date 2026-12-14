@@ -1,0 +1,36 @@
+import { z } from 'zod';
+
+// API 요청 본문 검증 스키마 (클라이언트·서버 공용)
+
+export const partSchema = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string().max(60),
+  qty: z.number().int().min(1).max(99),
+  shape: z.enum(['circle', 'oval', 'square', 'flat']),
+  join: z.enum(['joined', 'spiral']),
+  text: z.string().max(20_000),
+  colors: z.record(z.string(), z.string().max(32)),
+});
+
+export const projectDataSchema = z.object({
+  parts: z.array(partSchema).min(1).max(50),
+  activePartId: z.string(),
+});
+
+export const createProjectSchema = z.object({
+  title: z.string().min(1).max(100),
+  data: projectDataSchema.optional(),
+});
+
+export const updateProjectSchema = z.object({
+  title: z.string().min(1).max(100).optional(),
+  data: projectDataSchema.optional(),
+});
+
+export const issueSchema = z.object({
+  title: z.string().min(2).max(200),
+  body: z.string().max(30_000).default(''),
+  kind: z.enum(['bug', 'feature', 'question', 'pattern']).default('question'),
+});
+
+export type IssueInput = z.infer<typeof issueSchema>;

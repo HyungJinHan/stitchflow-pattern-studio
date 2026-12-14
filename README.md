@@ -1,0 +1,142 @@
+# 🧶 StitchFlow Pattern Studio
+
+서술형 뜨개 도안을 **기호 도안(JIS/한국식)** 으로 변환·검증·편집하는 개인용 도안 스튜디오.
+
+- 서술형 입력 → 기호 도안 자동 생성 (원형 / 타원형 / 사각 / 평면 왕복뜨기)
+- 실제 뜨개 규칙 반영
+  - 단 시작 **기둥 사슬**: 코 높이에 맞춰 자동 (짧은 1 · 긴 2 · 한길긴 3 · 두길긴 4), 12시 이음선에 세로 정렬
+  - 단 끝 **빼뜨기 마무리**: 마지막 코 → 첫 코(기둥 사슬 꼭대기) 연결. 나선뜨기 모드 지원
+  - 기둥 사슬·빼뜨기는 **콧수에서 제외**
+  - 평면: 홀수 단 ←(기둥 사슬 오른쪽), 짝수 단 →(왼쪽)
+  - 각 코는 떠 들어가는 **이전 단 코 바로 위**에 배치 (늘리기 ∨ 는 한 코에서 벌어지고, 줄이기 ∧ 는 두 코를 모음)
+- 콧수 검증: 적힌 콧수 vs 계산, 이전 단 코를 다 떴는지 / 초과했는지
+- 도안 편집: 기호 끌어놓기(교체) · 코 사이 끼워넣기 · 새 단 추가 · 클릭 순환 · 우클릭 삭제 · 실 색상
+- 작품/파츠 관리, 완성 사진, 인쇄용 종합 도안, SVG 저장, 라이트/다크 모드
+- **GitHub Issues 연동**: 앱에서 문의/버그/기능 요청을 이 저장소 이슈로 등록
+
+## 기술 스택
+
+| 영역 | 사용 |
+| --- | --- |
+| 프레임워크 | Next.js 16 (App Router) · React 19 · TypeScript (strict) |
+| DB / 사진 | Supabase 무료 플랜 (Postgres + Storage) |
+| 배포 | Vercel Hobby (무료) + Vercel Cron |
+| 검증 | zod (API 입력) · Vitest (도메인 로직 단위 테스트) |
+| CI | GitHub Actions (타입체크 → 테스트 → 빌드) |
+
+## 폴더 구조
+
+```
+src/
+├─ app/                    # 라우트 (페이지 + API)
+│  ├─ page.tsx             # 스튜디오
+│  ├─ login/               # 임시 비밀번호 잠금 화면
+│  └─ api/
+│     ├─ projects/         # 작품 CRUD, [id]/photo 사진
+│     ├─ issues/           # GitHub Issues 조회/등록
+│     ├─ health/           # DB 상태 + Supabase 휴면 방지 (Cron)
+│     ├─ config/           # 클라이언트용 기능 설정 상태
+│     └─ auth/             # login / logout
+├─ proxy.ts                # 접근 제어 (Next 16의 middleware)
+├─ components/
+│  ├─ chart/               # 기호 도안 SVG (ChartCanvas, StitchGlyph)
+│  ├─ editor/              # 파츠 패널, 서술형 입력, 기호 팔레트
+│  ├─ dialogs/             # GitHub 문의, 완성 사진
+│  └─ studio/              # 화면 조립 (Studio, Header, PrintSheet)
+├─ hooks/                  # useProjectStore(자동 저장), useTheme, useToast
+└─ lib/
+   ├─ crochet/             # ★ 뜨개 도메인 로직 (UI·서버와 무관한 순수 함수)
+   │  ├─ stitches.ts       #   기호 카탈로그 (높이·소비/생산 코 수)
+   │  ├─ parser.ts         #   서술형 → 구조
+   │  ├─ validate.ts       #   콧수 검증
+   │  ├─ layout.ts         #   기호 배치 계산
+   │  ├─ track.ts          #   원/타원/사각 기하
+   │  ├─ serialize.ts      #   구조 → 서술형 (반복 묶기)
+   │  └─ edit.ts           #   편집 연산
+   ├─ server/              # 서버 전용 (env, 저장소, GitHub, 세션)
+   ├─ client/              # 브라우저 → API 클라이언트
+   └─ schemas.ts           # zod 스키마
+supabase/migrations/       # DB 스키마 SQL
+```
+
+다른 공예(예: 대바늘)를 추가할 때는 `lib/crochet/` 와 같은 모듈을 `lib/<craft>/` 로 나란히 추가한다.
+
+## 로컬 실행
+
+Node.js 20 이상 필요.
+
+```bash
+cd ~/Desktop/Repository
+git clone https://github.com/HyungJinHan/stitchflow-pattern-studio.git
+cd stitchflow-pattern-studio
+npm install
+npm run dev
+```
+
+→ http://localhost:3000
+
+환경변수가 하나도 없어도 동작합니다. 이때 작품은 `.data/` 폴더에 파일로 저장되고, 화면 상단에 `로컬 파일 저장` 배지가 표시됩니다.
+Supabase / GitHub 를 연결하려면 `.env.example` 을 `.env.local` 로 복사해 값을 채운 뒤 `npm run dev` 를 다시 실행합니다.
+
+```bash
+npm test          # 단위 테스트
+npm run lint      # 타입 체크
+npm run build     # 프로덕션 빌드
+```
+
+## 서술형 도안 문법
+
+```
+시작: 매직링                       # 또는  시작: 사슬 10코
+1단: 짧은뜨기 6코 (6코)            # (N코) = 기대 콧수 → 검증
+2단: 늘리기 6번 (12코)
+3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)
+4~8단: 짧은뜨기 18코               # 범위 단
+9단: 뒷이랑 짧은뜨기 18코          # 이랑뜨기
+10단: [짧은뜨기 1, 줄이기 1] 6회 반복 = 12코
+*한길긴뜨기 3, 사슬 2* x 4         # 단 안의 사슬(모서리 공간)
+# 메모 줄은 무시
+```
+
+지원 기호: 사슬, 빼뜨기, 짧은뜨기, 긴뜨기, 한길긴뜨기, 두길긴뜨기, 늘리기, 3코 늘리기, 줄이기(모아뜨기), 긴뜨기/한길긴뜨기 늘리기·줄이기.
+
+## 배포 (무료)
+
+### 1. Supabase (DB + 사진)
+
+1. https://supabase.com 에서 새 프로젝트 생성 (Free)
+2. **SQL Editor** 에 `supabase/migrations/0001_init.sql` 내용을 붙여 넣고 Run
+3. **Project Settings → API** 에서 `Project URL`, `service_role` 키 복사
+
+> 테이블은 RLS 로 잠겨 있고 정책이 없어서 공개 anon 키로는 접근할 수 없습니다. 서버(API 라우트)만 service_role 키로 접근합니다.
+> 무료 플랜은 7일간 요청이 없으면 일시정지되는데, Vercel Cron 이 매일 `/api/health` 를 호출해 방지합니다.
+
+### 2. GitHub 토큰 (이슈 등록용, 선택)
+
+GitHub → Settings → Developer settings → **Fine-grained tokens** → Generate
+- Repository access: `stitchflow-pattern-studio` 만
+- Permissions: **Issues: Read and write**
+
+토큰이 없으면 앱이 내용이 채워진 "새 이슈" 페이지를 열어 주고, GitHub 에서 직접 제출하는 방식으로 동작합니다.
+
+### 3. Vercel
+
+1. https://vercel.com → Add New Project → 이 저장소 Import (Framework: Next.js 자동 인식)
+2. Environment Variables 에 `.env.example` 의 값 등록
+
+   | 이름 | 값 |
+   | --- | --- |
+   | `SUPABASE_URL` | Supabase Project URL |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service_role 키 |
+   | `GITHUB_REPO` | `HyungJinHan/stitchflow-pattern-studio` |
+   | `GITHUB_TOKEN` | 위에서 만든 토큰 |
+   | `APP_PASSWORD` | 접속 비밀번호 (임시 잠금) |
+   | `SESSION_SECRET` | 임의의 긴 문자열 |
+   | `CRON_SECRET` | 임의의 긴 문자열 |
+
+3. Deploy → 이후 `main` 에 push 할 때마다 자동 배포
+
+## 접근 제어
+
+현재는 `APP_PASSWORD` 기반 **임시 잠금**입니다 (설정 시 모든 페이지/API 가 로그인 필요, 서명된 httpOnly 쿠키 30일).
+개인 계정 기능은 추후 `src/proxy.ts` 와 `src/lib/server/session.ts` 를 교체해 붙일 예정입니다.

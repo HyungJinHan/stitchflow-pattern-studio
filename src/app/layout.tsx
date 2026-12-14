@@ -1,0 +1,24 @@
+import type { Metadata, Viewport } from 'next';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: 'StitchFlow — 뜨개 도안 스튜디오',
+  description: '서술형 코바늘 도안을 기호 도안으로 변환·검증·편집',
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+
+// 테마 깜빡임 방지: 하이드레이션 전에 저장된 테마 적용
+const themeScript = `try{var t=localStorage.getItem('stitchflow:theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="ko" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}

@@ -1,0 +1,383 @@
+import { STITCHES } from './stitches';
+import { RoundedRectTrack, ScaledSquareTrack, rotationFor, type Track } from './track';
+import type { JoinMode, LoopMod, ParsedPattern, Shape, StitchId, StitchToken } from './types';
+
+// 도안 기호 배치 계산 (렌더러와 분리된 순수 함수)
+//
+// 핵심 규칙
+//  1. 각 코는 자신이 떠 들어가는 이전 단의 코(부모) 바로 위에 놓인다.
+//     늘리기(∨)는 부모 1코 위에서 벌어지고, 줄이기(∧)는 부모 2코를 모은다.
+//  2. 빼뜨기 마무리(joined) 단은 12시 이음선에 기둥 사슬(○)을 코 높이만큼 세로로 세우고,
+//     마지막 코에서 첫 코(기둥 사슬 꼭대기)로 빼뜨기(●)를 연결한다. 둘 다 콧수에는 들어가지 않는다.
+//  3. 나선뜨기(spiral)는 기둥 사슬·빼뜨기 없이 단 시작 표시만 한다.
+//  4. 평면 왕복뜨기는 홀수 단 ← (기둥 사슬 오른쪽), 짝수 단 → (기둥 사슬 왼쪽).
+
+export interface PlacedStitch {
+  r: number;
+  s: number;
+  sym: StitchId;
+  loop?: LoopMod;
+  x: number;
+  y: number;
+  rot: number;
+  /** 기호 세로 길이 (단 두께) */
+  h: number;
+  /** 늘리기/줄이기 기호가 벌어지는 폭 */
+  spread: number;
+}
+
+export interface PlacedChain {
+  x: number;
+  y: number;
+  rot: number;
+}
+
+export interface InsertSlot {
+  r: number;
+  after: number;
+  x: number;
+  y: number;
+}
+
+export interface RoundLayout {
+  r: number;
+  number: number;
+  stitches: PlacedStitch[];
+  turning: PlacedChain[];
+  slip: { x: number; y: number; path: string } | null;
+  marker: PlacedChain | null;
+  inserts: InsertSlot[];
+  label: { x: number; y: number; text: string; anchor: 'start' | 'middle' | 'end' };
+  guide: string;
+}
+
+export interface ChartLayout {
+  viewBox: [number, number, number, number];
+  magicRing: { x: number; y: number; r: number } | null;
+  foundation: PlacedChain[];
+  rounds: RoundLayout[];
+  seam: { x1: number; y1: number; x2: number; y2: number } | null;
+  newRound: { path: string; x: number; y: number };
+}
+
+export interface LayoutOptions {
+  shape: Shape;
+  join: JoinMode;
+}
+
+interface Span {
+  a: number;
+  b: number;
+}
+
+const MIN_SPACING = 15;
+const CHAIN_STEP = 9;
+
+function thicknessFor(tokens: StitchToken[], turning: number, join: JoinMode): number {
+  const maxH = Math.max(1, ...tokens.map((t) => STITCHES[t.sym].height));
+  const byStitch = 12 + 9 * maxH;
+  const byChains = join === 'joined' ? turning * CHAIN_STEP + 8 : 0;
+  return Math.max(byStitch, byChains);
+}
+
+function isLastSlip(tokens: StitchToken[], i: number) {
+  return tokens[i].sym === 'sl' && i === tokens.length - 1;
+}
+
+/** 토큰 가중치로 [lo, hi] 를 나눈다 (부모와 대응이 안 될 때의 대체 배치) */
+function evenSpans(tokens: StitchToken[], lo: number, hi: number): Span[] {
+  const w = tokens.map((t) => Math.max(1, STITCHES[t.sym].consume));
+  const total = w.reduce((a, b) => a + b, 0) || 1;
+  let acc = lo;
+  return w.map((wi) => {
+    const a = acc;
+    acc += ((hi - lo) * wi) / total;
+    return { a, b: acc };
+  });
+}
+
+/** 부모(이전 단에서 생긴 코) 구간을 따라 이번 단 토큰 구간을 잡는다 */
+function inheritSpans(tokens: StitchToken[], parents: Span[], lo: number, hi: number): Span[] {
+  const consume = tokens.map((t, i) => (t.sym === 'ch' || isLastSlip(tokens, i) ? 0 : STITCHES[t.sym].consume));
+  const need = consume.reduce((a, b) => a + b, 0);
+  const hasChains = tokens.some((t) => t.sym === 'ch');
+  if (need !== parents.length || hasChains || parents.length === 0) return evenSpans(tokens, lo, hi);
+  let k = 0;
+  return tokens.map((_, i) => {
+    const c = consume[i];
+    if (c === 0) {
+      const at = k < parents.length ? parents[k].a : parents[parents.length - 1].b;
+      return { a: at, b: at };
+    }
+    const span = { a: parents[k].a, b: parents[k + c - 1].b };
+    k += c;
+    return span;
+  });
+}
+
+/** 토큰 구간을 생산 코 수만큼 나눠 다음 단의 부모 구간을 만든다 */
+function childSpans(tokens: StitchToken[], spans: Span[]): Span[] {
+  const out: Span[] = [];
+  tokens.forEach((t, i) => {
+    if (t.sym === 'ch' || isLastSlip(tokens, i)) return;
+    const n = STITCHES[t.sym].produce;
+    const { a, b } = spans[i];
+    for (let j = 0; j < n; j++) out.push({ a: a + ((b - a) * j) / n, b: a + ((b - a) * (j + 1)) / n });
+  });
+  return out;
+}
+
+export function computeLayout(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
+  return opts.shape === 'flat' ? layoutFlat(parsed) : layoutRound(parsed, opts);
+}
+
+// ───────────────────────── 원형 / 타원형 / 사각 ─────────────────────────
+
+function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
+  const { rounds } = parsed;
+  const joined = opts.join === 'joined';
+  const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
+
+  let track: Track;
+  const foundation: PlacedChain[] = [];
+  let magicRing: ChartLayout['magicRing'] = null;
+
+  if (opts.shape === 'oval' && foundationN > 0) {
+    const gap = 13;
+    const half = Math.max(0, ((foundationN - 1) * gap) / 2);
+    const rho = 7;
+    track = new RoundedRectTrack(half + rho, rho, rho, 'topRight');
+    // 기초 사슬: 오른쪽(바늘 쪽)에서 왼쪽으로
+    for (let i = 0; i < foundationN; i++) foundation.push({ x: half - i * gap, y: 0, rot: 0 });
+  } else if (opts.shape === 'square') {
+    track = new ScaledSquareTrack(16);
+    if (parsed.start.type !== 'chain') magicRing = { x: 0, y: 0, r: 9 };
+  } else {
+    track = new RoundedRectTrack(13, 13, 13, 'topCenter');
+    if (parsed.start.type === 'chain' && foundationN > 0) {
+      // 사슬 고리로 시작하는 원형: 사슬을 작은 원으로 그린다
+      for (let i = 0; i < foundationN; i++) {
+        const a = -Math.PI / 2 - (2 * Math.PI * i) / foundationN;
+        foundation.push({ x: Math.cos(a) * 8, y: Math.sin(a) * 8, rot: (a * 180) / Math.PI + 90 });
+      }
+    } else {
+      magicRing = { x: 0, y: 0, r: 9 };
+    }
+  }
+
+  const out: RoundLayout[] = [];
+  let dBase = 0;
+  let parents: Span[] = [];
+
+  rounds.forEach((round, r) => {
+    const tokens = round.tokens;
+    const turning = joined ? round.turningChains : 0;
+    let thick = thicknessFor(tokens, turning, opts.join);
+    // 코가 많으면 바깥으로 밀어서 간격 확보
+    const n = Math.max(1, tokens.length);
+    while (track.perimeterAt(dBase + thick / 2) < n * MIN_SPACING + (joined ? 2 * MIN_SPACING : 0)) thick += 4;
+    const dTop = dBase + thick;
+    const dMid = dBase + thick / 2;
+
+    const gapPx = joined ? MIN_SPACING * 0.9 : MIN_SPACING * 0.3;
+    const g = Math.min(0.2, gapPx / track.perimeterAt(dMid));
+    const spans = r === 0 ? evenSpans(tokens, g, 1 - g) : inheritSpans(tokens, parents, g, 1 - g);
+
+    const stitches: PlacedStitch[] = tokens.map((t, s) => {
+      const { a, b } = spans[s];
+      const u = (a + b) / 2;
+      const p = track.at(u, dMid);
+      const spanPx = Math.abs(b - a) * track.perimeterAt(t.sym === 'dec' || t.sym.endsWith('_dec') ? dBase : dTop);
+      return {
+        r,
+        s,
+        sym: t.sym,
+        loop: t.loop,
+        x: p.x,
+        y: p.y,
+        rot: rotationFor(p.nx, p.ny),
+        h: thick - 6,
+        spread: clamp(spanPx * 0.8, 9, 22),
+      };
+    });
+
+    // 기둥 사슬 (12시 이음선 위로 세로 정렬)
+    const turningChains: PlacedChain[] = [];
+    for (let c = 0; c < turning; c++) {
+      const d = dBase + (thick * (c + 0.5)) / turning;
+      const p = track.at(0, d);
+      turningChains.push({ x: p.x, y: p.y, rot: rotationFor(p.nx, p.ny) + 90 });
+    }
+
+    // 빼뜨기: 마지막 코 머리 → 첫 코(기둥 사슬 꼭대기)
+    let slip: RoundLayout['slip'] = null;
+    if (joined && tokens.length > 0) {
+      const lastU = (spans[spans.length - 1].a + spans[spans.length - 1].b) / 2;
+      const from = track.at(lastU, dTop - 3);
+      const dot = track.at((lastU + 1) / 2, dTop - 3);
+      const to = track.at(0, dTop - 3);
+      slip = {
+        x: dot.x,
+        y: dot.y,
+        path: `M${from.x.toFixed(1)},${from.y.toFixed(1)} L${dot.x.toFixed(1)},${dot.y.toFixed(1)} L${to.x.toFixed(1)},${to.y.toFixed(1)}`,
+      };
+    }
+
+    let marker: PlacedChain | null = null;
+    if (!joined && stitches.length) {
+      const p = track.at((spans[0].a + spans[0].b) / 2, dTop + 3);
+      marker = { x: p.x, y: p.y, rot: rotationFor(p.nx, p.ny) };
+    }
+
+    const inserts: InsertSlot[] = [];
+    for (let s = 0; s < tokens.length - 1; s++) {
+      const u = (spans[s].b + spans[s + 1].a) / 2;
+      const p = track.at(u, dMid);
+      inserts.push({ r, after: s, x: p.x, y: p.y });
+    }
+
+    const lp = track.at(0, dTop - 2);
+    out.push({
+      r,
+      number: round.number,
+      stitches,
+      turning: turningChains,
+      slip,
+      marker,
+      inserts,
+      label: { x: lp.x + 12, y: lp.y + 4, text: `${round.number}`, anchor: 'start' },
+      guide: track.path(dTop),
+    });
+
+    parents = childSpans(tokens, spans);
+    dBase = dTop;
+  });
+
+  const dNew = dBase + 24;
+  const newP = track.at(0, dNew + 14);
+  const scale = opts.shape === 'square' ? (track.hw + dNew) / track.hw : 1;
+  const halfW = Math.max(track.hw * scale, track.hw + dNew) + 30;
+  const halfH = Math.max(track.hh * scale, track.hh + dNew) + 40;
+
+  const seamTop = track.at(0, dBase + 6);
+  return {
+    viewBox: [-halfW, -halfH, halfW * 2, halfH * 2],
+    magicRing,
+    foundation,
+    rounds: out,
+    seam: opts.join === 'joined' && rounds.length ? { x1: 0, y1: -track.hh + 4, x2: seamTop.x, y2: seamTop.y } : null,
+    newRound: { path: track.path(dNew), x: newP.x, y: newP.y },
+  };
+}
+
+// ───────────────────────── 평면 왕복뜨기 ─────────────────────────
+
+function layoutFlat(parsed: ParsedPattern): ChartLayout {
+  const { rounds } = parsed;
+  const colGap = 19;
+  const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
+  const maxCols = Math.max(foundationN, ...rounds.map((r) => r.tokens.length), 4);
+  const W = maxCols * colGap;
+  const x0 = 0;
+  const xAt = (u: number) => x0 + u * W;
+
+  const foundation: PlacedChain[] = [];
+  // 기초 사슬 → 부모 구간 (만든 순서: 왼쪽→오른쪽, 1단은 오른쪽부터 되돌아간다)
+  let parents: Span[] = [];
+  if (foundationN > 0) {
+    const fw = foundationN / maxCols;
+    const off = (1 - fw) / 2;
+    for (let i = 0; i < foundationN; i++) {
+      const a = off + (fw * i) / foundationN;
+      const b = off + (fw * (i + 1)) / foundationN;
+      foundation.push({ x: xAt((a + b) / 2), y: 0, rot: 0 });
+      parents.push({ a, b });
+    }
+  }
+
+  const out: RoundLayout[] = [];
+  let yBase = -8;
+  rounds.forEach((round, r) => {
+    const tokens = round.tokens;
+    const thick = thicknessFor(tokens, round.turningChains, 'joined');
+    const yTop = yBase - thick;
+    const yMid = (yBase + yTop) / 2;
+    const rightToLeft = r % 2 === 0; // 1단(홀수 단)은 ← 방향
+
+    // 이전 단의 마지막 코부터 되돌아 뜨므로 부모 순서를 뒤집는다
+    const ordered = [...parents].reverse();
+    let spans: Span[];
+    if (ordered.length) {
+      const lo = Math.min(...ordered.map((p) => Math.min(p.a, p.b)));
+      const hi = Math.max(...ordered.map((p) => Math.max(p.a, p.b)));
+      const dirParents = ordered.map((p) => (rightToLeft ? { a: Math.max(p.a, p.b), b: Math.min(p.a, p.b) } : { a: Math.min(p.a, p.b), b: Math.max(p.a, p.b) }));
+      const inherited = inheritSpans(tokens, dirParents, rightToLeft ? hi : lo, rightToLeft ? lo : hi);
+      spans = inherited;
+    } else {
+      spans = rightToLeft ? evenSpans(tokens, 1, 0) : evenSpans(tokens, 0, 1);
+    }
+    // 진행 방향 정규화: 오른쪽→왼쪽 단은 a > b
+    if (rightToLeft) spans = spans.map((s) => (s.a < s.b ? { a: s.b, b: s.a } : s));
+
+    const stitches: PlacedStitch[] = tokens.map((t, s) => {
+      const { a, b } = spans[s];
+      return {
+        r,
+        s,
+        sym: t.sym,
+        loop: t.loop,
+        x: xAt((a + b) / 2),
+        y: yMid,
+        rot: 0,
+        h: thick - 6,
+        spread: clamp(Math.abs(b - a) * W * 0.8, 9, 22),
+      };
+    });
+
+    const edgeX = rightToLeft ? W + colGap * 0.9 : -colGap * 0.9;
+    const turning: PlacedChain[] = [];
+    for (let c = 0; c < round.turningChains; c++) {
+      turning.push({ x: edgeX, y: yBase - (thick * (c + 0.5)) / round.turningChains, rot: 90 });
+    }
+
+    const inserts: InsertSlot[] = [];
+    for (let s = 0; s < tokens.length - 1; s++) {
+      inserts.push({ r, after: s, x: xAt((spans[s].b + spans[s + 1].a) / 2), y: yMid });
+    }
+
+    out.push({
+      r,
+      number: round.number,
+      stitches,
+      turning,
+      slip: null,
+      marker: null,
+      inserts,
+      label: {
+        x: rightToLeft ? edgeX + 14 : edgeX - 14,
+        y: yMid + 4,
+        text: rightToLeft ? `← ${round.number}` : `${round.number} →`,
+        anchor: rightToLeft ? 'start' : 'end',
+      },
+      guide: `M${-4},${yTop.toFixed(1)} L${(W + 4).toFixed(1)},${yTop.toFixed(1)}`,
+    });
+
+    parents = childSpans(tokens, spans.map((s) => ({ a: s.a, b: s.b })));
+    yBase = yTop;
+  });
+
+  const yNew = yBase - 26;
+  const pad = 70;
+  return {
+    viewBox: [-pad, yNew - 24, W + pad * 2, -yNew + 24 + 30],
+    magicRing: null,
+    foundation,
+    rounds: out,
+    seam: null,
+    newRound: { path: `M0,${yNew - 12} H${W} V${yNew + 12} H0 Z`, x: W / 2, y: yNew + 4 },
+  };
+}
+
+function clamp(v: number, lo: number, hi: number) {
+  return Math.max(lo, Math.min(hi, v));
+}

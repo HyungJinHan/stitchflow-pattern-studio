@@ -1,0 +1,214 @@
+import { STITCHES, aliasPattern, lookupAlias, turningChainsFor } from './stitches';
+import type { LoopMod, ParsedPattern, PatternStart, StitchId, StitchToken } from './types';
+
+// 서술형 도안 텍스트 → 구조화된 도안 모델
+//
+// 지원하는 표기 예시
+//   시작: 매직링              / 시작: 사슬 8코   / 기초코: 사슬 10코
+//   1단: 매직링에 짧은뜨기 6코 (6코)
+//   2단: 늘리기 6번 (12코)
+//   3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)
+//   4~8단: 짧은뜨기 18코          ← 범위 단은 같은 단을 여러 번 펼친다
+//   9단: 뒷이랑 짧은뜨기 18코
+//   10단: [짧은뜨기 1, 줄이기 1] 6회 반복 = 12코
+//   *한길긴뜨기 3, 사슬 2* x 4
+//   # 메모 줄 (무시)
+
+const STITCH_RE = new RegExp(`^(?:(뒷이랑|앞이랑)\\s*)?(${aliasPattern()})`, 'i');
+const NUM_AFTER_RE = /^\s*(?:[x×X*]\s*)?(\d+)\s*(?:코|번|회|개|st|sts)?/;
+const NUM_BEFORE_RE = /^(\d+)\s*(?:코\s*)?(?=\S)/;
+const REPEAT_RE = /^\s*(?:(?:[x×X*]\s*(\d+)\s*(?:회|번)?)|(?:(\d+)\s*(?:회|번)))\s*(?:반복)?/;
+const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
+const START_RE = /^\s*(시작|기초코|기초\s*사슬|시작코)\s*[:：]\s*(.*)$/;
+const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|→|->)\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?)\s*$/;
+
+// 해석 대상이 아닌 연결어 (경고하지 않고 넘어간다)
+const FILLER_RE = /(?:매직링에|매직링|원형코에|원형코|에|코에|코마다|각\s*코에|다음\s*코에|같은\s*코에|첫\s*코에|둘째\s*코부터|두\s*번째\s*코부터|기둥코|그대로|변화\s*없이|반복|까지|부터|하고|후|및|그리고|then|in|each|st|sts|ring|mr|[,、;/·+&:]|\s)/i;
+
+export function parsePattern(text: string): ParsedPattern {
+  const lines = (text || '').split('\n');
+  const result: ParsedPattern = { start: { type: 'none', chains: 0 }, rounds: [], warnings: [] };
+
+  let autoIdx = 0;
+  lines.forEach((raw, lineNo) => {
+    const line = raw.trim();
+    if (!line || line.startsWith('#') || line.startsWith('//')) return;
+
+    const sm = line.match(START_RE);
+    if (sm) {
+      result.start = parseStart(sm[2]);
+      return;
+    }
+
+    let body = line;
+    let from: number | null = null;
+    let to: number | null = null;
+    const pm = body.match(ROUND_PREFIX_RE);
+    if (pm) {
+      from = parseInt(pm[1], 10);
+      to = pm[2] ? parseInt(pm[2], 10) : from;
+      body = body.slice(pm[0].length);
+    }
+
+    let expected: number | null = null;
+    const em = body.match(EXPECT_TAIL_RE);
+    if (em) {
+      expected = parseInt(em[1] ?? em[2], 10);
+      body = body.slice(0, em.index).trim();
+    }
+
+    const isFirst = result.rounds.length === 0;
+    if (isFirst && /매직링|원형코|magic\s*ring/i.test(body) && result.start.type === 'none') {
+      result.start = { type: 'magic', chains: 0 };
+    }
+
+    const { tokens, unknown } = parseSequence(body);
+    if (unknown.length) {
+      result.warnings.push({ line: lineNo + 1, msg: `해석하지 못한 부분: "${unknown.join('", "')}"` });
+    }
+
+    // 첫 줄 앞머리의 사슬 = 기초 사슬 (예: "1단: 사슬 8코, 짧은뜨기 7코" 또는 "1단: 사슬 8코 (8코)")
+    let work = tokens;
+    if (isFirst && result.start.type === 'none') {
+      let lead = 0;
+      while (lead < work.length && work[lead].sym === 'ch') lead++;
+      if (lead > 0) {
+        result.start = { type: 'chain', chains: lead };
+        work = work.slice(lead);
+        if (work.length === 0) {
+          // 기초 사슬만 있는 줄은 단이 아니라 시작코
+          return;
+        }
+      }
+    }
+
+    if (work.length === 0) {
+      result.warnings.push({ line: lineNo + 1, msg: '기호를 하나도 찾지 못했습니다.' });
+      return;
+    }
+
+    const count = from != null && to != null && to >= from ? to - from + 1 : 1;
+    if (count > 200) {
+      result.warnings.push({ line: lineNo + 1, msg: '단 범위가 너무 큽니다.' });
+      return;
+    }
+    for (let k = 0; k < count; k++) {
+      autoIdx = from != null ? from + k : autoIdx + 1;
+      result.rounds.push({
+        number: autoIdx,
+        tokens: work.map((t) => ({ ...t })),
+        expected,
+        line: lineNo + 1,
+        turningChains: 1,
+      });
+    }
+  });
+
+  result.rounds.forEach((r) => {
+    r.turningChains = turningChainsFor(r.tokens);
+  });
+  return result;
+}
+
+function parseStart(s: string): PatternStart {
+  if (/매직링|원형코|magic/i.test(s)) return { type: 'magic', chains: 0 };
+  const m = s.match(/(\d+)/);
+  if (/사슬|ch/i.test(s) && m) return { type: 'chain', chains: parseInt(m[1], 10) };
+  return { type: 'magic', chains: 0 };
+}
+
+// 재귀 하강 파서: 괄호 그룹과 반복을 펼쳐서 평평한 토큰 배열로 만든다.
+export function parseSequence(str: string): { tokens: StitchToken[]; unknown: string[] } {
+  const unknown: string[] = [];
+  const tokens = parseSeq(str, 0, null, unknown).tokens;
+  return { tokens, unknown };
+}
+
+const OPEN: Record<string, string> = { '(': ')', '[': ']', '{': '}', '*': '*', '（': '）' };
+
+function parseSeq(
+  str: string,
+  pos: number,
+  closer: string | null,
+  unknown: string[],
+): { tokens: StitchToken[]; pos: number } {
+  const tokens: StitchToken[] = [];
+  let junk = '';
+  const flushJunk = () => {
+    const j = junk.trim();
+    if (j) {
+      const rest = j.replace(new RegExp(FILLER_RE.source, 'gi'), ' ').trim();
+      if (rest && /[\p{L}]/u.test(rest)) unknown.push(rest);
+    }
+    junk = '';
+  };
+
+  while (pos < str.length) {
+    const ch = str[pos];
+    if (closer && ch === closer) {
+      flushJunk();
+      return { tokens, pos: pos + 1 };
+    }
+
+    if (OPEN[ch] && !(ch === '*' && closer === '*')) {
+      flushJunk();
+      const inner = parseSeq(str, pos + 1, OPEN[ch], unknown);
+      pos = inner.pos;
+      const rm = str.slice(pos).match(REPEAT_RE);
+      let times = 1;
+      if (rm) {
+        times = Math.min(parseInt(rm[1] ?? rm[2], 10), 200);
+        pos += rm[0].length;
+      }
+      for (let t = 0; t < times; t++) tokens.push(...inner.tokens.map((x) => ({ ...x })));
+      continue;
+    }
+
+    const rest = str.slice(pos);
+
+    const sm = rest.match(STITCH_RE);
+    if (sm) {
+      flushJunk();
+      const sym = lookupAlias(sm[2]);
+      pos += sm[0].length;
+      let n = 1;
+      const na = str.slice(pos).match(NUM_AFTER_RE);
+      if (na) {
+        n = parseInt(na[1], 10);
+        pos += na[0].length;
+      }
+      pushN(tokens, sym, n, loopOf(sm[1]));
+      continue;
+    }
+
+    // "6코 짧은뜨기" 처럼 숫자가 앞에 오는 표기
+    const nb = rest.match(NUM_BEFORE_RE);
+    if (nb) {
+      const after = rest.slice(nb[0].length).match(STITCH_RE);
+      if (after) {
+        flushJunk();
+        const sym = lookupAlias(after[2]);
+        const n = parseInt(nb[1], 10);
+        pushN(tokens, sym, n, loopOf(after[1]));
+        pos += nb[0].length + after[0].length;
+        continue;
+      }
+    }
+
+    junk += ch;
+    pos++;
+  }
+  flushJunk();
+  return { tokens, pos };
+}
+
+function loopOf(mod: string | undefined): LoopMod | undefined {
+  if (!mod) return undefined;
+  return mod.startsWith('뒷') ? 'back' : 'front';
+}
+
+function pushN(tokens: StitchToken[], sym: StitchId | null, n: number, loop?: LoopMod): void {
+  if (!sym || !STITCHES[sym]) return;
+  const cap = Math.min(n, 500);
+  for (let i = 0; i < cap; i++) tokens.push(loop ? { sym, loop } : { sym });
+}
