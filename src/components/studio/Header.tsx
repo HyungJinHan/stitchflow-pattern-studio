@@ -41,7 +41,7 @@ export function Header({ store, theme, onToggleTheme, onPhoto, onPrint, onIssue,
         <button className={`btn btn-sm ${styles.back}`} onClick={() => onNavigate('/')} title="전체 작품 정리 화면으로">
           ← 전체 작품
         </button>
-        <span className={styles.logo}>🧶 StitchFlow</span>
+        <span className={styles.logo}>🧶 뜨개노트</span>
         <input
           className={styles.title}
           value={project.title}

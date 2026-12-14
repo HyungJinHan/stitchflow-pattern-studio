@@ -1,4 +1,6 @@
-# 🧶 StitchFlow Pattern Studio
+# 🧶 뜨개노트
+
+> 저장소 이름: `stitchflow-pattern-studio`
 
 서술형 뜨개 도안을 **기호 도안(JIS/한국식)** 으로 변환·검증·편집하는 개인용 도안 스튜디오.
 

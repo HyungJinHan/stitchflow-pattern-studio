@@ -68,7 +68,7 @@ export async function createIssue(input: IssueInput): Promise<CreateIssueResult>
   if (!env.githubRepo) throw new Error('GITHUB_REPO 환경변수가 설정되지 않았습니다.');
   const label = ISSUE_LABELS[input.kind];
   const title = `${label.prefix} ${input.title}`;
-  const body = `${input.body}\n\n---\n_StitchFlow 앱에서 등록됨_`;
+  const body = `${input.body}\n\n---\n_뜨개노트 앱에서 등록됨_`;
 
   if (!hasGithubApi()) {
     const q = new URLSearchParams({ title, body, labels: label.name });

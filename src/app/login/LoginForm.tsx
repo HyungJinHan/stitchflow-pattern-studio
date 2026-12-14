@@ -34,8 +34,8 @@ export function LoginForm() {
           }
         }}
       >
-        <h1>🧶 StitchFlow</h1>
-        <p>개인용 도안 스튜디오입니다.</p>
+        <h1>🧶 뜨개노트</h1>
+        <p>내 뜨개 도안을 기호 도안으로 정리하고 기록하는 곳</p>
         <label className={styles.label}>
           아이디
           <input

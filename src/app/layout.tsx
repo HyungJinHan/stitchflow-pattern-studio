@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'StitchFlow — 뜨개 도안 스튜디오',
-  description: '서술형 코바늘 도안을 기호 도안으로 변환·검증·편집',
+  title: '뜨개노트 — 내 뜨개 도안 노트',
+  description: '서술형 뜨개 도안을 기호 도안으로 변환·검증·편집하고 작품별로 정리',
   robots: { index: false, follow: false },
 };
 
