@@ -52,9 +52,14 @@ describe('기둥포함', () => {
 });
 
 describe('걸어뜨기 이름 (문의 #70)', () => {
-  const syms = (t: string) => parsePattern(t).rounds[0].tokens.map((x) => x.sym);
-  it('«걸어뜨기» 만 적으면 앞걸어뜨기, 앞코 · 뒤코 걸어뜨기도 읽는다', () => {
-    expect(syms('걸어뜨기 2, 앞코걸어뜨기 1, 뒤코 걸어뜨기 1, 한길긴뜨기 걸어뜨기 1')).toEqual(['fpdc', 'fpdc', 'fpdc', 'bpdc', 'fpdc']);
-    expect(syms('앞걸어뜨기 1, 뒤걸어뜨기 1')).toEqual(['fpdc', 'bpdc']);
+  it('앞 · 뒤를 적은 걸어뜨기만 읽는다', () => {
+    expect(parsePattern('앞걸어뜨기 1, 뒤걸어뜨기 1').rounds[0].tokens.map((x) => x.sym)).toEqual(['fpdc', 'bpdc']);
+  });
+  it('앞 · 뒤 없는 «걸어뜨기» · «앞코 걸어뜨기» 는 앞걸어뜨기로 읽지 않고 경고한다 (다른 동작)', () => {
+    for (const w of ['걸어뜨기', '앞코걸어뜨기', '뒤코 걸어뜨기']) {
+      const p = parsePattern(`1단: 짧은뜨기 5, ${w} 1`);
+      expect(p.rounds[0].tokens.map((x) => x.sym), w).toEqual(Array(5).fill('sc'));
+      expect(p.warnings.map((x) => x.msg).join(), w).toContain('해석하지 못한 부분');
+    }
   });
 });
