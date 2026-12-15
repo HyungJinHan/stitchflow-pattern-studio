@@ -41,6 +41,7 @@ describe('문의 #40 기호로 적기', () => {
 
   it('기호 보기 조각: 뜨기만 기호, 나머지는 글자 그대로', () => {
     expect(symbolSegments('시작: 매직링')).toEqual([{ kind: 'start', text: '시작: 매직링' }]);
+    expect(symbolSegments('# 3단 마지막: 앞코를 바늘에 걸고 다음 코로')).toEqual([{ kind: 'memo', text: '# 3단 마지막: 앞코를 바늘에 걸고 다음 코로' }]);
     const segs = symbolSegments('3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)');
     expect(segs.map((s) => (s.kind === 'sym' ? `[${s.sym}]` : s.text)).join('')).toBe('3단:([sc] 1, [inc] 1) x 6 (18코)');
     expect(segs[0]).toEqual({ kind: 'round', text: '3단:' });

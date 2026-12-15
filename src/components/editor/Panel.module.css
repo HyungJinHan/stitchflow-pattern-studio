@@ -243,6 +243,20 @@
 .linkBtn:hover {
   text-decoration: underline;
 }
+/* 메모 줄 안내 — 기호가 없는 동작을 적는 법이라 눈에 띄게 (문의 #70) */
+.memoHint {
+  color: var(--warn);
+  font-weight: 600;
+}
+.hint.memoHint code {
+  color: inherit;
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+.memoChip {
+  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+  color: var(--warn);
+  font-weight: 600;
+}
 .hint code {
   padding: 0 3px;
   border-radius: 3px;

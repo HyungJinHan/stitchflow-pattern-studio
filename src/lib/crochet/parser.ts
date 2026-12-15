@@ -416,6 +416,8 @@ export type LineSegment =
   | { kind: 'round'; text: string }
   | { kind: 'count'; text: string }
   | { kind: 'start'; text: string }
+  /** «#» · «//» 메모 줄 — 기호가 없는 동작을 적는 곳이라 눈에 띄게 보인다 (문의 #70) */
+  | { kind: 'memo'; text: string }
   | { kind: 'sym'; text: string; sym: StitchId; loop?: LoopMod };
 
 /** 서술형 한 줄을 기호 보기 조각으로 나눈다 (시작 줄 · 메모 줄은 글자 그대로) */
@@ -423,7 +425,7 @@ export function symbolSegments(line: string): LineSegment[] {
   const trimmed = line.trim();
   if (!trimmed) return [];
   if (START_RE.test(line)) return [{ kind: 'start', text: trimmed }];
-  if (trimmed.startsWith('#') || trimmed.startsWith('//')) return [{ kind: 'text', text: trimmed }];
+  if (trimmed.startsWith('#') || trimmed.startsWith('//')) return [{ kind: 'memo', text: trimmed }];
   const out: LineSegment[] = [];
   let body = trimmed;
   const pm = body.match(ROUND_PREFIX_RE);
