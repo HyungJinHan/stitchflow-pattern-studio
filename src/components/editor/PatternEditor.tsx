@@ -8,7 +8,6 @@ import type { ParseWarning } from '@/lib/crochet/types';
 import { usePatternView } from '@/hooks/usePatternView';
 import { insertSeparator, onInsertStitch, PATTERN_TEXT_ATTR } from '@/lib/client/patternInsert';
 import { stitchWord } from '@/lib/crochet/serialize';
-import { StartBadge } from './StartBadge';
 import { SymbolView } from './SymbolView';
 import styles from './Panel.module.css';
 
@@ -105,7 +104,6 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
     <section className={`${styles.section} ${styles.editor}`}>
       <div className={styles.sectionTitle}>
         <span className={styles.titleText}>서술형 도안</span>
-        <StartBadge label={startLabel} />
         <span className={styles.titleSide}>
           <span className={styles.viewSeg} role="group" aria-label="서술형 도안 보기">
             <button type="button" aria-pressed={view === 'text'} onClick={() => setView('text')}>
@@ -120,6 +118,8 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           </button>
         </span>
       </div>
+      {/* 시작 방법은 제목 아래 한 줄로 늘 전체를 보인다 — 단 마무리를 정하는 정보라 «…» 로 가리지 않는다 (12-15) */}
+      <div className={styles.startLine}>{startLabel}</div>
       {view === 'symbol' ? (
         <SymbolView text={text} onEditLine={editLine} />
       ) : (
