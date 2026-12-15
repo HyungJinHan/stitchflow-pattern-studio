@@ -89,6 +89,13 @@
     margin: 0;
     line-height: 1.6;
   }
+  .memo {
+    list-style: none;
+    margin-left: -16px;
+    color: #b45309;
+    font-style: italic;
+    font-weight: 600;
+  }
   .total {
     list-style: none;
     font-weight: 700;

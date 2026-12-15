@@ -425,7 +425,7 @@ export function symbolSegments(line: string): LineSegment[] {
   const trimmed = line.trim();
   if (!trimmed) return [];
   if (START_RE.test(line)) return [{ kind: 'start', text: trimmed }];
-  if (trimmed.startsWith('#') || trimmed.startsWith('//')) return [{ kind: 'memo', text: trimmed }];
+  if (isMemoLine(trimmed)) return [{ kind: 'memo', text: trimmed }];
   const out: LineSegment[] = [];
   let body = trimmed;
   const pm = body.match(ROUND_PREFIX_RE);
@@ -466,4 +466,19 @@ export function symbolSegments(line: string): LineSegment[] {
   flush();
   if (tail) out.push({ kind: 'count', text: tail });
   return out;
+}
+
+/** «#» · «//» 로 시작하는 메모 줄인지 */
+export function isMemoLine(line: string): boolean {
+  const t = line.trim();
+  return t.startsWith('#') || t.startsWith('//');
+}
+
+/** 메모 줄 내용만 (앞의 «#» · «//» 를 뗀다) — 도안 저장 · 인쇄에 따로 싣는다 (문의 #70) */
+export function memoLines(text: string): string[] {
+  return (text || '')
+    .split('\n')
+    .filter(isMemoLine)
+    .map((l) => l.trim().replace(/^(?:#+|\/\/+)\s*/, ''))
+    .filter(Boolean);
 }

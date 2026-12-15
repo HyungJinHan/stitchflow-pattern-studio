@@ -25,7 +25,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { chartInfo, chartLegend, lastStitches, startLabel } from '@/lib/crochet/chartMeta';
 import { joinedInto, partContext } from '@/lib/crochet/join';
 import { computeLayout } from '@/lib/crochet/layout';
-import { parsePattern } from '@/lib/crochet/parser';
+import { memoLines, parsePattern } from '@/lib/crochet/parser';
 import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { StitchId } from '@/lib/crochet/types';
 import { validatePattern } from '@/lib/crochet/validate';
@@ -122,6 +122,7 @@ export function Studio({ projectId }: { projectId: string }) {
         info: chartInfo(part, report),
         legend: chartLegend(part, showSlip),
         watermark: watermark.image,
+        memos: memoLines(part.text),
       },
       `${project.title}-${part.name}`,
     );

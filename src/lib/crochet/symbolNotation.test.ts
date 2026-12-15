@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { insertSeparator } from '@/lib/client/patternInsert';
-import { parsePattern, symbolSegments } from './parser';
+import { memoLines, parsePattern, symbolSegments } from './parser';
 import { validatePattern } from './validate';
 
 const syms = (line: string) => parsePattern(`시작: 매직링\n1단: ${line}`).rounds[0]?.tokens.map((t) => t.sym + (t.loop ? `:${t.loop}` : ''));
@@ -59,5 +59,15 @@ describe('문의 #40 기호로 적기', () => {
     expect(insertSeparator('1단: ')).toBe('');
     expect(insertSeparator('3단: (')).toBe('');
     expect(insertSeparator('1단: 짧은뜨기 6코')).toBe(', ');
+  });
+});
+
+describe('메모 줄 (문의 #70)', () => {
+  it('«#» · «//» 줄만 앞 표시를 떼고 모은다', () => {
+    expect(memoLines('1단: 짧은뜨기 6\n# 3단 마지막: 앞코를 바늘에 걸고 다음 코로\n  // 실 바꾸기\n#\n2단: 늘리기 6')).toEqual([
+      '3단 마지막: 앞코를 바늘에 걸고 다음 코로',
+      '실 바꾸기',
+    ]);
+    expect(memoLines('1단: 짧은뜨기 6')).toEqual([]);
   });
 });
