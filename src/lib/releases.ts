@@ -40,6 +40,32 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.3.1',
+    date: '2026-12-15',
+    title: '뜨기 기호 4개 추가',
+    sections: [
+      {
+        kind: 'new',
+        items: [
+          {
+            title: '새 기호',
+            text: '긴뜨기 4코 구슬뜨기, 한길긴뜨기 4코 구슬뜨기, 한길긴뜨기 4코 팝콘뜨기, 짧은뜨기 3코 모아뜨기를 쓸 수 있어요.',
+          },
+        ],
+      },
+      {
+        kind: 'fix',
+        items: [
+          {
+            title: '늘려뜨기 뜻',
+            text: '«N코 늘려뜨기», «N코 넣어뜨기»를 한 코에 N코 뜨는 것으로 읽어요. «짧은뜨기 2코 늘려뜨기»는 늘리기(한 코에 2코), «짧은뜨기 3코 늘려뜨기»는 한 코에 3코예요. 전에 한 코에 3코로 쓰셨다면 «3코 늘려뜨기»로 고쳐 주세요.',
+          },
+          { text: '«짧은뜨기 3코 늘려뜨기 2번» 처럼 적으면 읽지 못하던 문제를 고쳤어요.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-15',
     title: '앱에서 문의 답변 보기',
