@@ -1,0 +1,72 @@
+.view {
+  min-height: 190px;
+  max-height: 60vh;
+  overflow: auto;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  padding: 6px 8px;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2px;
+  width: 100%;
+  min-height: 32px;
+  padding: 2px 4px;
+  border: 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--border) 70%, transparent);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: text;
+}
+.line:hover {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.glyph {
+  display: inline-flex;
+  color: var(--ink);
+}
+
+.glyph svg {
+  overflow: visible;
+}
+
+/* 건너뛰기(점선 ○)는 보기에서 조금 진하게 */
+.glyph :global(circle[stroke-dasharray]) {
+  opacity: 1;
+}
+
+.round {
+  min-width: 40px;
+  margin-right: 4px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.start {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.text {
+  white-space: pre-wrap;
+}
+
+.count {
+  margin-left: 4px;
+  color: var(--muted);
+}
+
+.empty,
+.hint {
+  margin: 6px 4px 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+}

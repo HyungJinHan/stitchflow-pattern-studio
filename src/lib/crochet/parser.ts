@@ -19,6 +19,40 @@ import { stitchCount } from './validate';
 
 const STITCH_RE = new RegExp(`^(?:(뒷이랑|앞이랑)\\s*)?(${aliasPattern()})`, 'i');
 const IRANG_RE = /^이랑\s*뜨기/;
+/**
+ * 기호로 적은 뜨기 (문의 #40): × X x = 짧은뜨기, ∨ V v = 늘리기, ∧ Λ A = 줄이기, W = 3코 늘리기,
+ * T = 긴뜨기, Ŧ F = 한길긴뜨기, ○ O = 사슬, ● = 빼뜨기. 뒤에 글자가 이어지면(영어 낱말 · «X자») 기호로 보지 않는다.
+ */
+const SYMBOL_RE = /^(?:(뒷이랑|앞이랑)\s*)?([×✕✖xXＸ∨vVＶ∧ΛＡAWＷTＴŦFＦ○◯〇OＯ●•])(?![A-Za-z\p{Script=Hangul}])/u;
+const SYMBOL_OF: Record<string, StitchId> = {
+  '×': 'sc', '✕': 'sc', '✖': 'sc', x: 'sc', X: 'sc', 'Ｘ': 'sc',
+  '∨': 'inc', v: 'inc', V: 'inc', 'Ｖ': 'inc',
+  '∧': 'dec', 'Λ': 'dec', A: 'dec', 'Ａ': 'dec',
+  W: 'inc3', 'Ｗ': 'inc3',
+  T: 'hdc', 'Ｔ': 'hdc',
+  'Ŧ': 'dc', F: 'dc', 'Ｆ': 'dc',
+  '○': 'ch', '◯': 'ch', '〇': 'ch', O: 'ch', 'Ｏ': 'ch',
+  '●': 'sl', '•': 'sl',
+};
+/** 곱하기로도 쓰는 글자 — 바로 앞이 숫자 · «코» · «번» · 닫는 괄호면 «x N 번» 뜻이라 기호로 보지 않는다 */
+const TIMES_CHARS = new Set(['×', '✕', '✖', 'x', 'X', 'Ｘ']);
+
+/** str 의 pos 자리에서 뜨기 하나(이름 · 기호)를 찾는다 */
+function matchStitch(str: string, pos: number): { sym: StitchId; loop?: LoopMod; len: number } | null {
+  const rest = str.slice(pos);
+  const sm = rest.match(STITCH_RE);
+  if (sm) {
+    const sym = lookupAlias(sm[2]);
+    if (sym) return { sym, loop: loopOf(sm[1]), len: sm[0].length };
+  }
+  const ym = rest.match(SYMBOL_RE);
+  if (ym) {
+    const before = str.slice(0, pos + (ym[0].length - ym[2].length)).trimEnd();
+    if (TIMES_CHARS.has(ym[2]) && /(?:\d|코|번|[)\]}）*])$/.test(before)) return null;
+    return { sym: SYMBOL_OF[ym[2]], loop: loopOf(ym[1]), len: ym[0].length };
+  }
+  return null;
+}
 const NUM_AFTER_RE = /^\s*(?:[x×X*]\s*)?(\d+)\s*(?:코|번|회|개|st|sts)?/;
 const NUM_BEFORE_RE = /^(\d+)\s*(?:코\s*)?(?=\S)/;
 const REPEAT_RE = /^\s*(?:(?:[x×X*]\s*(\d+)\s*(?:회|번)?)|(?:(\d+)\s*(?:회|번)))\s*(?:반복)?/;
@@ -295,18 +329,17 @@ function parseSeq(
       continue;
     }
 
-    const sm = rest.match(STITCH_RE);
+    const sm = matchStitch(str, pos);
     if (sm) {
       flushJunk();
-      const sym = lookupAlias(sm[2]);
-      pos += sm[0].length;
+      pos += sm.len;
       let n = 1;
       const na = str.slice(pos).match(NUM_AFTER_RE);
       if (na) {
         n = parseInt(na[1], 10);
         pos += na[0].length;
       }
-      pushN(tokens, sym, n, loopOf(sm[1]));
+      pushN(tokens, sm.sym, n, sm.loop);
       continue;
     }
 
@@ -340,4 +373,60 @@ function pushN(tokens: StitchToken[], sym: StitchId | null, n: number, loop?: Lo
   if (!sym || !STITCHES[sym]) return;
   const cap = Math.min(n, 500);
   for (let i = 0; i < cap; i++) tokens.push(loop ? { sym, loop } : { sym });
+}
+
+/** 기호 보기(문의 #40) 한 줄 조각 — 뜨기 이름 · 기호는 sym, 나머지는 원문 글자 그대로 */
+export type LineSegment =
+  | { kind: 'text'; text: string }
+  | { kind: 'round'; text: string }
+  | { kind: 'count'; text: string }
+  | { kind: 'start'; text: string }
+  | { kind: 'sym'; text: string; sym: StitchId; loop?: LoopMod };
+
+/** 서술형 한 줄을 기호 보기 조각으로 나눈다 (시작 줄 · 메모 줄은 글자 그대로) */
+export function symbolSegments(line: string): LineSegment[] {
+  const trimmed = line.trim();
+  if (!trimmed) return [];
+  if (START_RE.test(line)) return [{ kind: 'start', text: trimmed }];
+  if (trimmed.startsWith('#') || trimmed.startsWith('//')) return [{ kind: 'text', text: trimmed }];
+  const out: LineSegment[] = [];
+  let body = trimmed;
+  const pm = body.match(ROUND_PREFIX_RE);
+  if (pm) {
+    out.push({ kind: 'round', text: pm[0].trim() });
+    body = body.slice(pm[0].length);
+  }
+  let tail = '';
+  const em = body.match(EXPECT_TAIL_RE);
+  if (em) {
+    tail = body.slice(em.index).trim();
+    body = body.slice(0, em.index);
+  }
+  let text = '';
+  const flush = () => {
+    if (text) out.push({ kind: 'text', text });
+    text = '';
+  };
+  let pos = 0;
+  while (pos < body.length) {
+    const ir = body.slice(pos).match(IRANG_RE);
+    if (ir) {
+      flush();
+      out.push({ kind: 'sym', text: ir[0], sym: 'sc', loop: 'back' });
+      pos += ir[0].length;
+      continue;
+    }
+    const m = matchStitch(body, pos);
+    if (m) {
+      flush();
+      out.push({ kind: 'sym', text: body.slice(pos, pos + m.len), sym: m.sym, ...(m.loop ? { loop: m.loop } : {}) });
+      pos += m.len;
+      continue;
+    }
+    text += body[pos];
+    pos++;
+  }
+  flush();
+  if (tail) out.push({ kind: 'count', text: tail });
+  return out;
 }
