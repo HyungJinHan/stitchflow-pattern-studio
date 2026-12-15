@@ -71,9 +71,10 @@ export function HelpMenu({ items, hint = '도움말' }: { items: HelpItem[]; hin
             {(it.count ?? 0) > 0 ? (
               <span
                 aria-label={it.countHint ? `${it.countHint} (${it.count})` : `${it.count}개`}
-                className="ml-auto inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-destructive px-[5px] text-[11px] font-semibold leading-none text-white tabular-nums"
+                className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-[5px] text-[11px] font-semibold leading-none text-white tabular-nums"
               >
-                {it.count! > 99 ? '99+' : it.count}
+                {/* 숫자 글자 상자를 대문자 높이로 잘라 위아래 가운데에 (글꼴마다 위아래 여백이 달라 숫자가 뜨는 것 방지) */}
+                <span className="[text-box:trim-both_cap_alphabetic]">{it.count! > 99 ? '99+' : it.count}</span>
               </span>
             ) : (
               it.shortcut && <DropdownMenuShortcut className="tracking-normal">{it.shortcut}</DropdownMenuShortcut>
