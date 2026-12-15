@@ -48,6 +48,11 @@ export function describeTokens(tokens: StitchToken[]): string {
   return runLength(tokens);
 }
 
+/** 기둥포함 단은 기둥을 뺀 나머지를 적고 앞에 «기둥포함» 을 붙인다 (문의 #75) */
+function describeRound(tokens: StitchToken[]): string {
+  return tokens[0]?.standing ? `기둥포함 ${describeTokens(tokens.slice(1))}`.trim() : describeTokens(tokens);
+}
+
 export interface SerializableRound {
   tokens: StitchToken[];
 }
@@ -64,9 +69,9 @@ export function serializePattern(start: PatternStart, rounds: SerializableRound[
   // 연속으로 같은 단은 "4~8단" 으로 묶는다
   let i = 0;
   while (i < rounds.length) {
-    const desc = describeTokens(rounds[i].tokens);
+    const desc = describeRound(rounds[i].tokens);
     let j = i;
-    while (j + 1 < rounds.length && describeTokens(rounds[j + 1].tokens) === desc) j++;
+    while (j + 1 < rounds.length && describeRound(rounds[j + 1].tokens) === desc) j++;
     const label = j > i ? `${i + 1}~${j + 1}단` : `${i + 1}단`;
     const count = stitchCount(rounds[i].tokens);
     lines.push(`${label}: ${desc} (${count}코)`);

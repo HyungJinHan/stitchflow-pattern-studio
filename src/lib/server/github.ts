@@ -3,16 +3,18 @@ import type { IssueInput } from '@/lib/schemas';
 import {
   APP_FOOTER,
   inquiryStatus,
-  splitAppMark,
   splitAttachments,
+  splitAuthor,
   type IssueSummary,
   type IssueThread,
   type ThreadPost,
 } from '@/lib/issues';
 import { env, hasGithubApi } from './env';
+import { githubBotLogin, githubHeaders, hasGithubApp } from './githubAuth';
 
 // GitHub Issues 연동
-//  - GITHUB_TOKEN + GITHUB_REPO 가 있으면 서버에서 바로 이슈를 등록한다 (토큰은 브라우저로 나가지 않음)
+//  - 봇(GITHUB_APP_ID + GITHUB_APP_PRIVATE_KEY) 또는 GITHUB_TOKEN 이 있으면 서버에서 바로 이슈를 등록한다 (키는 브라우저로 나가지 않음)
+//  - 봇으로 올린 글은 봇 이름으로 구분되므로 끝에 앱 표시를 붙이지 않는다
 //  - 토큰이 없으면 내용이 채워진 "새 이슈" 페이지 URL 을 돌려준다 (사용자가 GitHub 에서 제출)
 
 const API = 'https://api.github.com';
@@ -30,16 +32,6 @@ export type CreateIssueResult =
   | { mode: 'created'; issue: IssueSummary }
   | { mode: 'prefill'; url: string };
 
-function headers(): HeadersInit {
-  const h: Record<string, string> = {
-    Accept: 'application/vnd.github+json',
-    'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'stitchflow',
-  };
-  if (env.githubToken) h.Authorization = `Bearer ${env.githubToken}`;
-  return h;
-}
-
 interface GhIssue {
   number: number;
   title: string;
@@ -50,6 +42,7 @@ interface GhIssue {
   labels: ({ name?: string } | string)[];
   pull_request?: unknown;
   body?: string | null;
+  user?: { login?: string; type?: string } | null;
 }
 
 interface GhComment {
@@ -57,7 +50,7 @@ interface GhComment {
   body?: string | null;
   created_at: string;
   issue_url: string;
-  user?: { type?: string } | null;
+  user?: { login?: string; type?: string } | null;
 }
 
 /** 앱 글인지 여부만 담은 댓글 (최신순) */
@@ -75,16 +68,20 @@ const toSummary = (i: GhIssue, recent: Brief[] = []): IssueSummary => ({
   lastReplyAt: recent.find((c) => !c.fromApp)?.createdAt ?? null,
 });
 
-const isBot = (c: GhComment) => c.user?.type === 'Bot';
+/** 다른 봇(배포 알림 등) 댓글은 문의 대화에서 뺀다 — 우리 봇 글은 남긴다 */
+const isOtherBot = (c: GhComment, bot: string | null) => c.user?.type === 'Bot' && c.user?.login !== bot;
 
-function toPost(id: number, body: string | null | undefined, createdAt: string): ThreadPost {
-  const { text, fromApp } = splitAppMark(body);
+function toPost(id: number, post: { body?: string | null; user?: { login?: string } | null }, createdAt: string, bot: string | null): ThreadPost {
+  const { text, fromApp } = splitAuthor({ body: post.body, login: post.user?.login }, bot);
   return { id, ...splitAttachments(text), fromApp, createdAt };
 }
 
+/** 앱 글 끝 표시 — 봇이면 이름으로 구분되니 붙이지 않는다 */
+const appFooter = () => (hasGithubApp() ? '' : APP_FOOTER);
+
 function failHint(status: number) {
   return status === 401
-    ? ' — GITHUB_TOKEN 이 만료되었거나 잘못되었습니다.'
+    ? ' — GITHUB_TOKEN(또는 봇 키)이 만료되었거나 잘못되었습니다.'
     : status === 403 || status === 429
       ? ' — 요청 한도 초과일 수 있습니다. GITHUB_TOKEN 을 넣으면 한도가 늘어납니다.'
       : '';
@@ -93,7 +90,7 @@ function failHint(status: number) {
 async function gh<T>(path: string, what: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API}/repos/${env.githubRepo}${path}`, {
     ...init,
-    headers: { ...headers(), ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { ...(await githubHeaders()), ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
     cache: 'no-store',
   });
   if (res.status === 404) throw Object.assign(new Error(`${what}: 찾을 수 없습니다.`), { status: 404 });
@@ -109,7 +106,7 @@ export async function createIssue(input: IssueInput): Promise<CreateIssueResult>
   if (!env.githubRepo) throw new Error('GITHUB_REPO 환경변수가 설정되지 않았습니다.');
   const label = ISSUE_LABELS[input.kind];
   const title = `${label.prefix} ${input.title}`;
-  const body = `${input.body}${APP_FOOTER}`;
+  const body = `${input.body}${appFooter()}`;
 
   if (!hasGithubApi()) {
     const q = new URLSearchParams({ title, body, labels: label.name });
@@ -118,7 +115,7 @@ export async function createIssue(input: IssueInput): Promise<CreateIssueResult>
 
   const res = await fetch(`${API}/repos/${env.githubRepo}/issues`, {
     method: 'POST',
-    headers: { ...headers(), 'Content-Type': 'application/json' },
+    headers: { ...(await githubHeaders()), 'Content-Type': 'application/json' },
     body: JSON.stringify({ title, body, labels: [label.name] }),
   });
   if (!res.ok) throw new Error(`GitHub 이슈 등록 실패 (${res.status}): ${await res.text()}`);
@@ -130,16 +127,17 @@ export async function listIssues(limit = 20): Promise<IssueSummary[]> {
   // GitHub 의 issues API 는 PR 도 함께 돌려주므로 넉넉히 받아 PR 을 거른 뒤 자른다.
   // 캐시하지 않는다: 문의 창은 가끔 열리므로 stale-while-revalidate 캐시면 늘 한 박자 늦은(옛) 목록이 보인다.
   // 상태(답변 대기 · 답변 있음)는 저장소 전체의 최근 댓글 100개로 한 번에 계산한다 (이슈마다 요청하지 않게).
-  const [issues, comments] = await Promise.all([
+  const [issues, comments, bot] = await Promise.all([
     gh<GhIssue[]>('/issues?state=all&per_page=100', 'GitHub 이슈 조회'),
     gh<GhComment[]>('/issues/comments?sort=created&direction=desc&per_page=100', 'GitHub 댓글 조회').catch(() => []),
+    githubBotLogin(),
   ]);
   const byIssue = new Map<number, Brief[]>();
   for (const c of comments) {
-    if (isBot(c)) continue;
+    if (isOtherBot(c, bot)) continue;
     const n = Number(c.issue_url.split('/').pop());
     const list = byIssue.get(n) ?? [];
-    list.push({ fromApp: splitAppMark(c.body).fromApp, createdAt: c.created_at });
+    list.push({ fromApp: splitAuthor({ body: c.body, login: c.user?.login }, bot).fromApp, createdAt: c.created_at });
     byIssue.set(n, list);
   }
   return issues
@@ -151,30 +149,31 @@ export async function listIssues(limit = 20): Promise<IssueSummary[]> {
 /** 문의 하나 — 본문과 댓글 전체 (시간순) */
 export async function getThread(number: number): Promise<IssueThread> {
   if (!env.githubRepo) throw new Error('GITHUB_REPO 환경변수가 설정되지 않았습니다.');
-  const [issue, comments] = await Promise.all([
+  const [issue, comments, bot] = await Promise.all([
     gh<GhIssue>(`/issues/${number}`, `문의 #${number} 조회`),
     gh<GhComment[]>(`/issues/${number}/comments?per_page=100`, `문의 #${number} 댓글 조회`),
+    githubBotLogin(),
   ]);
   if (issue.pull_request) throw Object.assign(new Error(`문의 #${number}: 찾을 수 없습니다.`), { status: 404 });
-  const posts = comments.filter((c) => !isBot(c)).map((c) => toPost(c.id, c.body, c.created_at));
+  const posts = comments.filter((c) => !isOtherBot(c, bot)).map((c) => toPost(c.id, c, c.created_at, bot));
   const recent = [...posts].reverse().map((p) => ({ fromApp: p.fromApp, createdAt: p.createdAt }));
   return {
     issue: toSummary(issue, recent),
-    first: toPost(issue.number, issue.body, issue.created_at),
+    first: toPost(issue.number, issue, issue.created_at, bot),
     comments: posts,
   };
 }
 
-/** 앱 사용자의 답글 — 서버 토큰으로 대신 올리고 끝에 앱 표시를 붙인다 */
+/** 앱 사용자의 답글 — 봇(또는 서버 토큰)으로 대신 올린다. 토큰일 때만 끝에 앱 표시 */
 export async function addComment(number: number, body: string): Promise<ThreadPost> {
   if (!env.githubRepo) throw new Error('GITHUB_REPO 환경변수가 설정되지 않았습니다.');
-  if (!hasGithubApi()) throw new Error('GITHUB_TOKEN 이 없어 앱에서 답글을 달 수 없습니다.');
+  if (!hasGithubApi()) throw new Error('GitHub 봇 · 토큰이 없어 앱에서 답글을 달 수 없습니다.');
   const issue = await gh<GhIssue>(`/issues/${number}`, `문의 #${number} 조회`);
   if (issue.pull_request) throw Object.assign(new Error(`문의 #${number}: 찾을 수 없습니다.`), { status: 404 });
   if (issue.state === 'closed') throw Object.assign(new Error('해결된 문의에는 답글을 달 수 없어요. 새 문의를 남겨 주세요.'), { status: 409 });
   const c = await gh<GhComment>(`/issues/${number}/comments`, '답글 등록', {
     method: 'POST',
-    body: JSON.stringify({ body: `${body.trim()}${APP_FOOTER}` }),
+    body: JSON.stringify({ body: `${body.trim()}${appFooter()}` }),
   });
-  return toPost(c.id, c.body, c.created_at);
+  return toPost(c.id, c, c.created_at, await githubBotLogin());
 }

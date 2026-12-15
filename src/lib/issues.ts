@@ -9,6 +9,18 @@ export const APP_FOOTER = `\n\n---\n_${APP_MARK}_`;
 
 const FOOTER_RE = /\s*\n-{3,}\s*\n_뜨개노트 앱에서 등록됨[^\n]*_\s*$/;
 
+/**
+ * 앱 사용자 글인지 — 봇(GitHub App)이 쓴 글이거나, 봇 전에 개인 토큰으로 올린 글(끝에 앱 표시)이면 앱 글.
+ * 앱 표시는 있으면 뗀다.
+ */
+export function splitAuthor(
+  post: { body?: string | null; login?: string | null },
+  botLogin: string | null,
+): { text: string; fromApp: boolean } {
+  const { text, fromApp } = splitAppMark(post.body);
+  return { text, fromApp: fromApp || (!!botLogin && post.login === botLogin) };
+}
+
 /** 글 끝의 앱 표시를 떼고, 앱에서 쓴 글인지 알려 준다 */
 export function splitAppMark(body: string | null | undefined): { text: string; fromApp: boolean } {
   const raw = (body ?? '').replace(/\r\n/g, '\n');

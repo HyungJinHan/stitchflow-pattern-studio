@@ -78,7 +78,7 @@ export function PrintSheet({
             <b>{STITCHES[s].label}</b> {STITCHES[s].name}
           </span>
         ))}
-        <span>※ 기둥 사슬·마무리 빼뜨기는 콧수 제외</span>
+        <span>※ 기둥 사슬·마무리 빼뜨기는 콧수 제외 («기둥포함» 단은 기둥을 첫 코로 셈)</span>
       </footer>
     </div>
   );
