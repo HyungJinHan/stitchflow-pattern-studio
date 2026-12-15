@@ -8,6 +8,7 @@ import type { ParseWarning } from '@/lib/crochet/types';
 import { usePatternView } from '@/hooks/usePatternView';
 import { insertSeparator, onInsertStitch, PATTERN_TEXT_ATTR } from '@/lib/client/patternInsert';
 import { stitchWord } from '@/lib/crochet/serialize';
+import { StartBadge } from './StartBadge';
 import { SymbolView } from './SymbolView';
 import styles from './Panel.module.css';
 
@@ -103,9 +104,9 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
   return (
     <section className={`${styles.section} ${styles.editor}`}>
       <div className={styles.sectionTitle}>
-        <span>서술형 도안</span>
+        <span className={styles.titleText}>서술형 도안</span>
+        <StartBadge label={startLabel} />
         <span className={styles.titleSide}>
-          <span className={styles.badge}>{startLabel}</span>
           <span className={styles.viewSeg} role="group" aria-label="서술형 도안 보기">
             <button type="button" aria-pressed={view === 'text'} onClick={() => setView('text')}>
               글자

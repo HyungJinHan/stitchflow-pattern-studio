@@ -14,11 +14,6 @@
   gap: 8px;
 }
 
-.badge {
-  color: var(--accent);
-  font-weight: 600;
-}
-
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -179,8 +174,33 @@
 
 .titleSide {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 8px;
+}
+
+.titleText {
+  white-space: nowrap;
+}
+
+/* 서술형 도안 제목 줄의 시작 방법 — 좁으면 «…» 로 줄이고, 마우스를 올리거나 누르면 말풍선으로 전체 (12-15 형진님) */
+.startBadge {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: right;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: default;
+}
+.startBadge[data-cut='true'] {
+  cursor: pointer;
 }
 /* 서술형 도안 «글자 | 기호» 보기 전환 (문의 #40) */
 .viewSeg {
@@ -191,6 +211,7 @@
   border: 1px solid var(--border);
 }
 .viewSeg button {
+  white-space: nowrap;
   padding: 1px 8px;
   border: 0;
   border-radius: 6px;
@@ -207,6 +228,7 @@
 }
 
 .guideBtn {
+  white-space: nowrap;
   padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid var(--accent);
