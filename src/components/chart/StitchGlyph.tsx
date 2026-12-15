@@ -163,6 +163,10 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
         ...(sym === 'dc_inc' ? [...slashes(0, base, -sp, top, 1, 'l'), ...slashes(0, base, sp, top, 1, 'r')] : []),
       ];
       break;
+    case 'sc3tog':
+      // 줄이기(∧)에 가운데 다리 하나 더 — 3자리에서 모아 1코
+      body = [line(-sp, base, 0, top, 'a'), line(0, base, 0, top, 'b'), line(sp, base, 0, top, 'c')];
+      break;
     case 'hdc_dec':
     case 'dc_dec':
       body = [
@@ -219,8 +223,14 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
     case 'hdc_bob3':
       body = cluster(3, false, false);
       break;
+    case 'hdc_bob4':
+      body = cluster(4, false, false);
+      break;
     case 'dc_bob3':
       body = cluster(3, true, false);
+      break;
+    case 'dc_bob4':
+      body = cluster(4, true, false);
       break;
     case 'dc_bob5':
       body = cluster(5, true, false);
@@ -230,6 +240,9 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       break;
     case 'hdc_pop5':
       body = cluster(5, false, true);
+      break;
+    case 'dc_pop4':
+      body = cluster(4, true, true);
       break;
     case 'dc_pop5':
       body = cluster(5, true, true);

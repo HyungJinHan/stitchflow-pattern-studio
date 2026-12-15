@@ -27,22 +27,27 @@ export const STITCHES: Record<StitchId, StitchInfo> = {
   inc:    { name: '짧은뜨기 늘리기',    short: '늘리기', label: '∨',  consume: 1, produce: 2, height: 1, counted: true },
   inc3:   { name: '짧은뜨기 3코 늘리기', short: '3코늘',  label: 'W',  consume: 1, produce: 3, height: 1, counted: true },
   dec:    { name: '짧은뜨기 줄이기',    short: '줄이기', label: '∧',  consume: 2, produce: 1, height: 1, counted: true },
+  // #37 (12-15): 짧은뜨기 3코 모아뜨기 — 3자리에 떠서 1코
+  sc3tog: { name: '짧은뜨기 3코 모아뜨기', short: '3코모아', label: '∧3', consume: 3, produce: 1, height: 1, counted: true },
   hdc_inc:{ name: '긴뜨기 늘리기',      short: '긴늘',   label: 'T∨', consume: 1, produce: 2, height: 2, counted: true },
   hdc_dec:{ name: '긴뜨기 줄이기',      short: '긴줄',   label: 'T∧', consume: 2, produce: 1, height: 2, counted: true },
   dc_inc: { name: '한길긴뜨기 늘리기',  short: '한길늘', label: 'Ŧ∨', consume: 1, produce: 2, height: 3, counted: true },
   dc_dec: { name: '한길긴뜨기 줄이기',  short: '한길줄', label: 'Ŧ∧', consume: 2, produce: 1, height: 3, counted: true },
   // 12-14 형진님 요청으로 추가 (기본 뜨기 표 · 동그라미 · 체크 표시)
-  dc_inc3:  { name: '한길긴뜨기 2코 늘려뜨기',  short: '한길3늘', label: 'ŦW',  consume: 1, produce: 3, height: 3, counted: true },
+  dc_inc3:  { name: '한길긴뜨기 3코 늘려뜨기',  short: '한길3늘', label: 'ŦW',  consume: 1, produce: 3, height: 3, counted: true },
   dc3tog:   { name: '한길긴뜨기 3코 모아뜨기',  short: '한길3모', label: 'Ŧ∧3', consume: 3, produce: 1, height: 3, counted: true },
   rsc:      { name: '되돌아 짧은뜨기',          short: '되돌아',  label: '×̃',  consume: 1, produce: 1, height: 1, counted: true },
   fpdc:     { name: '한길긴뜨기 앞걸어뜨기',    short: '앞걸어',  label: 'Ŧ앞', consume: 1, produce: 1, height: 3, counted: true },
   bpdc:     { name: '한길긴뜨기 뒤걸어뜨기',    short: '뒤걸어',  label: 'Ŧ뒤', consume: 1, produce: 1, height: 3, counted: true },
   // 구슬뜨기 · 팝콘뜨기: 한 자리에 여러 코를 떠서 1코로 모은다
   hdc_bob3: { name: '긴뜨기 3코 구슬뜨기',      short: '긴구슬3', label: '◯T3', consume: 1, produce: 1, height: 2, counted: true },
+  hdc_bob4: { name: '긴뜨기 4코 구슬뜨기',      short: '긴구슬4', label: '◯T4', consume: 1, produce: 1, height: 2, counted: true },
   dc_bob3:  { name: '한길긴뜨기 3코 구슬뜨기',  short: '한길구슬3', label: '◯Ŧ3', consume: 1, produce: 1, height: 3, counted: true },
+  dc_bob4:  { name: '한길긴뜨기 4코 구슬뜨기',  short: '한길구슬4', label: '◯Ŧ4', consume: 1, produce: 1, height: 3, counted: true },
   dc_bob5:  { name: '한길긴뜨기 5코 구슬뜨기',  short: '한길구슬5', label: '◯Ŧ5', consume: 1, produce: 1, height: 3, counted: true },
   hdc_pop4: { name: '긴뜨기 4코 팝콘뜨기',      short: '긴팝콘4', label: '⬭T4', consume: 1, produce: 1, height: 2, counted: true },
   hdc_pop5: { name: '긴뜨기 5코 팝콘뜨기',      short: '긴팝콘5', label: '⬭T5', consume: 1, produce: 1, height: 2, counted: true },
+  dc_pop4:  { name: '한길긴뜨기 4코 팝콘뜨기',  short: '한길팝콘4', label: '⬭Ŧ4', consume: 1, produce: 1, height: 3, counted: true },
   dc_pop5:  { name: '한길긴뜨기 5코 팝콘뜨기',  short: '한길팝콘5', label: '⬭Ŧ5', consume: 1, produce: 1, height: 3, counted: true },
   // 무늬 · 장식 (12-14 형진님이 뜨는 법을 권장안에 맡김 — 작성법에 적고, 틀리면 사용자 문의로 고친다)
   //  건너뛰기   : 이전 단 1자리를 비워 둔다 (코는 안 생김)
@@ -68,8 +73,8 @@ export interface StitchGroup {
 
 export const STITCH_GROUPS: StitchGroup[] = [
   { id: 'basic', title: '기본', syms: ['sc', 'hdc', 'dc', 'tr', 'ch', 'sl', 'rsc', 'sk'] },
-  { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'hdc_inc', 'hdc_dec', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog'] },
-  { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob3', 'dc_bob3', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop5'] },
+  { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'sc3tog', 'hdc_inc', 'hdc_dec', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog'] },
+  { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob3', 'hdc_bob4', 'dc_bob3', 'dc_bob4', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop4', 'dc_pop5'] },
   { id: 'post', title: '걸어뜨기', syms: ['fpdc', 'bpdc'] },
   { id: 'pattern', title: '무늬 · 장식', syms: ['shell5', 'pine7', 'xdc', 'picot', 'picot_sl'] },
 ];
@@ -82,7 +87,7 @@ export const ALL_SYMS: StitchId[] = STITCH_GROUPS.flatMap((g) => g.syms);
  * 기본 · 늘리기 · 줄이기는 예전 순서를 그대로 두고(짧은 → 늘리기 → 줄이기 …) 새 기호를 끝에 붙인다.
  */
 const CYCLES: StitchId[][] = [
-  ['sc', 'inc', 'dec', 'hdc', 'hdc_inc', 'dc', 'dc_inc', 'inc3', 'hdc_dec', 'dc_dec', 'tr', 'ch', 'sl', 'dc_inc3', 'dc3tog', 'rsc', 'sk'],
+  ['sc', 'inc', 'dec', 'hdc', 'hdc_inc', 'dc', 'dc_inc', 'inc3', 'hdc_dec', 'dc_dec', 'tr', 'ch', 'sl', 'dc_inc3', 'dc3tog', 'rsc', 'sk', 'sc3tog'],
   STITCH_GROUPS[2].syms,
   STITCH_GROUPS[3].syms,
   STITCH_GROUPS[4].syms,
@@ -106,8 +111,17 @@ const ALIASES: [string, StitchId][] = [
   ['2길긴뜨기', 'tr'], ['1길긴뜨기', 'dc'],
   ['1길긴뜨기1코늘려뜨기', 'dc_inc'], ['1길긴뜨기늘려뜨기', 'dc_inc'], ['한길긴뜨기1코늘려뜨기', 'dc_inc'],
   ['1길긴뜨기2코모아뜨기', 'dc_dec'], ['1길긴뜨기모아뜨기', 'dc_dec'],
-  ['짧은뜨기1코늘려뜨기', 'inc'], ['짧은뜨기2코늘려뜨기', 'inc3'],
-  ['한길긴뜨기2코늘려뜨기', 'dc_inc3'], ['1길긴뜨기2코늘려뜨기', 'dc_inc3'], ['한길긴뜨기3코넣어뜨기', 'dc_inc3'], ['1길긴뜨기3코넣어뜨기', 'dc_inc3'],
+  // «N코 늘려뜨기 · N코 넣어뜨기» = 한 자리에 N코 (1→N) — #37 (12-15) 문의 표기에 맞춤
+  ['짧은뜨기1코늘려뜨기', 'inc'], ['짧은뜨기2코늘려뜨기', 'inc'], ['짧은뜨기2코넣어뜨기', 'inc'],
+  ['짧은뜨기3코늘려뜨기', 'inc3'], ['짧은뜨기3코넣어뜨기', 'inc3'], ['3코늘려뜨기', 'inc3'], ['3코넣어뜨기', 'inc3'],
+  ['2코늘려뜨기', 'inc'], ['2코넣어뜨기', 'inc'],
+  ['긴뜨기2코늘려뜨기', 'hdc_inc'], ['긴뜨기2코넣어뜨기', 'hdc_inc'],
+  ['한길긴뜨기2코늘려뜨기', 'dc_inc'], ['1길긴뜨기2코늘려뜨기', 'dc_inc'], ['한길긴뜨기2코넣어뜨기', 'dc_inc'], ['1길긴뜨기2코넣어뜨기', 'dc_inc'],
+  ['한길긴뜨기3코늘려뜨기', 'dc_inc3'], ['1길긴뜨기3코늘려뜨기', 'dc_inc3'], ['한길긴뜨기3코넣어뜨기', 'dc_inc3'], ['1길긴뜨기3코넣어뜨기', 'dc_inc3'],
+  ['짧은뜨기3코모아뜨기', 'sc3tog'], ['3코모아뜨기', 'sc3tog'], ['짧은뜨기3코줄이기', 'sc3tog'],
+  ['긴뜨기4코구슬뜨기', 'hdc_bob4'],
+  ['한길긴뜨기4코구슬뜨기', 'dc_bob4'], ['1길긴뜨기4코구슬뜨기', 'dc_bob4'],
+  ['한길긴뜨기4코팝콘뜨기', 'dc_pop4'], ['1길긴뜨기4코팝콘뜨기', 'dc_pop4'],
   ['한길긴뜨기3코모아뜨기', 'dc3tog'], ['1길긴뜨기3코모아뜨기', 'dc3tog'],
   ['되돌아짧은뜨기', 'rsc'], ['되돌아뜨기', 'rsc'],
   ['한길긴뜨기앞걸어뜨기', 'fpdc'], ['1길긴뜨기앞걸어뜨기', 'fpdc'], ['앞걸어뜨기', 'fpdc'],

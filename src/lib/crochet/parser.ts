@@ -30,7 +30,7 @@ const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|
 const EACH_RE = /(?:(?:한|1|각|매|모든)\s*코\s*(?:에|마다)\s*(?:(?:하나|한\s*코|1\s*코|한\s*개|1\s*개)\s*씩)?|코\s*마다\s*(?:하나|한\s*코|1\s*코)\s*씩|(?:한|1)\s*코\s*씩)/;
 /** 늘리기 · 줄이기 기호의 기본 코 */
 const BASE_OF: Partial<Record<StitchId, StitchId>> = {
-  inc: 'sc', inc3: 'sc', dec: 'sc', hdc_inc: 'hdc', hdc_dec: 'hdc', dc_inc: 'dc', dc_dec: 'dc', dc_inc3: 'dc', dc3tog: 'dc',
+  inc: 'sc', inc3: 'sc', dec: 'sc', sc3tog: 'sc', hdc_inc: 'hdc', hdc_dec: 'hdc', dc_inc: 'dc', dc_dec: 'dc', dc_inc3: 'dc', dc3tog: 'dc',
 };
 
 /** 이전 단에서 가장 많이 쓴 기본 코 (사슬 · 빼뜨기 제외) */
