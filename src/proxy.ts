@@ -41,5 +41,6 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'],
+  // brand/ (워터마크 · 모닉 아이콘) 은 공개 저장소에도 있는 그림이라 로그인 전 화면(카피라이트)에서도 보이게 둔다
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|brand/).*)'],
 };
