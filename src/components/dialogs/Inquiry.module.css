@@ -400,3 +400,112 @@
     max-width: 92%;
   }
 }
+
+/* ── 글 편집기 (작성 | 미리보기 + 꾸미기 도구, GitHub 댓글 편집기 방식) ── */
+.editor {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.editor:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.editorBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 6px 0 4px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.editorTabs {
+  display: flex;
+  flex: none;
+}
+.editorTab {
+  padding: 8px 10px 7px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.editorTab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+.editorTools {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.editorTool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.editorTool svg {
+  width: 15px;
+  height: 15px;
+}
+.editorTool:hover:not(:disabled) {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.editorGap {
+  margin-left: 8px;
+}
+.editorPreview {
+  min-height: 170px;
+  max-height: 320px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  font-size: 13.5px;
+}
+.editorPreviewCompact {
+  min-height: 64px;
+  max-height: 160px;
+}
+.editorEmpty {
+  margin: 0;
+  color: var(--muted);
+}
+/* 답글 칸: 휴대폰에서는 도구 줄이 길어 탭 아래로 내린다 */
+@media (max-width: 520px) {
+  .editorCompact .editorBar {
+    flex-wrap: wrap;
+    padding-bottom: 2px;
+  }
+  .editorCompact .editorTools {
+    order: 3;
+    width: 100%;
+  }
+}
+/* 휴대폰: 답글 편집기를 한 줄 전체로, «보내기» 는 그 아래 오른쪽 */
+@media (max-width: 520px) {
+  .compose {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .compose > button {
+    align-self: flex-end;
+  }
+}
