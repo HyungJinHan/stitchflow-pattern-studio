@@ -158,6 +158,8 @@ npm run build     # 프로덕션 빌드
    | `CRON_SECRET` | 임의의 긴 문자열 |
 
 3. Deploy → 이후 `main` 에 push 할 때마다 자동 배포
+   - `main` 만 배포한다 — `vercel.json` 의 `git.deploymentEnabled` 가 `develop` · 작업 브랜치(`feature/**` 등)의 미리보기 배포를 끈다 (무료 플랜의 하루 배포 횟수 · 저장 공간 한도)
+   - 권장: Project Settings → Deployment Retention Policy 에서 Canceled · Errored · Pre-Production 보관 기간을 가장 짧게
 
 ## 접근 제어
 
