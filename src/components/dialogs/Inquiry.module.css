@@ -71,9 +71,10 @@
   flex: 1;
 }
 .itemTitle {
-  /* 새 답변 점을 글자 줄 가운데에 맞추려고 flex (vertical-align 은 한글에서 아래로 처짐) */
+  /* 새 답변 점은 줄 상자가 아니라 글자에 맞춘다: 기준선에 올리고 대문자 높이의 절반만큼 띄움
+     (줄 상자 가운데는 글꼴마다 달라 맥에서는 점이 아래로 처져 보였다) */
   display: flex;
-  align-items: center;
+  align-items: baseline;
   min-width: 0;
   font-weight: 600;
 }
@@ -120,17 +121,20 @@
   flex: none;
   width: 7px;
   height: 7px;
+  /* 기준선 정렬에서 점 아래 끝이 기준선 → 점 가운데가 글자 가운데(대문자 높이의 절반)에 오게 */
+  margin-bottom: calc(0.35em - 3.5px);
+  margin-bottom: calc(0.5cap - 3.5px);
   margin-left: 6px;
   border-radius: 50%;
   background: var(--err);
 }
 .legend {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 4px;
 }
 .legend .dot {
-  margin: 0;
+  margin-left: 0;
 }
 
 .foot {
