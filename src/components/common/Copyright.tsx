@@ -7,7 +7,7 @@ const OWNER = 'HyungJinHan';
 /** GitHub 공개 아바타 (프로필 사진을 바꾸면 따라 바뀜) — 사용자 번호 주소라 이름이 바뀌어도 유지된다. s=40: 작은 크기로 받기 */
 const AVATAR = 'https://avatars.githubusercontent.com/u/104360734?s=40&v=4';
 /** 함께하는 곳 «모닉» — 워터마크 털실 공을 흰 배경 원형 아이콘으로 (public/brand/monic.png) */
-const PARTNER = { name: '모닉', icon: '/brand/monic.png' };
+const PARTNER = { name: '모닉', icon: '/brand/monic.png', href: 'https://www.instagram.com/jhs7304/' };
 
 /**
  * «(아바타) © 2026 HyungJinHan × (털실) 모닉» — GitHub 아래쪽 표기처럼, 협업 표기는 × 로 잇는다. 연도는 지금 날짜에서 읽어 해마다 저절로 바뀐다.
@@ -53,11 +53,16 @@ export function Copyright({ className }: { className?: string }) {
       <span aria-hidden className="text-muted-foreground/70">
         ×
       </span>
-      <span className="flex items-center gap-1.5">
+      <a
+        href={PARTNER.href}
+        target="_blank"
+        rel="noreferrer"
+        className="group flex items-center gap-1.5 text-muted-foreground no-underline hover:text-foreground"
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={PARTNER.icon} alt="" width={16} height={16} className="size-4 rounded-full border border-border bg-white" />
-        <span>{PARTNER.name}</span>
-      </span>
+        <span className="group-hover:underline">{PARTNER.name}</span>
+      </a>
     </footer>
   );
 }
