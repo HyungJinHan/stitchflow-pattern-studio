@@ -122,13 +122,23 @@ npm run build     # 프로덕션 빌드
 > 테이블은 RLS 로 잠겨 있고 정책이 없어서 공개 anon 키로는 접근할 수 없습니다. 서버(API 라우트)만 service_role 키로 접근합니다.
 > 무료 플랜은 7일간 요청이 없으면 일시정지되는데, Vercel Cron 이 매일 `/api/health` 를 호출해 방지합니다.
 
-### 2. GitHub 토큰 (이슈 등록용, 선택)
+### 2. GitHub 봇 (문의 등록용, 선택)
 
-GitHub → Settings → Developer settings → **Fine-grained tokens** → Generate
-- Repository access: `stitchflow-pattern-studio` 만
-- Permissions: **Issues: Read and write**
+앱 사용자의 문의 · 답글을 **봇 이름(`<앱 이름>[bot]`)** 으로 올려, GitHub 에서 직접 쓴 개발자 답변과 이름만으로 나뉘게 합니다.
 
-토큰이 없으면 앱이 내용이 채워진 "새 이슈" 페이지를 열어 주고, GitHub 에서 직접 제출하는 방식으로 동작합니다.
+1. GitHub → Settings → Developer settings → **GitHub Apps** → New GitHub App
+   - GitHub App name: 예) `stitchflow-note` (영문 · 전 세계에서 겹치지 않는 이름. 글쓴이는 `stitchflow-note[bot]` 으로 보임)
+   - Homepage URL: 배포 주소
+   - Webhook: **Active 체크 해제**
+   - Repository permissions → **Issues: Read and write** (Metadata: Read 는 자동)
+   - Where can this GitHub App be installed: **Only on this account**
+2. 만든 뒤 화면 위쪽 **App ID** 를 적어 두고, 아래 **Generate a private key** → `.pem` 파일이 내려받아짐
+3. 왼쪽 **Install App** → 내 계정 Install → **Only select repositories** → `stitchflow-pattern-studio`
+4. 환경변수 `GITHUB_APP_ID` = App ID, `GITHUB_APP_PRIVATE_KEY` = `.pem` 파일 내용 전체
+
+봇 대신 개인 토큰도 됩니다(글이 토큰 주인 이름으로 올라가고 끝에 «뜨개노트 앱에서 등록됨» 표시): Settings → Developer settings → **Fine-grained tokens** → 저장소 `stitchflow-pattern-studio` 만, **Issues: Read and write** → `GITHUB_TOKEN`.
+
+둘 다 없으면 앱이 내용이 채워진 "새 이슈" 페이지를 열어 주고, GitHub 에서 직접 제출하는 방식으로 동작합니다.
 
 ### 3. Vercel
 
@@ -140,7 +150,9 @@ GitHub → Settings → Developer settings → **Fine-grained tokens** → Gener
    | `SUPABASE_URL` | Supabase Project URL |
    | `SUPABASE_SERVICE_ROLE_KEY` | service_role 키 |
    | `GITHUB_REPO` | `HyungJinHan/stitchflow-pattern-studio` |
-   | `GITHUB_TOKEN` | 위에서 만든 토큰 |
+   | `GITHUB_APP_ID` | 봇 App ID (2 단계) |
+   | `GITHUB_APP_PRIVATE_KEY` | 봇 `.pem` 파일 내용 전체 |
+   | `GITHUB_TOKEN` | (봇을 안 쓸 때만) 개인 토큰 |
    | `SESSION_SECRET` | 임의의 긴 문자열 (필수, 16자 이상) |
    | `CRON_SECRET` | 임의의 긴 문자열 |
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_FOOTER, hasNewReply, newReplyCount, inquiryStatus, splitAppMark, splitAttachments } from './issues';
+import { APP_FOOTER, hasNewReply, newReplyCount, inquiryStatus, splitAppMark, splitAttachments, splitAuthor } from './issues';
 
 const issueBody = `시작을 원형뜨기 따로 매직링 따로
 
@@ -59,5 +59,21 @@ describe('newReplyCount — 도움말 메뉴 새 답변 수', () => {
   it('본 시각 뒤에 온 답변만 센다', () => {
     expect(newReplyCount(issues, { 1: '2026-12-15T01:00:00Z', 2: '2026-12-15T01:30:00Z' })).toBe(1);
     expect(newReplyCount(issues, { 1: '2026-12-15T01:00:00Z', 2: '2026-12-15T02:00:00Z' })).toBe(0);
+  });
+});
+
+describe('splitAuthor — 봇 글 · 예전 앱 표시 글을 앱 사용자 글로', () => {
+  const bot = 'stitchflow-note[bot]';
+  it('봇이 쓴 글은 앱 글', () => {
+    expect(splitAuthor({ body: '부호 하나 더', login: bot }, bot)).toEqual({ text: '부호 하나 더', fromApp: true });
+  });
+  it('형진님이 GitHub 에서 쓴 글은 개발자 답변', () => {
+    expect(splitAuthor({ body: '감사해요', login: 'HyungJinHan' }, bot).fromApp).toBe(false);
+  });
+  it('봇 전에 토큰으로 올린 글은 앱 표시로 앱 글', () => {
+    expect(splitAuthor({ body: `예전 글${APP_FOOTER}`, login: 'HyungJinHan' }, bot)).toEqual({ text: '예전 글', fromApp: true });
+  });
+  it('봇을 안 쓰면 앱 표시로만 가린다', () => {
+    expect(splitAuthor({ body: '글', login: 'HyungJinHan' }, null).fromApp).toBe(false);
   });
 });
