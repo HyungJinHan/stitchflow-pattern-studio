@@ -22,13 +22,16 @@ export function chartInfo(part: PartShape, report: PatternReport): string {
 /** 저장 · 출력 아래쪽 범례 한 줄 */
 export function chartLegend(part: PartShape, showSlip: boolean): string {
   if (part.shape === 'flat') return '○ 기둥 사슬 · 화살표: 뜨는 방향 (홀수 단 ←, 짝수 단 →)';
-  if (part.join === 'spiral') return '● 단 시작 표시 · 나선뜨기 (기둥 사슬 · 빼뜨기 없음)';
+  if (part.join === 'spiral') {
+    if (part.shape === 'square') return '▼ 단 시작 표시 · 나선뜨기 (기둥 사슬 · 빼뜨기 없음)';
+    return `▼ 시작 · 빨간 눈금: 단이 바뀌는 자리 · 나선뜨기 (기둥 사슬 · 빼뜨기 없이 이어 뜸${showSlip ? ', 끝에 빼뜨기 ● 1코' : ''})`;
+  }
   return showSlip ? '● 12시 이음선: 기둥 사슬(○) + 빼뜨기(●)' : '○ 12시 이음선: 기둥 사슬 (빼뜨기로 닫음)';
 }
 
 /** 편집기 위 «시작» 표시 */
 export function startLabel(parsed: ParsedPattern, part: PartShape): string {
-  if (parsed.start.type === 'magic') return '매직링 시작';
+  if (parsed.start.type === 'magic') return parsed.start.ring === 'joined' ? '원형뜨기 시작 (빼뜨기 마무리)' : '매직링 시작';
   if (parsed.start.type === 'chain') return `기초 사슬 ${parsed.start.chains}코`;
   if (parsed.start.type === 'join') return '다리 잇기';
   return SHAPE_LABEL[part.shape];

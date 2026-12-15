@@ -9,19 +9,19 @@ export interface Preset {
 
 export const PRESETS: Record<string, Preset> = {
   circle: {
-    label: '원형 (매직링)',
+    label: '원형 (빼뜨기 마무리)',
     shape: 'circle',
     join: 'joined',
     text: [
-      '시작: 매직링',
-      '1단: 매직링에 짧은뜨기 6코 (6코)',
+      '시작: 원형뜨기',
+      '1단: 짧은뜨기 6코 (6코)',
       '2단: 늘리기 6번 (12코)',
       '3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)',
       '4단: (짧은뜨기 2, 늘리기 1) x 6 (24코)',
     ].join('\n'),
   },
   amigurumi: {
-    label: '인형 머리 (나선)',
+    label: '인형 머리 (매직링 나선)',
     shape: 'circle',
     join: 'spiral',
     text: [

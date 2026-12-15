@@ -221,7 +221,13 @@ export function Studio({ projectId }: { projectId: string }) {
                 <b>{part.name}</b> · {report.rounds.length}단 · 마지막 단 {lastStitches(report)}코
               </span>
               <span className={styles.legend}>
-                <i className={styles.seamDot} /> 12시 이음선: 기둥 사슬(○){showSlip ? ' + 빼뜨기(●)' : ''}
+                {part.join === 'spiral' && part.shape !== 'flat' ? (
+                  chartLegend(part, showSlip)
+                ) : (
+                  <>
+                    <i className={styles.seamDot} /> 12시 이음선: 기둥 사슬(○){showSlip ? ' + 빼뜨기(●)' : ''}
+                  </>
+                )}
               </span>
             </footer>
           </main>

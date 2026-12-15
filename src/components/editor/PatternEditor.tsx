@@ -8,7 +8,8 @@ import type { ParseWarning } from '@/lib/crochet/types';
 import styles from './Panel.module.css';
 
 const SNIPPETS = [
-  { label: '시작: 매직링', text: '시작: 매직링' },
+  { label: '시작: 매직링 (나선)', text: '시작: 매직링' },
+  { label: '시작: 원형뜨기', text: '시작: 원형뜨기' },
   { label: '시작: 사슬', text: '시작: 사슬 10코' },
   { label: '시작: 다리 잇기', text: '시작: 다리 잇기 (다리, 사슬 3)' },
   { label: '짧은뜨기', text: '짧은뜨기 6코' },

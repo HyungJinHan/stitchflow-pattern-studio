@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type AppConfig, type ProjectSummary } from '@/lib/client/api';
 import { defaultProjectData } from '@/lib/crochet/presets';
+import { alignRingStarts, applyPartPatch } from '@/lib/crochet/ringStart';
 import type { Part, Project, ProjectData } from '@/lib/crochet/types';
 import { hasChanges } from '@/lib/client/unsaved';
 
@@ -120,8 +121,10 @@ export function useProjectStore(projectIdParam: string) {
         const [cfg, p, list] = await Promise.all([api.config(), api.getProject(projectIdParam), api.listProjects()]);
         setConfig(cfg);
         projectId.current = p.id;
-        saved.current = { title: p.title, data: p.data };
-        setProject(p);
+        // 예전 작품: 매직링인데 빼뜨기로 닫던 원형은 «시작: 원형뜨기» 로 맞춰 둔다 (모양은 그대로, 문의 #39)
+        const data = alignRingStarts(p.data);
+        saved.current = { title: p.title, data };
+        setProject(data === p.data ? p : { ...p, data });
         setProjects(list);
       } catch (e) {
         const missing = e instanceof ApiError && e.status === 404;
@@ -174,7 +177,7 @@ export function useProjectStore(projectIdParam: string) {
 
   const updatePart = useCallback(
     (id: string, patch: Partial<Part>) =>
-      setData((d) => ({ ...d, parts: d.parts.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+      setData((d) => ({ ...d, parts: d.parts.map((p) => (p.id === id ? applyPartPatch(p, patch) : p)) })),
     [setData],
   );
 
