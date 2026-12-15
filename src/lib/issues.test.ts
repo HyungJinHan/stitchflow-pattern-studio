@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_FOOTER, hasNewReply, newReplyCount, inquiryStatus, splitAppMark, splitAttachments, splitAuthor } from './issues';
+import { APP_FOOTER, hasNewReply, isInquiryFilter, matchesFilter, newReplyCount, inquiryStatus, splitAppMark, splitAttachments, splitAuthor } from './issues';
 
 const issueBody = `시작을 원형뜨기 따로 매직링 따로
 
@@ -75,5 +75,19 @@ describe('splitAuthor — 봇 글 · 예전 앱 표시 글을 앱 사용자 글�
   });
   it('봇을 안 쓰면 앱 표시로만 가린다', () => {
     expect(splitAuthor({ body: '글', login: 'HyungJinHan' }, null).fromApp).toBe(false);
+  });
+});
+
+describe('문의 목록 거르기', () => {
+  const list = [{ status: 'waiting' as const }, { status: 'answered' as const }, { status: 'closed' as const }];
+  it('진행 중 = 답변 대기 · 답변 있음, 해결됨 = 닫힌 문의, 전체 = 모두', () => {
+    expect(list.filter((i) => matchesFilter(i, 'active')).map((i) => i.status)).toEqual(['waiting', 'answered']);
+    expect(list.filter((i) => matchesFilter(i, 'closed')).map((i) => i.status)).toEqual(['closed']);
+    expect(list.filter((i) => matchesFilter(i, 'all'))).toHaveLength(3);
+  });
+  it('저장된 값이 이상하면 거르기 값으로 보지 않는다', () => {
+    expect(isInquiryFilter('closed')).toBe(true);
+    expect(isInquiryFilter('done')).toBe(false);
+    expect(isInquiryFilter(null)).toBe(false);
   });
 });
