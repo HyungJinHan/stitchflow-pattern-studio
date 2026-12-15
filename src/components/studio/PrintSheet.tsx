@@ -3,7 +3,7 @@
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { computeLayout } from '@/lib/crochet/layout';
 import { partContext } from '@/lib/crochet/join';
-import { parsePattern } from '@/lib/crochet/parser';
+import { isMemoLine, parsePattern } from '@/lib/crochet/parser';
 import { SHAPE_LABEL } from '@/lib/crochet/presets';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { Project, StitchId } from '@/lib/crochet/types';
@@ -63,9 +63,16 @@ export function PrintSheet({
                 {part.text
                   .split('\n')
                   .filter((l) => l.trim())
-                  .map((l, i) => (
-                    <li key={i}>{l}</li>
-                  ))}
+                  .map((l, i) =>
+                    isMemoLine(l) ? (
+                      // 메모 줄은 도식에 기호로 안 그려지는 동작 — 주황 · 기울임으로 구분 (흑백 인쇄에서도 보이게, 문의 #70)
+                      <li key={i} className={styles.memo}>
+                        📝 {l.trim().replace(/^(?:#+|\/\/+)\s*/, '')}
+                      </li>
+                    ) : (
+                      <li key={i}>{l}</li>
+                    ),
+                  )}
                 <li className={styles.total}>합계 {report.total}코</li>
               </ol>
             </div>

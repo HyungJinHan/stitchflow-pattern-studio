@@ -23,6 +23,8 @@ const SNIPPETS = [
   { label: '뒷이랑', text: '뒷이랑 짧은뜨기 18코' },
   { label: '한길긴뜨기', text: '한길긴뜨기 3' },
 ];
+/** 기호가 없는 동작 · 실 바꾸기 등은 지금 줄 아래에 «#» 메모 줄로 (문의 #70) */
+const MEMO_SNIPPET = '# 메모: ';
 
 interface Props {
   text: string;
@@ -130,11 +132,16 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           value={text}
           spellCheck={false}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={'시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: 늘리기 6번 (12코)'}
+          placeholder={'시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: 늘리기 6번 (12코)\n# 메모: 기호가 없는 동작은 줄 앞에 # (예: 앞코를 바늘에 걸고 다음 코로)'}
         />
       )}
       {view === 'text' && (
-        <p className={styles.hint}>💡 커서를 둔 채 왼쪽 기호를 누르면 그 자리에 뜨기 이름이 들어갑니다. × 6 · V 6 처럼 기호로 적어도 됩니다.</p>
+        <>
+          <p className={styles.hint}>💡 커서를 둔 채 왼쪽 기호를 누르면 그 자리에 뜨기 이름이 들어갑니다. × 6 · V 6 처럼 기호로 적어도 됩니다.</p>
+          <p className={`${styles.hint} ${styles.memoHint}`}>
+            📝 기호가 없는 동작은 줄 앞에 <code>#</code> 을 붙여 메모로 — 예: <code># 3단 마지막: 앞코를 바늘에 걸고 다음 코로</code>
+          </p>
+        </>
       )}
       {view === 'text' && (
         <div className={styles.chips}>
@@ -143,6 +150,9 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
               + {s.label}
             </button>
           ))}
+          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onClick={() => insertLines(MEMO_SNIPPET)} title="지금 줄 아래에 메모 줄을 넣습니다 — 기호가 없는 동작은 메모로 적어 두세요">
+            + # 메모
+          </button>
         </div>
       )}
 
