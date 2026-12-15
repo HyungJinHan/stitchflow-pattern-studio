@@ -193,7 +193,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
                       <span className={`${s.badge} ${s[i.status]}`}>{STATUS_LABEL[i.status]}</span>
                       <span className={s.itemMain}>
                         <span className={s.itemTitle}>
-                          {i.title}
+                          <span className={s.itemTitleText}>{i.title}</span>
                           {hasNewReply(i, seen[i.number]) && <span className={s.dot} aria-label="새 답변" />}
                         </span>
                         <small>
@@ -208,7 +208,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
                 ))}
               </ul>
               <div className={s.foot}>
-                <span>
+                <span className={s.legend}>
                   <span className={s.dot} aria-hidden /> 새 답변
                 </span>
                 <span className={s.footTools}>
