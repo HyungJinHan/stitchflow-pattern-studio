@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
+import { useInquiryBadge } from '@/hooks/useInquiryBadge';
 import { LeaveDialog } from '@/components/dialogs/LeaveDialog';
 import { PhotoDialog } from '@/components/dialogs/PhotoDialog';
 import { WhatsNewDialog } from '@/components/dialogs/WhatsNewDialog';
@@ -49,6 +50,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const [useYarn, setUseYarn] = useState(false);
   const [zoom, setZoom] = useState(1.4);
   const [issueOpen, setIssueOpen] = useState(false);
+  const inquiryCount = useInquiryBadge();
   const [photoOpen, setPhotoOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
   const news = useReleaseNotice();
@@ -141,6 +143,7 @@ export function Studio({ projectId }: { projectId: string }) {
           onIssue={() => setIssueOpen(true)}
           onWhatsNew={news.show}
           newsDot={news.unseen}
+          inquiryCount={inquiryCount}
           onShortcuts={() => setKeysOpen(true)}
           onGuide={() => setGuide('top')}
           onSave={() => void save()}
