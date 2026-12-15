@@ -1,16 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkBreaks from 'remark-breaks';
-import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { StitchLoader } from '@/components/feedback/StitchLoader';
 import { api, type IssueSummary, type IssueThread, type ThreadPost } from '@/lib/client/api';
 import { STATUS_LABEL } from '@/lib/issues';
 import styles from './Dialog.module.css';
 import s from './Inquiry.module.css';
+import { MarkdownEditor } from './MarkdownEditor';
+import { MarkdownText } from './MarkdownText';
 
 interface Props {
   number: number;
@@ -28,23 +26,6 @@ interface Props {
 const when = (iso: string) =>
   new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
-/**
- * 글은 GitHub 처럼 마크다운으로 보여 준다 (표 · 체크박스 · 줄바꿈 그대로).
- * HTML 태그는 그리지 않는다(react-markdown 기본) — «현재 도안» 같은 <details> 첨부는 따로 꺼내 보여 준다.
- */
-function Markdown({ text }: { text: string }) {
-  return (
-    <div className={s.md}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkBreaks]}
-        components={{ a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer" /> }}
-      >
-        {text}
-      </ReactMarkdown>
-    </div>
-  );
-}
-
 function Post({ post, first }: { post: ThreadPost; first?: boolean }) {
   const mine = post.fromApp;
   return (
@@ -54,7 +35,7 @@ function Post({ post, first }: { post: ThreadPost; first?: boolean }) {
         {first && <span className={s.tag}>처음 문의</span>}
       </div>
       <div className={s.bubble}>
-        {post.text && <Markdown text={post.text} />}
+        {post.text && <MarkdownText text={post.text} />}
         {post.attachments.map((a, i) => (
           <details key={i} className={s.attach}>
             <summary>{a.summary}</summary>
@@ -156,19 +137,13 @@ export function IssueThreadView({ number, initial, canReply, onBack, onSeen, onI
               void send();
             }}
           >
-            <Textarea
-              className="field-sizing-content max-h-40 min-h-10 resize-none bg-secondary"
+            <MarkdownEditor
+              compact
               placeholder="답글을 적어 주세요…"
-              rows={1}
               value={text}
               maxLength={10_000}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                  e.preventDefault();
-                  void send();
-                }
-              }}
+              onChange={setText}
+              onSubmit={() => void send()}
             />
             <Button type="submit" disabled={busy || !text.trim()}>
               {busy ? '보내는 중…' : '보내기'}

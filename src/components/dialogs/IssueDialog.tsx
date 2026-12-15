@@ -1,7 +1,6 @@
 'use client';
 
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
@@ -11,6 +10,7 @@ import { readInquirySeen, shareInquiryList, writeInquirySeen } from '@/lib/clien
 import type { IssueInput } from '@/lib/schemas';
 import { Dialog } from './Dialog';
 import { IssueThreadView } from './IssueThreadView';
+import { MarkdownEditor } from './MarkdownEditor';
 import { StitchLoader } from '@/components/feedback/StitchLoader';
 import styles from './Dialog.module.css';
 import s from './Inquiry.module.css';
@@ -161,7 +161,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
                 ))}
               </div>
               <Input className="bg-secondary" placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} />
-              <Textarea className="field-sizing-fixed min-h-[170px] resize-y bg-secondary" placeholder="내용 (마크다운 지원)" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
+              <MarkdownEditor placeholder="내용을 적어 주세요 (마크다운 지원)" value={body} onChange={setBody} />
               {patternContext && (
                 <label className={styles.check}>
                   <Checkbox checked={attach} onCheckedChange={(v) => setAttach(v === true)} /> 현재 파츠 도안 첨부
