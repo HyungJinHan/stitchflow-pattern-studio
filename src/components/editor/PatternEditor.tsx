@@ -1,10 +1,14 @@
 'use client';
 
 import { Textarea } from '@/components/ui/textarea';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GuideDialog, type GuideTopic } from '@/components/dialogs/GuideDialog';
 import type { PatternReport } from '@/lib/crochet/validate';
 import type { ParseWarning } from '@/lib/crochet/types';
+import { usePatternView } from '@/hooks/usePatternView';
+import { insertSeparator, onInsertStitch, PATTERN_TEXT_ATTR } from '@/lib/client/patternInsert';
+import { stitchWord } from '@/lib/crochet/serialize';
+import { SymbolView } from './SymbolView';
 import styles from './Panel.module.css';
 
 const SNIPPETS = [
@@ -38,13 +42,14 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
   const guide = guideProp !== undefined ? guideProp : ownGuide;
   const setGuide = onGuide ?? setOwnGuide;
   const ref = useRef<HTMLTextAreaElement>(null);
+  const [view, setView] = usePatternView();
 
   const insert = (snippet: string) => {
     const ta = ref.current;
     if (!ta) return;
     const { selectionStart: a, selectionEnd: b, value } = ta;
     const before = value.slice(0, a);
-    const sep = before === '' || before.endsWith('\n') ? '' : before.endsWith(' ') ? '' : ', ';
+    const sep = insertSeparator(before);
     const next = before + sep + snippet + value.slice(b);
     onChange(next);
     requestAnimationFrame(() => {
@@ -73,6 +78,26 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
     });
   };
 
+  // 팔레트 기호를 누르면 (이 칸에 커서가 있을 때) 커서 자리에 뜨기 이름 (문의 #40)
+  const insertRef = useRef(insert);
+  insertRef.current = insert;
+  useEffect(() => onInsertStitch((sym) => insertRef.current(`${stitchWord({ sym })} `)), []);
+
+  /** 기호 보기에서 줄을 누르면 «글자» 보기의 그 줄 끝으로 */
+  const editLine = (line: number) => {
+    setView('text');
+    requestAnimationFrame(() => {
+      const ta = ref.current;
+      if (!ta) return;
+      const lines = ta.value.split('\n');
+      const pos = lines.slice(0, line + 1).join('\n').length;
+      ta.focus();
+      ta.setSelectionRange(pos, pos);
+      const lh = parseFloat(getComputedStyle(ta).lineHeight) || 20;
+      ta.scrollTop = Math.max(0, line * lh - ta.clientHeight / 2);
+    });
+  };
+
   const errors = report.rounds.filter((r) => r.status !== 'ok');
 
   return (
@@ -81,26 +106,44 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         <span>서술형 도안</span>
         <span className={styles.titleSide}>
           <span className={styles.badge}>{startLabel}</span>
+          <span className={styles.viewSeg} role="group" aria-label="서술형 도안 보기">
+            <button type="button" aria-pressed={view === 'text'} onClick={() => setView('text')}>
+              글자
+            </button>
+            <button type="button" aria-pressed={view === 'symbol'} onClick={() => setView('symbol')} title="뜨기를 도식과 같은 기호 그림으로 보기">
+              기호
+            </button>
+          </span>
           <button type="button" className={styles.guideBtn} onClick={() => setGuide('top')}>
             📖 작성법
           </button>
         </span>
       </div>
-      <Textarea
-        ref={ref}
-        className="field-sizing-fixed min-h-[190px] resize-y rounded-lg bg-secondary p-2.5 font-mono leading-relaxed"
-        value={text}
-        spellCheck={false}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={'시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: 늘리기 6번 (12코)'}
-      />
-      <div className={styles.chips}>
-        {SNIPPETS.map((s) => (
-          <button key={s.label} type="button" className={styles.chip} onClick={() => insert(s.text)}>
-            + {s.label}
-          </button>
-        ))}
-      </div>
+      {view === 'symbol' ? (
+        <SymbolView text={text} onEditLine={editLine} />
+      ) : (
+        <Textarea
+          ref={ref}
+          {...{ [PATTERN_TEXT_ATTR]: '' }}
+          className="field-sizing-fixed min-h-[190px] resize-y rounded-lg bg-secondary p-2.5 font-mono leading-relaxed"
+          value={text}
+          spellCheck={false}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={'시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: 늘리기 6번 (12코)'}
+        />
+      )}
+      {view === 'text' && (
+        <p className={styles.hint}>💡 커서를 둔 채 왼쪽 기호를 누르면 그 자리에 뜨기 이름이 들어갑니다. × 6 · V 6 처럼 기호로 적어도 됩니다.</p>
+      )}
+      {view === 'text' && (
+        <div className={styles.chips}>
+          {SNIPPETS.map((s) => (
+            <button key={s.label} type="button" className={styles.chip} onClick={() => insert(s.text)}>
+              + {s.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className={styles.report}>
         <div className={`${styles.reportHead} ${report.ok && !errors.length ? styles.ok : errors.some((e) => e.status === 'error') ? styles.err : styles.warn}`}>

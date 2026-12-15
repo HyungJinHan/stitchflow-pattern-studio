@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { DRAG_MIME } from '@/components/chart/ChartCanvas';
 import { StitchGlyph } from '@/components/chart/StitchGlyph';
+import { patternTextFocused, requestInsertStitch } from '@/lib/client/patternInsert';
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, glyphHeight } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './SymbolPalette.module.css';
@@ -25,6 +26,7 @@ const DEFAULT_OPEN: Record<string, boolean> = { used: true, basic: true, incdec:
  *  - 분류별로 묶고 제목을 누르면 접고 펼친다 (기기에 기억)
  *  - 한 줄에 2개
  *  - «이 도안» = 지금 파트에서 쓴 기호를 맨 위에
+ *  - 서술형 도안 칸에 커서가 있을 때 누르면 커서 자리에 뜨기 이름을 넣는다 (문의 #40)
  *  - 좁은 화면(휴대폰)은 이모지 키보드처럼 위에 분류 탭, 아래에 고른 분류의 기호 한 줄 (12-14 형진님 권장안)
  */
 export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
@@ -78,8 +80,15 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
         e.dataTransfer.setData('text/plain', sym);
         e.dataTransfer.effectAllowed = 'copy';
       }}
-      onClick={() => onToolChange(tool === sym ? null : sym)}
-      title={`${STITCHES[sym].name} — 끌어서 놓거나 눌러서 선택`}
+      // 서술형 도안 칸에 커서가 있으면 커서를 뺏지 않고(누르는 순간 포커스 유지) 글에 넣는다 (문의 #40)
+      onPointerDown={(e) => {
+        if (patternTextFocused()) e.preventDefault();
+      }}
+      onClick={() => {
+        if (requestInsertStitch(sym)) return;
+        onToolChange(tool === sym ? null : sym);
+      }}
+      title={`${STITCHES[sym].name} — 끌어서 놓거나 눌러서 선택 · 서술형 도안에 커서가 있으면 글에 넣기`}
     >
       <svg width="30" height="30" viewBox="-15 -15 30 30" aria-hidden>
         <StitchGlyph sym={sym} h={glyphHeight(sym)} spread={12} />

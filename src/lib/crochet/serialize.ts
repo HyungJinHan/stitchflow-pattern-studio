@@ -9,7 +9,8 @@ const tokenKey = (t: StitchToken) => `${t.sym}${t.loop ? ':' + t.loop : ''}`;
 /** 서술형 도안에서 흔히 쓰는 짧은 표기 */
 const TEXT_NAME: Partial<Record<StitchToken['sym'], string>> = { inc: '늘리기', dec: '줄이기', inc3: '3코 늘리기' };
 
-function stitchWord(t: StitchToken): string {
+/** 서술형 도안에 넣을 뜨기 이름 (팔레트 기호를 눌러 글에 넣을 때도 쓴다) */
+export function stitchWord(t: StitchToken): string {
   const prefix = t.loop === 'back' ? '뒷이랑 ' : t.loop === 'front' ? '앞이랑 ' : '';
   return prefix + (TEXT_NAME[t.sym] ?? STITCHES[t.sym].name);
 }
