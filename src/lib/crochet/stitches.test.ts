@@ -16,7 +16,8 @@ describe('기호 추가 (12-14)', () => {
     const cases: [string, string][] = [
       ['한길긴뜨기 3코 모아뜨기 1', 'dc3tog'],
       ['1길 긴뜨기 3코 모아뜨기 1', 'dc3tog'],
-      ['한길긴뜨기 2코 늘려뜨기 1', 'dc_inc3'],
+      ['한길긴뜨기 3코 늘려뜨기 1', 'dc_inc3'],
+      ['한길긴뜨기 3코 넣어뜨기 1', 'dc_inc3'],
       ['되돌아 짧은뜨기 1', 'rsc'],
       ['한길긴뜨기 앞걸어뜨기 1', 'fpdc'],
       ['1길 긴뜨기 뒤걸어뜨기 1', 'bpdc'],
@@ -35,6 +36,35 @@ describe('기호 추가 (12-14)', () => {
       const r = first(line);
       expect(r.tokens.map((t) => t.sym), line).toEqual([sym]);
     }
+  });
+
+  it('#37 (12-15): 남은 기호 4개 · «N코 늘려뜨기» = 한 자리에 N코', () => {
+    const cases: [string, string][] = [
+      ['긴뜨기 4코 구슬뜨기 1', 'hdc_bob4'],
+      ['한길긴뜨기 4코 구슬뜨기 1', 'dc_bob4'],
+      ['1길 긴뜨기 4코 구슬뜨기 1', 'dc_bob4'],
+      ['한길긴뜨기 4코 팝콘뜨기 1', 'dc_pop4'],
+      ['짧은뜨기 3코 모아뜨기 1', 'sc3tog'],
+      ['짧은뜨기 3코 늘려뜨기 1', 'inc3'],
+      ['짧은뜨기 3코 넣어뜨기 1', 'inc3'],
+      ['짧은뜨기 2코 늘려뜨기 1', 'inc'],
+      ['한길긴뜨기 2코 늘려뜨기 1', 'dc_inc'],
+      ['긴뜨기 2코 넣어뜨기 1', 'hdc_inc'],
+      ['한길긴뜨기 3코 모아뜨기 1', 'dc3tog'],
+      ['짧은뜨기 2코 모아뜨기 1', 'dec'],
+    ];
+    for (const [line, sym] of cases) {
+      expect(first(line).tokens.map((t) => t.sym), line).toEqual([sym]);
+    }
+    // 문의 그대로: «짧은뜨기 3코 늘려뜨기 2번» → 3코 늘리기 2번
+    const r = parsePattern('시작: 매직링\n1단: 짧은뜨기 3코 늘려뜨기 2번');
+    expect(r.warnings).toEqual([]);
+    expect(r.rounds[0].tokens.map((t) => t.sym)).toEqual(['inc3', 'inc3']);
+  });
+
+  it('짧은뜨기 3코 모아뜨기는 3자리에 1코', () => {
+    const p = parsePattern('시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: 짧은뜨기 3코 모아뜨기 2번 (2코)\n3단: 긴뜨기 4코 구슬뜨기 2코 (2코)');
+    expect(validatePattern(p, { shape: 'circle', join: 'joined' }).rounds.map((r) => r.status)).toEqual(['ok', 'ok', 'ok']);
   });
 
   it('이랑뜨기 = 뒷이랑 짧은뜨기', () => {
