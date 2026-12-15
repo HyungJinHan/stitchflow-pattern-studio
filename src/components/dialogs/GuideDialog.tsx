@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { StitchGlyph } from '@/components/chart/StitchGlyph';
-import { GUIDE_SECTIONS, GUIDE_WARNINGS } from '@/lib/crochet/guide';
+import { GUIDE_CHAPTERS, GUIDE_SECTIONS, GUIDE_WARNINGS, type GuideSection } from '@/lib/crochet/guide';
 import { STITCHES, STITCH_GROUPS, aliasesOf, glyphHeight } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { Dialog } from './Dialog';
@@ -20,11 +20,12 @@ interface Props {
   topic?: GuideTopic;
 }
 
-const TOC = [
-  ...GUIDE_SECTIONS.map((s) => ({ id: s.id, icon: s.icon, title: s.short })),
-  { id: 'stitches', icon: '📖', title: '코 이름' },
-  { id: 'warnings', icon: '🚨', title: '경고가 뜰 때' },
-];
+const EXTRA_TITLES: Record<string, string> = { stitches: '코 이름', warnings: '경고가 뜰 때' };
+const SECTION_BY_ID = new Map(GUIDE_SECTIONS.map((sec) => [sec.id, sec]));
+const shortOf = (id: string) => SECTION_BY_ID.get(id)?.short ?? EXTRA_TITLES[id] ?? id;
+
+/** 중목차를 순서대로 — 읽는 곳 표시에 쓴다 */
+const TOC = GUIDE_CHAPTERS.flatMap((ch) => ch.sections.map((id) => ({ id, chapter: ch.id })));
 
 function countNote(sym: StitchId): string {
   const s = STITCHES[sym];
@@ -65,10 +66,13 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
     });
   }, [open, topic, spy]);
 
-  const jump = (id: string) => {
+  const activeChapter = TOC.find((t) => t.id === active)?.chapter;
+
+  /** 중목차 id 를 표시하고, target(없으면 그 중목차)으로 스크롤 */
+  const jump = (id: string, target = id) => {
     setActive(id);
     pinned.current = Date.now() + 900;
-    body.current?.querySelector(`#guide-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    body.current?.querySelector(`#guide-${target}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
 
   return (
@@ -76,19 +80,25 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
       <div className={styles.layout}>
         <nav className={styles.toc} aria-label="목차">
           <div className={styles.tocLabel}>목차</div>
-          {TOC.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={styles.tocItem}
-              aria-current={active === t.id ? 'true' : undefined}
-              onClick={() => jump(t.id)}
-            >
-              <span className={styles.tocIcon} aria-hidden>
-                {t.icon}
-              </span>
-              {t.title}
-            </button>
+          {GUIDE_CHAPTERS.map((ch, i) => (
+            <div key={ch.id} className={styles.tocGroup}>
+              <button
+                type="button"
+                className={styles.tocChapter}
+                aria-current={activeChapter === ch.id ? 'true' : undefined}
+                onClick={() => jump(ch.sections[0], `ch-${ch.id}`)}
+              >
+                <span className={styles.tocIcon} aria-hidden>
+                  {ch.icon}
+                </span>
+                {i + 1}. {ch.title}
+              </button>
+              {ch.sections.map((id) => (
+                <button key={id} type="button" className={styles.tocItem} aria-current={active === id ? 'true' : undefined} onClick={() => jump(id)}>
+                  {shortOf(id)}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
 
@@ -101,119 +111,143 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
             <p className={styles.pageLead}>한 줄에 한 단씩 글로 적으면 도식으로 그려 줍니다. 예시의 «+ 넣기» 를 누르면 도안 입력란에 바로 들어갑니다.</p>
           </header>
 
-          {GUIDE_SECTIONS.map((sec) => (
-            <section key={sec.id} id={`guide-${sec.id}`} className={styles.section}>
-              <h3>
-                <span aria-hidden>{sec.icon}</span> {sec.title}
-              </h3>
-              {sec.callout && (
-                <div className={styles.callout} data-tone={sec.callout.tone ?? 'info'}>
-                  <span className={styles.calloutIcon} aria-hidden>
-                    {sec.callout.icon}
-                  </span>
-                  <p>{sec.callout.text}</p>
-                </div>
-              )}
-              <ul>
-                {sec.points.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
-              {sec.examples.map((ex) => (
-                <div key={ex.code} className={styles.code}>
-                  <div className={styles.codeBar}>
-                    <span className={styles.note}>{ex.note ?? '예시'}</span>
-                    <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} title="도안 입력란의 커서 자리에 넣습니다">
-                      + 넣기
-                    </Button>
-                  </div>
-                  <pre>{ex.code}</pre>
-                </div>
-              ))}
-            </section>
+          {GUIDE_CHAPTERS.map((ch, i) => (
+            <div key={ch.id} className={styles.chapter}>
+              <div id={`guide-ch-${ch.id}`} className={styles.chapterHead}>
+                <h2>
+                  <span aria-hidden>{ch.icon}</span> {i + 1}. {ch.title}
+                </h2>
+                <p>{ch.lead}</p>
+              </div>
+              {ch.sections.map((id) => {
+                if (id === 'stitches') return <Stitches key={id} />;
+                if (id === 'warnings') return <Warnings key={id} />;
+                const sec = SECTION_BY_ID.get(id);
+                return sec ? <Section key={id} sec={sec} onInsert={onInsert} /> : null;
+              })}
+            </div>
           ))}
-
-          <section id="guide-stitches" className={styles.section}>
-            <h3>
-              <span aria-hidden>📖</span> 코 이름
-            </h3>
-            <div className={styles.callout} data-tone="info">
-              <span className={styles.calloutIcon} aria-hidden>
-                💡
-              </span>
-              <p>아래 이름 중 아무거나 쓰면 됩니다. 띄어쓰기는 상관없습니다.</p>
-            </div>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>기호</th>
-                    <th>코</th>
-                    <th>이렇게 적어도 됩니다</th>
-                    <th>콧수</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {STITCH_GROUPS.map((g) => (
-                    <Fragment key={g.id}>
-                      <tr className={styles.groupRow}>
-                        <th colSpan={4}>{g.title}</th>
-                      </tr>
-                      {g.syms.map((sym) => (
-                        <tr key={sym}>
-                          <td>
-                            <svg width="28" height="28" viewBox="-14 -14 28 28" aria-hidden>
-                              <StitchGlyph sym={sym} h={glyphHeight(sym, true)} spread={11} />
-                            </svg>
-                          </td>
-                          <td className={styles.name}>{STITCHES[sym].name}</td>
-                          <td className={styles.aliases}>
-                            {aliasesOf(sym).join(' · ')}
-                            {sym === 'sc' && ' · (이랑뜨기 = 뒷이랑 짧은뜨기)'}
-                          </td>
-                          <td className={styles.count}>{countNote(sym)}</td>
-                        </tr>
-                      ))}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section id="guide-warnings" className={styles.section}>
-            <h3>
-              <span aria-hidden>🚨</span> 경고가 뜰 때
-            </h3>
-            <p className={styles.lead}>경고 문구를 누르면 까닭과 고치는 법이 펼쳐집니다.</p>
-            {GUIDE_WARNINGS.map((w) => (
-              <details key={w.message} className={styles.toggle}>
-                <summary>
-                  <span className={styles.warnMsg}>{w.message}</span>
-                </summary>
-                <div className={styles.toggleBody}>
-                  <p>{w.why}</p>
-                  <p>
-                    <b>고치는 법</b> {w.fix}
-                  </p>
-                  {w.wrong && (
-                    <div className={styles.compare}>
-                      <div>
-                        <span className={styles.bad}>틀린 예</span>
-                        <pre>{w.wrong}</pre>
-                      </div>
-                      <div>
-                        <span className={styles.good}>고친 예</span>
-                        <pre>{w.right}</pre>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </details>
-            ))}
-          </section>
         </div>
       </div>
     </Dialog>
+  );
+}
+
+function Callout({ icon, tone = 'info', children }: { icon: string; tone?: 'info' | 'warn'; children: React.ReactNode }) {
+  return (
+    <div className={styles.callout} data-tone={tone}>
+      <span className={styles.calloutIcon} aria-hidden>
+        {icon}
+      </span>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+function Section({ sec, onInsert }: { sec: GuideSection; onInsert: (code: string) => void }) {
+  return (
+    <section id={`guide-${sec.id}`} className={styles.section}>
+      <h3>{sec.title}</h3>
+      {sec.callout && (
+        <Callout icon={sec.callout.icon} tone={sec.callout.tone}>
+          {sec.callout.text}
+        </Callout>
+      )}
+      <ul>
+        {sec.points.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+      {sec.examples.map((ex) => (
+        <div key={ex.code} className={styles.code}>
+          <div className={styles.codeBar}>
+            <span className={styles.note}>{ex.note ?? '예시'}</span>
+            <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} title="도안 입력란의 커서 자리에 넣습니다">
+              + 넣기
+            </Button>
+          </div>
+          <pre>{ex.code}</pre>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Stitches() {
+  return (
+    <section id="guide-stitches" className={styles.section}>
+      <h3>코 이름</h3>
+      <Callout icon="💡">아래 이름 중 아무거나 쓰면 됩니다. 띄어쓰기는 상관없습니다.</Callout>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>기호</th>
+              <th>코</th>
+              <th>이렇게 적어도 됩니다</th>
+              <th>콧수</th>
+            </tr>
+          </thead>
+          <tbody>
+            {STITCH_GROUPS.map((g) => (
+              <Fragment key={g.id}>
+                <tr className={styles.groupRow}>
+                  <th colSpan={4}>{g.title}</th>
+                </tr>
+                {g.syms.map((sym) => (
+                  <tr key={sym}>
+                    <td>
+                      <svg width="28" height="28" viewBox="-14 -14 28 28" aria-hidden>
+                        <StitchGlyph sym={sym} h={glyphHeight(sym, true)} spread={11} />
+                      </svg>
+                    </td>
+                    <td className={styles.name}>{STITCHES[sym].name}</td>
+                    <td className={styles.aliases}>
+                      {aliasesOf(sym).join(' · ')}
+                      {sym === 'sc' && ' · (이랑뜨기 = 뒷이랑 짧은뜨기)'}
+                    </td>
+                    <td className={styles.count}>{countNote(sym)}</td>
+                  </tr>
+                ))}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Warnings() {
+  return (
+    <section id="guide-warnings" className={styles.section}>
+      <h3>경고가 뜰 때</h3>
+      <p className={styles.lead}>경고 문구를 누르면 까닭과 고치는 법이 펼쳐집니다.</p>
+      {GUIDE_WARNINGS.map((w) => (
+        <details key={w.message} className={styles.toggle}>
+          <summary>
+            <span className={styles.warnMsg}>{w.message}</span>
+          </summary>
+          <div className={styles.toggleBody}>
+            <p>{w.why}</p>
+            <p>
+              <b>고치는 법</b> {w.fix}
+            </p>
+            {w.wrong && (
+              <div className={styles.compare}>
+                <div>
+                  <span className={styles.bad}>틀린 예</span>
+                  <pre>{w.wrong}</pre>
+                </div>
+                <div>
+                  <span className={styles.good}>고친 예</span>
+                  <pre>{w.right}</pre>
+                </div>
+              </div>
+            )}
+          </div>
+        </details>
+      ))}
+    </section>
   );
 }

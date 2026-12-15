@@ -20,24 +20,43 @@
   font-weight: 600;
   color: var(--muted);
 }
+.tocGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 6px;
+}
+.tocChapter,
 .tocItem {
   display: flex;
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 5px 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--muted);
-  font-size: 12.5px;
   text-align: left;
   line-height: 1.35;
   cursor: pointer;
 }
+.tocChapter {
+  padding: 5px 8px;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.tocItem {
+  padding: 4px 8px 4px 33px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tocChapter:hover,
 .tocItem:hover {
   background: var(--panel-2);
   color: var(--text);
+}
+.tocChapter[aria-current='true'] {
+  color: var(--accent);
 }
 .tocItem[aria-current='true'] {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -80,18 +99,35 @@
   color: var(--muted);
 }
 
+.chapter {
+  padding-top: 26px;
+}
+.chapterHead {
+  scroll-margin-top: 2px;
+}
+.chapterHead h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.chapterHead p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
 .section {
-  padding: 18px 0 4px;
+  padding: 16px 0 4px;
   scroll-margin-top: 2px;
 }
 .section h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin: 0 0 8px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--border);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
 }
 .section ul {
@@ -301,7 +337,13 @@
   .tocLabel {
     display: none;
   }
+  .tocGroup {
+    margin: 0;
+  }
   .tocItem {
+    display: none;
+  }
+  .tocChapter {
     width: auto;
     flex: none;
     white-space: nowrap;
