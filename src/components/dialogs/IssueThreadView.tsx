@@ -1,6 +1,9 @@
 'use client';
 
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkBreaks from 'remark-breaks';
+import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { StitchLoader } from '@/components/feedback/StitchLoader';
@@ -25,14 +28,20 @@ interface Props {
 const when = (iso: string) =>
   new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
-/** **굵게** 만 살린 글 (나머지 마크다운은 그대로 보인다) */
-function RichText({ text }: { text: string }) {
+/**
+ * 글은 GitHub 처럼 마크다운으로 보여 준다 (표 · 체크박스 · 줄바꿈 그대로).
+ * HTML 태그는 그리지 않는다(react-markdown 기본) — «현재 도안» 같은 <details> 첨부는 따로 꺼내 보여 준다.
+ */
+function Markdown({ text }: { text: string }) {
   return (
-    <>
-      {text.split(/(\*\*[^*\n]+\*\*)/).map((part, i) =>
-        /^\*\*[^*\n]+\*\*$/.test(part) ? <b key={i}>{part.slice(2, -2)}</b> : <Fragment key={i}>{part}</Fragment>,
-      )}
-    </>
+    <div className={s.md}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkBreaks]}
+        components={{ a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer" /> }}
+      >
+        {text}
+      </ReactMarkdown>
+    </div>
   );
 }
 
@@ -45,7 +54,7 @@ function Post({ post, first }: { post: ThreadPost; first?: boolean }) {
         {first && <span className={s.tag}>처음 문의</span>}
       </div>
       <div className={s.bubble}>
-        {post.text && <RichText text={post.text} />}
+        {post.text && <Markdown text={post.text} />}
         {post.attachments.map((a, i) => (
           <details key={i} className={s.attach}>
             <summary>{a.summary}</summary>
