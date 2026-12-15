@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { api, type IssueSummary } from '@/lib/client/api';
-import { hasNewReply, STATUS_LABEL } from '@/lib/issues';
+import { hasNewReply, INQUIRY_FILTERS, isInquiryFilter, matchesFilter, STATUS_LABEL, type InquiryFilter } from '@/lib/issues';
 import { readInquirySeen, shareInquiryList, writeInquirySeen } from '@/lib/client/inquirySeen';
 import type { IssueInput } from '@/lib/schemas';
 import { Dialog } from './Dialog';
@@ -33,6 +33,17 @@ const KINDS: { value: IssueInput['kind']; label: string }[] = [
 type View = { mode: 'list' } | { mode: 'new' } | { mode: 'thread'; number: number };
 type List = { repo: string | null; api: boolean; issues: IssueSummary[]; error: string | null };
 
+/** 고른 거르기는 문의 창을 닫았다 열어도 유지한다 */
+const FILTER_KEY = 'stitchflow:inquiryFilter';
+function readFilter(): InquiryFilter {
+  try {
+    const v = localStorage.getItem(FILTER_KEY);
+    return isInquiryFilter(v) ? v : 'active';
+  } catch {
+    return 'active';
+  }
+}
+
 export const shortDate = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 
 /**
@@ -51,6 +62,15 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
   const [err, setErr] = useState<string | null>(null);
   const [list, setList] = useState<List | null>(null);
   const [seen, setSeen] = useState<Record<string, string>>({});
+  const [filter, setFilterState] = useState<InquiryFilter>('active');
+  const setFilter = (f: InquiryFilter) => {
+    setFilterState(f);
+    try {
+      localStorage.setItem(FILTER_KEY, f);
+    } catch {
+      /* 저장 못 해도 이번 창에서는 동작 */
+    }
+  };
 
   const [loading, setLoading] = useState(false);
   const reload = () => {
@@ -70,6 +90,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
     setErr(null);
     setView({ mode: 'list' });
     setSeen(readInquirySeen());
+    setFilterState(readFilter());
     reload();
   }, [open]);
 
@@ -109,6 +130,8 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
     }
   };
 
+  const issues = list?.issues ?? [];
+  const shown = issues.filter((i) => matchesFilter(i, filter));
   const current = view.mode === 'thread' ? list?.issues.find((i) => i.number === view.number) : undefined;
 
   return (
@@ -185,9 +208,26 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
                 </div>
               )}
               {(list?.error || (err && view.mode === 'list')) && <p className={styles.error}>{list?.error ?? err}</p>}
-              {list && !list.error && list.issues.length === 0 && <p className={styles.dim}>아직 문의가 없어요. «새 문의 쓰기»로 남겨 주세요.</p>}
+              {list && !list.error && issues.length > 0 && (
+                // GitHub 이슈 목록처럼 «진행 중 · 해결됨 · 전체» 거르기 (12-15 형진님)
+                <div className={s.filters} role="group" aria-label="문의 거르기">
+                  {INQUIRY_FILTERS.map((f) => {
+                    const inGroup = issues.filter((i) => matchesFilter(i, f.value));
+                    const hasNew = inGroup.some((i) => hasNewReply(i, seen[i.number]));
+                    return (
+                      <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
+                        {f.label} <span className={s.filterCount}>{inGroup.length}</span>
+                        {hasNew && filter !== f.value && <span className={s.dot} aria-label="새 답변 있음" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {list && !list.error && shown.length === 0 && (
+                <p className={styles.dim}>{INQUIRY_FILTERS.find((f) => f.value === (issues.length ? filter : 'all'))?.empty}</p>
+              )}
               <ul className={s.list}>
-                {list?.issues.map((i) => (
+                {shown.map((i) => (
                   <li key={i.number}>
                     <button type="button" className={s.item} onClick={() => setView({ mode: 'thread', number: i.number })}>
                       <span className={`${s.badge} ${s[i.status]}`}>{STATUS_LABEL[i.status]}</span>
