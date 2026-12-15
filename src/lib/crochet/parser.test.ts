@@ -8,7 +8,7 @@ const syms = (text: string, i = 0) => parsePattern(text).rounds[i].tokens.map((t
 describe('parsePattern', () => {
   it('매직링 시작과 기대 콧수를 읽는다', () => {
     const p = parsePattern('1단: 매직링에 짧은뜨기 6코 (6코)');
-    expect(p.start).toEqual({ type: 'magic', chains: 0 });
+    expect(p.start).toEqual({ type: 'magic', chains: 0, ring: 'spiral' });
     expect(p.rounds[0].tokens).toHaveLength(6);
     expect(p.rounds[0].expected).toBe(6);
     expect(p.warnings).toEqual([]);

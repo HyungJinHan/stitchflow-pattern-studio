@@ -85,9 +85,16 @@ describe('computeLayout - 원형', () => {
 });
 
 describe('computeLayout - 나선뜨기', () => {
-  it('기둥 사슬과 빼뜨기 없이 단 시작 표시만 한다', () => {
+  it('기둥 사슬 없이 처음에 시작 표시 하나 · 단마다 눈금 · 끝에 마무리 빼뜨기 하나', () => {
     const l = computeLayout(parsePattern(circle), { shape: 'circle', join: 'spiral' });
-    expect(l.rounds.every((r) => r.turning.length === 0 && r.slip === null && r.marker)).toBe(true);
+    const last = l.rounds.length - 1;
+    expect(l.rounds.every((r) => r.turning.length === 0 && r.tick)).toBe(true);
+    expect(l.rounds.every((r, i) => !!r.marker === (i === 0) && !!r.slip === (i === last))).toBe(true);
+  });
+
+  it('사각 모티브는 예전처럼 단마다 시작 표시 (동심 고리)', () => {
+    const l = computeLayout(parsePattern(circle), { shape: 'square', join: 'spiral' });
+    expect(l.rounds.every((r) => r.turning.length === 0 && r.slip === null && r.marker && !r.tick)).toBe(true);
   });
 });
 

@@ -53,7 +53,7 @@ export interface SerializableRound {
 
 export function serializePattern(start: PatternStart, rounds: SerializableRound[]): string {
   const lines: string[] = [];
-  if (start.type === 'magic') lines.push('시작: 매직링');
+  if (start.type === 'magic') lines.push(start.ring === 'joined' ? '시작: 원형뜨기' : '시작: 매직링');
   else if (start.type === 'chain') lines.push(`시작: 사슬 ${start.chains}코`);
   else if (start.type === 'join') {
     const names = (start.join?.names ?? ['다리']).join(' + ');

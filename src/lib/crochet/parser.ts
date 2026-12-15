@@ -1,11 +1,11 @@
 import { STITCHES, aliasPattern, lookupAlias, turningChainsFor } from './stitches';
-import { joinRingCount, type LoopMod, type ParseContext, type ParsedPattern, type PatternStart, type RepeatInfo, type StitchId, type StitchToken } from './types';
+import { joinRingCount, type JoinMode, type LoopMod, type ParseContext, type ParsedPattern, type PatternStart, type RepeatInfo, type StitchId, type StitchToken } from './types';
 import { stitchCount } from './validate';
 
 // 서술형 도안 텍스트 → 구조화된 도안 모델
 //
 // 지원하는 표기 예시
-//   시작: 매직링              / 시작: 사슬 8코   / 기초코: 사슬 10코
+//   시작: 매직링 (나선뜨기)   / 시작: 원형뜨기 (빼뜨기 마무리) / 시작: 사슬 8코 / 기초코: 사슬 10코
 //   1단: 매직링에 짧은뜨기 6코 (6코)
 //   2단: 늘리기 6번 (12코)
 //   3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)
@@ -23,7 +23,7 @@ const NUM_AFTER_RE = /^\s*(?:[x×X*]\s*)?(\d+)\s*(?:코|번|회|개|st|sts)?/;
 const NUM_BEFORE_RE = /^(\d+)\s*(?:코\s*)?(?=\S)/;
 const REPEAT_RE = /^\s*(?:(?:[x×X*]\s*(\d+)\s*(?:회|번)?)|(?:(\d+)\s*(?:회|번)))\s*(?:반복)?/;
 const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
-const START_RE = /^\s*(시작|기초코|기초\s*사슬|시작코)\s*[:：]\s*(.*)$/;
+export const START_RE = /^\s*(시작|기초코|기초\s*사슬|시작코)\s*[:：]\s*(.*)$/;
 const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|→|->)\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?)\s*$/;
 
 // «한 코에 하나씩» = 이전 단 모든 코에 1코씩 (늘림 · 줄임 없이)
@@ -87,7 +87,7 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
 
     const isFirst = result.rounds.length === 0;
     if (isFirst && /매직링|원형코|magic\s*ring/i.test(body) && result.start.type === 'none') {
-      result.start = { type: 'magic', chains: 0 };
+      result.start = { type: 'magic', chains: 0, ring: 'spiral' };
     }
 
     // «한 코에 하나씩»: 기호가 없거나 한 번만 적혔으면 이전 단 콧수만큼 펼친다
@@ -168,10 +168,18 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
 }
 
 const JOIN_RE = /잇기|이어/;
+const RING_RE = /매직링|원형코|원형\s*뜨기|magic/i;
+
+/** «매직링» 은 나선뜨기, «원형뜨기» 는 빼뜨기 마무리. «(나선)» · «(빼뜨기 마무리)» 를 덧붙이면 그쪽 (문의 #39) */
+function ringMode(s: string): JoinMode {
+  if (/나선|spiral/i.test(s)) return 'spiral';
+  if (/빼뜨기|닫|joined/i.test(s)) return 'joined';
+  return /원형\s*뜨기/.test(s) ? 'joined' : 'spiral';
+}
 
 function parseStart(s: string): PatternStart {
   if (JOIN_RE.test(s)) return parseJoin(s);
-  if (/매직링|원형코|magic/i.test(s)) return { type: 'magic', chains: 0 };
+  if (RING_RE.test(s)) return { type: 'magic', chains: 0, ring: ringMode(s) };
   const m = s.match(/(\d+)/);
   if (/사슬|ch/i.test(s) && m) return { type: 'chain', chains: parseInt(m[1], 10) };
   return { type: 'magic', chains: 0 };

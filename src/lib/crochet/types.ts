@@ -42,6 +42,11 @@ export interface PatternStart {
   chains: number;
   /** 다리 잇기 (type === 'join' 일 때) */
   join?: JoinStart;
+  /**
+   * 원형 시작이 정하는 이음 방식 (type === 'magic' 일 때, 문의 #39)
+   *  «매직링» = 나선뜨기 · «원형뜨기» = 빼뜨기 마무리 · «매직링 (빼뜨기 마무리)» 처럼 덧붙이면 그쪽
+   */
+  ring?: JoinMode;
 }
 
 /**
