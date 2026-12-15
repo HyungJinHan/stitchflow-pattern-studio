@@ -121,9 +121,12 @@
   flex: none;
   width: 7px;
   height: 7px;
-  /* 기준선 정렬에서 점 아래 끝이 기준선 → 점 가운데가 글자 가운데(대문자 높이의 절반)에 오게 */
-  margin-bottom: calc(0.35em - 3.5px);
-  margin-bottom: calc(0.5cap - 3.5px);
+  /* 기준선 정렬에서 점 아래 끝이 기준선 → margin-bottom 만큼 점이 올라간다.
+     점 가운데 = 기준선 + 대문자 높이의 절반 + 0.115em.
+     한글은 영문 대문자보다 위로 크게 그려져서, 대문자 높이의 절반만으로는 맥(애플 SD 산돌고딕 Neo)에서
+     점이 1.5px 아래로 처졌다(12-15 형진님 화면에서 잼: 한글 획 가운데보다 1.5px 아래). 그만큼 올린다. */
+  margin-bottom: calc(0.465em - 3.5px);
+  margin-bottom: calc(0.5cap + 0.115em - 3.5px);
   margin-left: 6px;
   border-radius: 50%;
   background: var(--err);
