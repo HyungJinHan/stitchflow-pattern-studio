@@ -1,4 +1,4 @@
-import { STITCHES } from './stitches';
+import { STITCHES, consumeOf } from './stitches';
 import { RoundedRectTrack, ScaledSquareTrack, rotationFor, type Track } from './track';
 import type { JoinMode, LoopMod, ParsedPattern, RepeatInfo, Shape, StitchId, StitchToken } from './types';
 
@@ -32,6 +32,8 @@ export interface PlacedStitch {
   spread: number;
   /** 기둥포함 단의 첫 코 — 기둥 사슬 수만큼 세로 사슬로 그린다 */
   standing?: number;
+  /** 기둥과 같은 자리에 뜬 코 (늘리기 단의 기둥포함) */
+  same?: boolean;
 }
 
 export interface PlacedChain {
@@ -106,7 +108,7 @@ function isLastSlip(tokens: StitchToken[], i: number) {
 
 /** 토큰 가중치로 [lo, hi] 를 나눈다 (부모와 대응이 안 될 때의 대체 배치) */
 function evenSpans(tokens: StitchToken[], lo: number, hi: number): Span[] {
-  const w = tokens.map((t) => Math.max(1, STITCHES[t.sym].consume));
+  const w = tokens.map((t) => Math.max(1, consumeOf(t)));
   const total = w.reduce((a, b) => a + b, 0) || 1;
   let acc = lo;
   return w.map((wi) => {
@@ -118,7 +120,7 @@ function evenSpans(tokens: StitchToken[], lo: number, hi: number): Span[] {
 
 /** 부모(이전 단에서 생긴 코) 구간을 따라 이번 단 토큰 구간을 잡는다 */
 function inheritSpans(tokens: StitchToken[], parents: Span[], lo: number, hi: number): Span[] {
-  const consume = tokens.map((t, i) => (t.sym === 'ch' || isLastSlip(tokens, i) ? 0 : STITCHES[t.sym].consume));
+  const consume = tokens.map((t, i) => (t.sym === 'ch' || isLastSlip(tokens, i) ? 0 : consumeOf(t)));
   const need = consume.reduce((a, b) => a + b, 0);
   const hasChains = tokens.some((t) => t.sym === 'ch');
   if (need !== parents.length || hasChains || parents.length === 0) return evenSpans(tokens, lo, hi);
@@ -469,6 +471,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
         h: thick - 6,
         spread: clamp(spanPx * 0.8, 9, 22),
         ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
+        ...(t.same ? { same: true } : {}),
       };
     });
     if (corners) {
@@ -632,6 +635,7 @@ function layoutFlat(parsed: ParsedPattern): ChartLayout {
         h: thick - 6,
         spread: clamp(Math.abs(b - a) * W * 0.8, 9, 22),
         ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
+        ...(t.same ? { same: true } : {}),
       };
     });
 
@@ -682,7 +686,7 @@ function layoutFlat(parsed: ParsedPattern): ChartLayout {
 /** 다리 파트를 못 찾았을 때: 1단 콧수에서 사슬 양쪽을 빼고 반씩 나눈다 */
 function guessLegs(parsed: ParsedPattern): [number, number] {
   const first = parsed.rounds[0];
-  const used = first ? first.tokens.reduce((n, t, i) => n + (t.sym === 'ch' || isLastSlip(first.tokens, i) ? 0 : STITCHES[t.sym].consume), 0) : 0;
+  const used = first ? first.tokens.reduce((n, t, i) => n + (t.sym === 'ch' || isLastSlip(first.tokens, i) ? 0 : consumeOf(t)), 0) : 0;
   const each = Math.max(6, Math.round((used - parsed.start.chains * 2) / 2));
   return [each, each];
 }

@@ -1,4 +1,4 @@
-import { STITCHES, aliasPattern, lookupAlias, plainOfHeight, turningChainsFor } from './stitches';
+import { SAME_SPOT_REST, STITCHES, aliasPattern, lookupAlias, plainOfHeight, turningChainsFor } from './stitches';
 import { joinRingCount, type JoinMode, type LoopMod, type ParseContext, type ParsedPattern, type PatternStart, type RepeatInfo, type StitchId, type StitchToken } from './types';
 import { stitchCount } from './validate';
 
@@ -78,6 +78,9 @@ function withStanding(tokens: StitchToken[], mode: 'add' | 'replace'): StitchTok
   const first = tokens[0];
   const plainFirst = first && STITCHES[first.sym].counted && STITCHES[first.sym].consume === 1 && STITCHES[first.sym].produce === 1;
   if (mode === 'replace' && plainFirst) return [{ sym, standing: true }, ...tokens.slice(1)];
+  // 늘리기로 시작하면 기둥이 그 첫 코를 맡고, 남은 코는 같은 자리에 뜬다 — «기둥포함 (앞걸어뜨기 2코 늘려뜨기) x 12 (24코)»
+  const rest = first && SAME_SPOT_REST[first.sym];
+  if (mode === 'replace' && rest) return [{ sym, standing: true }, { sym: rest, same: true, ...(first.loop ? { loop: first.loop } : {}) }, ...tokens.slice(1)];
   return [{ sym, standing: true }, ...tokens];
 }
 
@@ -208,7 +211,8 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
       // 적힌 콧수와 이미 같거나 «한 코에 하나씩» 으로 이전 단만큼 펼쳤으면 첫 코가 기둥, 아니면 기둥 1코를 더한다
       const mode = (each && tokens.length > 1) || (expected != null && stitchCount(work) === expected) ? 'replace' : 'add';
       const next = withStanding(work, mode);
-      if (next.length > work.length && repeat) repeat = { ...repeat, start: repeat.start + 1 };
+      // 기둥이 늘어나면 반복 시작이 한 칸 밀린다. 첫 늘리기를 나눴는데 반복이 거기서 시작하면 묶음이 깨지므로 반복 정보를 버린다
+      if (next.length > work.length && repeat) repeat = next[1]?.same && repeat.start === 0 ? undefined : { ...repeat, start: repeat.start + 1 };
       work = next;
     }
 

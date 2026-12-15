@@ -63,3 +63,53 @@ describe('걸어뜨기 이름 (문의 #70)', () => {
     }
   });
 });
+
+// 문의 #75 답(12-15): 2단은 기둥(한길긴뜨기 1코) 자리에 앞걸어뜨기를 한 번 더 — 모든 자리 앞걸어뜨기 2코씩, 기둥포함 24코
+const BAG = '시작: 원형뜨기\n1단: 기둥포함 한길긴뜨기 11 (12코)\n2단: 기둥포함 (앞걸어뜨기 2코 늘려뜨기) x 12 (24코)';
+
+describe('늘리기 단의 기둥포함 (문의 #75 답)', () => {
+  it('앞걸어뜨기 2코 늘려뜨기 = 1자리에 앞걸어뜨기 2코', () => {
+    const p = parsePattern('시작: 원형뜨기\n1단: 한길긴뜨기 12 (12코)\n2단: 앞걸어뜨기 2코 늘려뜨기 12번 (24코)\n3단: (뒤걸어뜨기 늘리기 1, 뒤걸어뜨기 1) x 12 (36코)');
+    expect(p.warnings).toEqual([]);
+    expect(p.rounds[1].tokens.every((t) => t.sym === 'fpdc_inc')).toBe(true);
+    expect(p.rounds[2].tokens[0].sym).toBe('bpdc_inc');
+    const rep = validatePattern(p, { shape: 'circle', join: 'joined' });
+    expect(rep.rounds.map((r) => [r.stitches, r.status])).toEqual([[12, 'ok'], [24, 'ok'], [36, 'ok']]);
+  });
+
+  it('첫 늘리기를 기둥 + 같은 자리 앞걸어뜨기로 나누고 24코가 맞는다', () => {
+    const p = parsePattern(BAG);
+    expect(p.warnings).toEqual([]);
+    const r2 = p.rounds[1];
+    expect(r2.tokens[0]).toEqual({ sym: 'dc', standing: true });
+    expect(r2.tokens[1]).toEqual({ sym: 'fpdc', same: true });
+    expect(r2.tokens.slice(2).map((t) => t.sym)).toEqual(Array(11).fill('fpdc_inc'));
+    expect(r2.turningChains).toBe(0);
+    const rep = validatePattern(p, { shape: 'circle', join: 'joined' });
+    expect(rep.rounds.map((r) => [r.stitches, r.consumed, r.status])).toEqual([[12, 12, 'ok'], [24, 12, 'ok']]);
+  });
+
+  it('같은 자리 코는 기둥 바로 옆에 놓이고, 3단은 24코에 이어 뜬다', () => {
+    const p = parsePattern(BAG + '\n3단: 기둥포함 (한길긴뜨기 늘리기 1, 앞걸어뜨기 1) x 12 (36코)');
+    expect(p.warnings).toEqual([]);
+    const rep = validatePattern(p, { shape: 'circle', join: 'joined' });
+    expect(rep.rounds.at(-1)).toMatchObject({ stitches: 36, consumed: 24, status: 'ok' });
+    const lay = computeLayout(p, { shape: 'circle', join: 'joined' });
+    const st = lay.rounds[1].stitches;
+    expect(st[0].standing).toBe(3);
+    expect(st[1].same).toBe(true);
+  });
+
+  it('글 ↔ 도식 왕복: 다시 첫 늘리기 하나로 적힌다', () => {
+    const p = parsePattern(BAG);
+    const text = serializePattern(p.start, p.rounds);
+    expect(text).toContain('2단: 기둥포함 앞걸어뜨기 2코 늘려뜨기 12번');
+    expect(parsePattern(text).rounds[1].tokens).toEqual(p.rounds[1].tokens);
+  });
+
+  it('기둥 자리를 다른 코로 바꾸면 같은 자리 표시도 빠진다', () => {
+    const next = replaceStitch({ text: BAG, colors: {} }, 1, 0, 'fpdc');
+    const p = parsePattern(next.text);
+    expect(p.rounds[1].tokens.some((t) => t.standing || t.same)).toBe(false);
+  });
+});

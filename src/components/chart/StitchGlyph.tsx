@@ -239,6 +239,22 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       ];
       break;
     }
+    case 'fpdc_inc':
+    case 'bpdc_inc': {
+      // 한길긴뜨기 늘리기(V) 두 다리 + 아래 갈고리 하나 — 한 자리의 기둥을 감아 2코 (문의 #75)
+      const k = sym === 'fpdc_inc' ? -1 : 1;
+      const b0 = base - 3;
+      body = [
+        line(0, b0, -sp, top, 'a'),
+        line(0, b0, sp, top, 'b'),
+        bar(-sp, top, 7, 'c'),
+        bar(sp, top, 7, 'd'),
+        ...slashes(0, b0, -sp, top, 1, 'l'),
+        ...slashes(0, b0, sp, top, 1, 'r'),
+        <path key="h" d={`M0,${b0} q0,4 ${3.5 * k},4 q${2 * k},0 ${2 * k},-3`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
+      ];
+      break;
+    }
     case 'hdc_bob3':
       body = cluster(3, false, false);
       break;
