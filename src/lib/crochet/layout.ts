@@ -10,7 +10,9 @@ import type { JoinMode, LoopMod, ParsedPattern, RepeatInfo, Shape, StitchId, Sti
 //     늘리기(∨)는 부모 1코 위에서 벌어지고, 줄이기(∧)는 부모 2코를 모은다.
 //  2. 빼뜨기 마무리(joined) 단은 12시 이음선에 기둥 사슬(○)을 코 높이만큼 세로로 세우고,
 //     마지막 코에서 첫 코(기둥 사슬 꼭대기)로 빼뜨기(●)를 연결한다. 둘 다 콧수에는 들어가지 않는다.
-//  3. 나선뜨기(spiral)는 기둥 사슬·빼뜨기 없이 단 시작 표시만 한다.
+//  3. 나선뜨기(spiral)는 기둥 사슬·빼뜨기 없이 달팽이처럼 한 줄로 이어 그린다 (문의 #39, 12-15 형진님 목업 확정).
+//     한 바퀴마다 단 두께만큼 바깥으로 벌어지고, 단이 바뀌는 12시 자리에 눈금 + 단 번호, 처음에 시작 표시,
+//     마지막 코 뒤에 마무리 빼뜨기(●) 하나를 둔다. 사각 모티브는 예전처럼 동심 고리로 그린다.
 //  4. 평면 왕복뜨기는 홀수 단 ← (기둥 사슬 오른쪽), 짝수 단 → (기둥 사슬 왼쪽).
 //  5. 사각 모티브는 단 안의 사슬 묶음(모서리 공간)을 꼭짓점에 맞춘다 (12-14 형진님 권장안 확정).
 //     «( … ) x 4» 반복이 있으면 한 묶음 = 한 변이고 묶음 안 가장 긴 사슬 묶음이 모서리,
@@ -51,6 +53,8 @@ export interface RoundLayout {
   /** 단 마무리 빼뜨기(●) — 기둥 사슬 꼭대기 바로 옆, 12시 이음선에 붙여 그린다 */
   slip: { x: number; y: number } | null;
   marker: PlacedChain | null;
+  /** 나선뜨기: 단이 바뀌는 자리 눈금 (12시) */
+  tick?: { x1: number; y1: number; x2: number; y2: number };
   inserts: InsertSlot[];
   label: { x: number; y: number; text: string; anchor: 'start' | 'middle' | 'end' };
   guide: string;
@@ -82,6 +86,8 @@ const MIN_SPACING = 15;
 /** 빼뜨기(●)와 이음선 사이 거리(px) */
 const SLIP_OFFSET = 7;
 const CHAIN_STEP = 9;
+/** 나선(달팽이) 도식: 첫 코가 매직링에 겹치지 않게 띄우는 거리(px) */
+const SPIRAL_START = 10;
 /** 원형 도안에서 부모 코 위치를 얼마나 따를지 (0 = 단마다 고르게, 1 = 부모 바로 위) */
 const INHERIT_WEIGHT = 0.35;
 
@@ -345,6 +351,8 @@ export function computeLayout(parsed: ParsedPattern, opts: LayoutOptions): Chart
 function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   const { rounds } = parsed;
   const joined = opts.join === 'joined';
+  /** 달팽이 도식: 한 단 안에서도 코가 진행할수록 바깥으로 (사각 모티브는 동심 고리 그대로) */
+  const spiral = !joined && opts.shape !== 'square';
   const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
 
   let track: Track;
@@ -400,7 +408,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   }
 
   const out: RoundLayout[] = [];
-  let dBase = 0;
+  let dBase = spiral ? SPIRAL_START : 0;
   let parents: Span[] = [];
   /** 이음선이 지나는 점: 안쪽 시작점 + 단마다 기둥 사슬 아래 · 위 */
   const seamPts: { x: number; y: number }[] = [isJoin ? track.at(0, -4) : { x: 0, y: -track.hh + 4 }];
@@ -422,20 +430,23 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     let norm = r === 0 ? even : blendSpans(inheritSpans(tokens, parents, 0, 1), even, INHERIT_WEIGHT);
     const per = track.perimeterAt(dMid);
     // 기둥 사슬이 코 한 자리를 차지하는 것처럼: 이음선 ~ 첫/마지막 코 중심 = 코 간격 1개
-    const pitch = per / (n + (joined ? 1 : 0.3));
-    const gapPx = joined ? Math.max(8, pitch / 2) : pitch * 0.15;
+    // 달팽이는 단이 바뀌는 12시 자리에 눈금 · 단 번호가 들어갈 틈을 둔다
+    const pitch = per / (n + (joined ? 1 : spiral ? 1.5 : 0.3));
+    const gapPx = joined ? Math.max(8, pitch / 2) : spiral ? Math.max(12, pitch * 0.75) : pitch * 0.15;
     const g = Math.min(0.2, gapPx / per);
     /** 단을 트랙 위에서 돌리는 양 (사각 모티브 모서리 맞춤에서만 0 이 아니다) */
     let rot = 0;
     const corners = opts.shape === 'square' && !isJoin ? cornerGroups(tokens, round.repeat) : null;
     if (corners) ({ spans: norm, rot } = pinCorners(norm, corners, g, squareSeam));
     const at = (u: number, d: number) => track.at(u + rot, d);
+    /** 코 줄이 지나는 깊이 — 동심 고리는 단 가운데, 달팽이는 단 시작(dBase)에서 끝(dTop)까지 고르게 벌어진다 */
+    const lane = (u: number) => (spiral ? dBase + thick * u : dMid);
     const spans = norm.map(({ a, b }) => ({ a: g + a * (1 - 2 * g), b: g + b * (1 - 2 * g) }));
 
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
       const { a, b } = spans[s];
       const u = (a + b) / 2;
-      const p = at(u, dMid);
+      const p = at(u, lane(u));
       const spanPx = Math.abs(b - a) * track.perimeterAt(STITCHES[t.sym].consume > 1 ? dBase : dTop);
       return {
         r,
@@ -469,25 +480,38 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
       const d = dTop - 3;
       const dot = at(1 - SLIP_OFFSET / track.perimeterAt(d), d);
       slip = { x: dot.x, y: dot.y };
+    } else if (spiral && tokens.length > 0 && r === rounds.length - 1) {
+      // 나선뜨기 끝: 마지막 코 다음 코에 빼뜨기 1코로 마무리
+      const u = 1 - g / 2;
+      const dot = at(u, lane(u));
+      slip = { x: dot.x, y: dot.y };
     }
 
     let marker: PlacedChain | null = null;
-    if (!joined && stitches.length) {
-      const p = at((spans[0].a + spans[0].b) / 2, dTop + 3);
+    if (!joined && stitches.length && (!spiral || r === 0)) {
+      const u0 = (spans[0].a + spans[0].b) / 2;
+      const p = at(u0, spiral ? lane(u0) + thick / 2 + 3 : dTop + 3);
       marker = { x: p.x, y: p.y, rot: rotationFor(p.nx, p.ny) };
+    }
+
+    let tick: RoundLayout['tick'];
+    if (spiral) {
+      const t1 = at(0, dBase - 6);
+      const t2 = at(0, dBase + 6);
+      tick = { x1: t1.x, y1: t1.y, x2: t2.x, y2: t2.y };
     }
 
     const inserts: InsertSlot[] = [];
     for (let s = 0; s < tokens.length - 1; s++) {
       const u = (spans[s].b + spans[s + 1].a) / 2;
-      const p = at(u, dMid);
+      const p = at(u, lane(u));
       inserts.push({ r, after: s, x: p.x, y: p.y });
     }
 
     seamPts.push(at(0, dBase), at(0, dTop + (r === rounds.length - 1 ? 6 : 0)));
 
-    // 단 번호는 이음선 왼쪽 (오른쪽은 빼뜨기 자리)
-    const lp = at(0, dTop - 2);
+    // 단 번호는 이음선 왼쪽 (오른쪽은 빼뜨기 자리) · 달팽이는 단이 바뀌는 눈금 왼쪽
+    const lp = at(0, spiral ? dBase : dTop - 2);
     out.push({
       r,
       number: round.number,
@@ -495,9 +519,10 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
       turning: turningChains,
       slip,
       marker,
+      ...(tick ? { tick } : {}),
       inserts,
-      label: { x: lp.x - 10, y: lp.y + 4, text: `${round.number}`, anchor: 'end' },
-      guide: track.path(dTop),
+      label: { x: lp.x - (spiral ? 4 : 10), y: lp.y + 4, text: `${round.number}`, anchor: 'end' },
+      guide: spiral ? spiralPath((u) => at(u, lane(u))) : track.path(dTop),
     });
 
     parents = childSpans(tokens, norm);
@@ -521,6 +546,17 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
         : null,
     newRound: { path: track.path(dNew), x: 0, y: -(halfH - 40) - 8 },
   };
+}
+
+/** 달팽이 한 바퀴 안내선 (u = 0 → 1 을 잘게 나눠 잇는다) */
+function spiralPath(point: (u: number) => { x: number; y: number }): string {
+  const STEPS = 96;
+  let d = '';
+  for (let i = 0; i <= STEPS; i++) {
+    const p = point(i / STEPS);
+    d += `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+  }
+  return d;
 }
 
 // ───────────────────────── 평면 왕복뜨기 ─────────────────────────

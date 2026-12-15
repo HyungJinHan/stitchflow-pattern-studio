@@ -99,6 +99,18 @@ describe('기호 추가 (12-14)', () => {
     expect(first('x자뜨기 1, X자 뜨기 1').tokens.map((t) => t.sym)).toEqual(['xdc', 'xdc']);
   });
 
+  it('#37 답글 (12-15): 사슬 조개뜨기 = 한 자리에 한길긴뜨기 2 · 사슬 1 · 한길긴뜨기 2', () => {
+    for (const w of ['사슬 조개뜨기', '조개뜨기 2-1-2', '2-1-2 조개뜨기', '2코 사슬 1 조개뜨기', '한길긴뜨기 2코 사슬 1 조개뜨기', '가운데 사슬 조개뜨기']) {
+      expect(first(`${w} 1`).tokens.map((t) => t.sym), w).toEqual(['shell_ch']);
+    }
+    // 그냥 «조개뜨기» 는 예전대로 5코
+    expect(first('조개뜨기 1').tokens.map((t) => t.sym)).toEqual(['shell5']);
+    const p = parsePattern('시작: 매직링\n1단: 짧은뜨기 24코\n2단: (건너뛰기 1, 사슬 조개뜨기 1, 건너뛰기 1, 짧은뜨기 1) x 6 (30코)');
+    expect(p.warnings).toEqual([]);
+    const r = validatePattern(p, { shape: 'circle', join: 'joined' }).rounds[1];
+    expect(r).toMatchObject({ status: 'ok', stitches: 30, chainSpaces: 6, consumed: 24 });
+  });
+
   it('클릭 순환: 기본은 예전 순서, 구슬 · 팝콘은 그 안에서만', () => {
     expect(nextStitch('sc')).toBe('inc');
     expect(nextStitch('dc_pop5')).toBe(STITCH_GROUPS[2].syms[0]);

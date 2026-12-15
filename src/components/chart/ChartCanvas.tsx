@@ -144,7 +144,12 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
             </g>
           )}
 
-          {/* 나선뜨기 단 시작 표시 */}
+          {/* 나선뜨기(달팽이): 단이 바뀌는 자리 눈금 */}
+          {round.tick && (
+            <line className={styles.tick} x1={round.tick.x1} y1={round.tick.y1} x2={round.tick.x2} y2={round.tick.y2} />
+          )}
+
+          {/* 나선뜨기 시작 표시 */}
           {round.marker && (
             <g transform={`translate(${round.marker.x},${round.marker.y}) rotate(${round.marker.rot})`} className={styles.marker}>
               <path d="M0,4 L-3.5,-3 L3.5,-3 Z" />

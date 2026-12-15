@@ -56,6 +56,12 @@
   fill: var(--seam);
 }
 
+.tick {
+  stroke: var(--seam);
+  stroke-width: 1.4;
+  opacity: 0.6;
+}
+
 .marker path {
   fill: var(--accent);
 }

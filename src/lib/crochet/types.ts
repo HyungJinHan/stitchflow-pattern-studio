@@ -4,7 +4,7 @@ export type StitchId =
   | 'hdc_inc' | 'hdc_dec' | 'dc_inc' | 'dc_dec'
   | 'dc_inc3' | 'dc3tog' | 'rsc' | 'fpdc' | 'bpdc'
   | 'hdc_bob3' | 'hdc_bob4' | 'dc_bob3' | 'dc_bob4' | 'dc_bob5' | 'hdc_pop4' | 'hdc_pop5' | 'dc_pop4' | 'dc_pop5'
-  | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'pine7';
+  | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'shell_ch' | 'pine7';
 
 /** 이랑뜨기: 뒷이랑(back) / 앞이랑(front) */
 export type LoopMod = 'back' | 'front';
@@ -42,6 +42,11 @@ export interface PatternStart {
   chains: number;
   /** 다리 잇기 (type === 'join' 일 때) */
   join?: JoinStart;
+  /**
+   * 원형 시작이 정하는 이음 방식 (type === 'magic' 일 때, 문의 #39)
+   *  «매직링» = 나선뜨기 · «원형뜨기» = 빼뜨기 마무리 · «매직링 (빼뜨기 마무리)» 처럼 덧붙이면 그쪽
+   */
+  ring?: JoinMode;
 }
 
 /**
