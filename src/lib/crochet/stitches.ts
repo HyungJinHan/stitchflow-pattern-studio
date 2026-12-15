@@ -8,6 +8,8 @@ export interface StitchInfo {
   produce: number;
   height: number;
   counted: boolean;
+  /** 코 안에 생기는 사슬 공간 수 (콧수에는 안 들어가고 «+ 사슬 N» 으로 따로 센다) */
+  spaces?: number;
 }
 
 // 코바늘 기호 카탈로그 (JIS / 한국식 기호 도안 기준)
@@ -16,6 +18,7 @@ export interface StitchInfo {
 // produce : 이번 단에 새로 생기는 코 수 (다음 단이 떠 들어갈 코 수)
 // height  : 기둥 사슬 높이 (사슬 몇 코로 올라가는지) — 단 시작 기둥코 계산에 사용
 // counted : 단 콧수 합계에 포함되는지 (사슬·빼뜨기는 구조용이라 제외)
+// spaces  : 코 안의 사슬 공간 (사슬 조개뜨기 가운데 사슬 1 처럼)
 
 export const STITCHES: Record<StitchId, StitchInfo> = {
   ch:     { name: '사슬뜨기',           short: '사슬',   label: '○',  consume: 0, produce: 1, height: 1, counted: false },
@@ -61,6 +64,8 @@ export const STITCHES: Record<StitchId, StitchInfo> = {
   picot_sl: { name: '피코빼뜨기', short: '피코빼',   label: 'ꝏ●', consume: 0, produce: 0, height: 0, counted: false },
   xdc:      { name: 'X자뜨기',    short: 'X자',      label: 'Ŧ✕', consume: 2, produce: 2, height: 3, counted: true },
   shell5:   { name: '조개뜨기',   short: '조개',     label: 'Ŧ⁵', consume: 1, produce: 5, height: 3, counted: true },
+  // 문의 #37 답글(12-15): 한 코에 한길긴뜨기 2 · 사슬 1 · 한길긴뜨기 2 — 한길긴뜨기 4코 + 가운데 사슬 공간 1
+  shell_ch: { name: '사슬 조개뜨기', short: '사슬조개', label: 'Ŧ²○Ŧ²', consume: 1, produce: 4, height: 3, counted: true, spaces: 1 },
   pine7:    { name: '솔잎뜨기',   short: '솔잎',     label: 'Ŧ⁷', consume: 1, produce: 7, height: 3, counted: true },
 };
 
@@ -76,7 +81,7 @@ export const STITCH_GROUPS: StitchGroup[] = [
   { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'sc3tog', 'hdc_inc', 'hdc_dec', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog'] },
   { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob3', 'hdc_bob4', 'dc_bob3', 'dc_bob4', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop4', 'dc_pop5'] },
   { id: 'post', title: '걸어뜨기', syms: ['fpdc', 'bpdc'] },
-  { id: 'pattern', title: '무늬 · 장식', syms: ['shell5', 'pine7', 'xdc', 'picot', 'picot_sl'] },
+  { id: 'pattern', title: '무늬 · 장식', syms: ['shell5', 'shell_ch', 'pine7', 'xdc', 'picot', 'picot_sl'] },
 ];
 
 /** 전체 기호 (분류 순서) */
@@ -133,6 +138,8 @@ const ALIASES: [string, StitchId][] = [
   ['피코뜨기', 'picot'], ['피코', 'picot'], ['picot', 'picot'],
   ['피코빼뜨기', 'picot_sl'], ['빼뜨기피코', 'picot_sl'],
   ['x자뜨기', 'xdc'], ['x자교차뜨기', 'xdc'], ['교차뜨기', 'xdc'], ['한길긴뜨기교차뜨기', 'xdc'],
+  ['사슬조개뜨기', 'shell_ch'], ['가운데사슬조개뜨기', 'shell_ch'], ['조개뜨기2-1-2', 'shell_ch'], ['2-1-2조개뜨기', 'shell_ch'],
+  ['2코사슬1조개뜨기', 'shell_ch'], ['한길긴뜨기2코사슬1조개뜨기', 'shell_ch'], ['1길긴뜨기2코사슬1조개뜨기', 'shell_ch'],
   ['조개뜨기', 'shell5'], ['한길긴뜨기5코조개뜨기', 'shell5'], ['1길긴뜨기5코조개뜨기', 'shell5'],
   ['솔잎뜨기', 'pine7'], ['한길긴뜨기7코솔잎뜨기', 'pine7'], ['1길긴뜨기7코솔잎뜨기', 'pine7'],
   ['긴뜨기4코팝콘뜨기', 'hdc_pop4'], ['긴뜨기5코팝콘뜨기', 'hdc_pop5'],
