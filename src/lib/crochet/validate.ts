@@ -132,7 +132,7 @@ export function validatePattern(
       }
     } else if (parsed.start.type === 'none' && opts.shape !== 'flat') {
       bump('warn');
-      messages.push('시작 방법이 없습니다. "시작: 매직링" 또는 "시작: 사슬 N코"를 적어 주세요.');
+      messages.push('시작 방법이 없습니다. "시작: 매직링"(나선뜨기), "시작: 원형뜨기"(빼뜨기 마무리) 또는 "시작: 사슬 N코"를 적어 주세요.');
     }
 
     reports.push({ number: r.number, stitches, chainSpaces, consumed, expected: r.expected, status, messages });
