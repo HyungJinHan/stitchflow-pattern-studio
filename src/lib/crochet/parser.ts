@@ -1,4 +1,4 @@
-import { STITCHES, aliasPattern, lookupAlias, turningChainsFor } from './stitches';
+import { STITCHES, aliasPattern, lookupAlias, plainOfHeight, turningChainsFor } from './stitches';
 import { joinRingCount, type JoinMode, type LoopMod, type ParseContext, type ParsedPattern, type PatternStart, type RepeatInfo, type StitchId, type StitchToken } from './types';
 import { stitchCount } from './validate';
 
@@ -60,6 +60,27 @@ const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s
 export const START_RE = /^\s*(시작|기초코|기초\s*사슬|시작코)\s*[:：]\s*(.*)$/;
 const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|→|->)\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?)\s*$/;
 
+/**
+ * «기둥포함» = 기둥 사슬을 그 단 첫 코 1개로 센다 (문의 #75).
+ *  «기둥포함 한길긴뜨기 11 (12코)» — 적힌 코 + 기둥 1코
+ *  «한길긴뜨기 12코 (기둥코 포함) (12코)» — 적힌 코 안에 기둥이 들어 있음 (적힌 콧수와 같으면 이쪽)
+ * 괄호째 적힌 «(기둥 포함)» 은 괄호까지 지운다. «(기둥포함 앞걸어뜨기) x11» 의 여는 괄호는 반복 묶음이라 남긴다.
+ */
+const STANDING_WORD = '기둥\\s*(?:코|사슬)?\\s*(?:을|를|도)?\\s*포함(?:해서|하여|해|한|된)?';
+const STANDING_PAREN_RE = new RegExp(`[(（\\[]\\s*${STANDING_WORD}\\s*[)）\\]]`, 'g');
+const STANDING_RE = new RegExp(STANDING_WORD, 'g');
+
+/** 기둥포함 단: 첫 코 자리에 기둥(높이에 맞는 기본 코)을 둔다 — 덧붙이거나(add) 첫 코를 기둥으로 바꾼다(replace) */
+function withStanding(tokens: StitchToken[], mode: 'add' | 'replace'): StitchToken[] {
+  const main = tokens.find((t) => STITCHES[t.sym].counted);
+  if (!main) return tokens;
+  const sym = plainOfHeight(STITCHES[main.sym].height);
+  const first = tokens[0];
+  const plainFirst = first && STITCHES[first.sym].counted && STITCHES[first.sym].consume === 1 && STITCHES[first.sym].produce === 1;
+  if (mode === 'replace' && plainFirst) return [{ sym, standing: true }, ...tokens.slice(1)];
+  return [{ sym, standing: true }, ...tokens];
+}
+
 // «한 코에 하나씩» = 이전 단 모든 코에 1코씩 (늘림 · 줄임 없이)
 const EACH_RE = /(?:(?:한|1|각|매|모든)\s*코\s*(?:에|마다)\s*(?:(?:하나|한\s*코|1\s*코|한\s*개|1\s*개)\s*씩)?|코\s*마다\s*(?:하나|한\s*코|1\s*코)\s*씩|(?:한|1)\s*코\s*씩)/;
 /** 늘리기 · 줄이기 기호의 기본 코 */
@@ -117,6 +138,12 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
     if (em) {
       expected = parseInt(em[1] ?? em[2], 10);
       body = body.slice(0, em.index).trim();
+    }
+
+    let standing = false;
+    if (body.search(STANDING_RE) >= 0) {
+      standing = true;
+      body = body.replace(STANDING_PAREN_RE, ' ').replace(STANDING_RE, ' ').replace(/\s+/g, ' ').trim();
     }
 
     const isFirst = result.rounds.length === 0;
@@ -177,6 +204,14 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
       return;
     }
 
+    if (standing) {
+      // 적힌 콧수와 이미 같거나 «한 코에 하나씩» 으로 이전 단만큼 펼쳤으면 첫 코가 기둥, 아니면 기둥 1코를 더한다
+      const mode = (each && tokens.length > 1) || (expected != null && stitchCount(work) === expected) ? 'replace' : 'add';
+      const next = withStanding(work, mode);
+      if (next.length > work.length && repeat) repeat = { ...repeat, start: repeat.start + 1 };
+      work = next;
+    }
+
     const count = from != null && to != null && to >= from ? to - from + 1 : 1;
     if (count > 200) {
       result.warnings.push({ line: lineNo + 1, msg: '단 범위가 너무 큽니다.' });
@@ -196,7 +231,7 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
   });
 
   result.rounds.forEach((r) => {
-    r.turningChains = turningChainsFor(r.tokens);
+    r.turningChains = r.tokens[0]?.standing ? 0 : turningChainsFor(r.tokens);
   });
   return result;
 }

@@ -39,6 +39,8 @@ export function replaceStitch(state: EditState, r: number, s: number, sym: Stitc
   return apply(state, (rounds) => {
     const t = rounds[r]?.tokens[s];
     if (t) {
+      // 기둥 자리를 다른 코로 바꾸면 그 단은 더 이상 기둥포함이 아니다
+      if (t.sym !== sym) delete t.standing;
       t.sym = sym;
       if (!STITCHES[sym].counted) delete t.loop;
     }
