@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_FOOTER, hasNewReply, inquiryStatus, splitAppMark, splitAttachments } from './issues';
+import { APP_FOOTER, hasNewReply, newReplyCount, inquiryStatus, splitAppMark, splitAttachments } from './issues';
 
 const issueBody = `시작을 원형뜨기 따로 매직링 따로
 
@@ -44,5 +44,20 @@ describe('앱 문의 규칙', () => {
     expect(hasNewReply({ lastReplyAt: '2026-12-15T01:00:00Z' }, undefined)).toBe(true);
     expect(hasNewReply({ lastReplyAt: '2026-12-15T01:00:00Z' }, '2026-12-15T01:00:00Z')).toBe(false);
     expect(hasNewReply({ lastReplyAt: '2026-12-15T02:00:00Z' }, '2026-12-15T01:00:00Z')).toBe(true);
+  });
+});
+
+describe('newReplyCount — 도움말 메뉴 새 답변 수', () => {
+  const issues = [
+    { number: 1, lastReplyAt: '2026-12-15T01:00:00Z' },
+    { number: 2, lastReplyAt: '2026-12-15T02:00:00Z' },
+    { number: 3, lastReplyAt: null },
+  ];
+  it('본 적 없는 답변이 있는 문의만 센다', () => {
+    expect(newReplyCount(issues, {})).toBe(2);
+  });
+  it('본 시각 뒤에 온 답변만 센다', () => {
+    expect(newReplyCount(issues, { 1: '2026-12-15T01:00:00Z', 2: '2026-12-15T01:30:00Z' })).toBe(1);
+    expect(newReplyCount(issues, { 1: '2026-12-15T01:00:00Z', 2: '2026-12-15T02:00:00Z' })).toBe(0);
   });
 });

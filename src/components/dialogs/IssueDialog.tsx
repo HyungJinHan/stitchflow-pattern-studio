@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { api, type IssueSummary } from '@/lib/client/api';
 import { hasNewReply, STATUS_LABEL } from '@/lib/issues';
+import { readInquirySeen, shareInquiryList, writeInquirySeen } from '@/lib/client/inquirySeen';
 import type { IssueInput } from '@/lib/schemas';
 import { Dialog } from './Dialog';
 import { IssueThreadView } from './IssueThreadView';
@@ -28,9 +29,6 @@ const KINDS: { value: IssueInput['kind']; label: string }[] = [
   { value: 'feature', label: '기능 요청' },
   { value: 'pattern', label: '도안' },
 ];
-
-/** 문의마다 마지막으로 본 개발자 답변 시각 (새 답변 점) */
-const SEEN_KEY = 'stitchflow:inquirySeen';
 
 type View = { mode: 'list' } | { mode: 'new' } | { mode: 'thread'; number: number };
 type List = { repo: string | null; api: boolean; issues: IssueSummary[]; error: string | null };
@@ -59,7 +57,10 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
     setLoading(true);
     api
       .listIssues()
-      .then(setList)
+      .then((l) => {
+        setList(l);
+        shareInquiryList(l.issues);
+      })
       .catch((e) => setErr(String(e.message ?? e)))
       .finally(() => setLoading(false));
   };
@@ -68,25 +69,18 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
     if (!open) return;
     setErr(null);
     setView({ mode: 'list' });
-    try {
-      setSeen(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') ?? {});
-    } catch {
-      setSeen({});
-    }
+    setSeen(readInquirySeen());
     reload();
   }, [open]);
 
-  const markSeen = (n: number, at: string) =>
-    setSeen((m) => {
-      if (m[n] && m[n] >= at) return m;
-      const next = { ...m, [n]: at };
-      try {
-        localStorage.setItem(SEEN_KEY, JSON.stringify(next));
-      } catch {
-        /* 저장 못 해도 화면은 바뀐다 */
-      }
-      return next;
-    });
+  // 저장 · 알림(도움말 배지)은 상태 갱신 함수 밖에서 — 렌더 중에 다른 컴포넌트를 바꾸지 않게
+  const markSeen = (n: number, at: string) => {
+    const base = readInquirySeen(); // 비동기로 불려도 최신 기록 위에 더한다
+    if (base[n] && base[n] >= at) return;
+    const next = { ...base, [n]: at };
+    setSeen(next);
+    writeInquirySeen(next);
+  };
 
   /** 상세에서 받은 최신 상태를 목록에도 반영 */
   const patchIssue = (issue: IssueSummary) =>

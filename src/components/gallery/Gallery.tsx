@@ -9,6 +9,7 @@ import { useGallery } from '@/hooks/useGallery';
 import { useTheme } from '@/hooks/useTheme';
 import { filterProjects, galleryStats, SORT_LABEL, type GallerySort as Sort } from '@/lib/gallery';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
+import { useInquiryBadge } from '@/hooks/useInquiryBadge';
 import { Copyright } from '@/components/common/Copyright';
 import { WhatsNewDialog } from '@/components/dialogs/WhatsNewDialog';
 import { useReleaseNotice } from '@/hooks/useReleaseNotice';
@@ -26,6 +27,7 @@ export function Gallery() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>('recent');
   const [issueOpen, setIssueOpen] = useState(false);
+  const inquiryCount = useInquiryBadge();
   const news = useReleaseNotice();
 
   const shown = useMemo(() => (items ? filterProjects(items, query, sort) : []), [items, query, sort]);
@@ -43,6 +45,7 @@ export function Gallery() {
         onIssue={() => setIssueOpen(true)}
         onWhatsNew={news.show}
         newsDot={news.unseen}
+        inquiryCount={inquiryCount}
       />
 
       <main className={styles.main}>
