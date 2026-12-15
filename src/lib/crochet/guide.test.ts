@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUIDE_SECTIONS, GUIDE_WARNINGS } from './guide';
+import { GUIDE_CHAPTERS, GUIDE_SECTIONS, GUIDE_WARNINGS } from './guide';
 import { parsePattern } from './parser';
 import { validatePattern } from './validate';
 
@@ -60,5 +60,13 @@ describe('작성법 매뉴얼 예시', () => {
       expect(bad.rounds.at(-1)!.status).toBe('error');
       expect(good.rounds.at(-1)!.status).toBe('ok');
     }
+  });
+});
+
+describe('작성법 목차', () => {
+  it('모든 섹션이 대목차 하나에 꼭 한 번 들어간다', () => {
+    const ids = GUIDE_CHAPTERS.flatMap((c) => c.sections);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect([...ids].sort()).toEqual([...GUIDE_SECTIONS.map((s) => s.id), 'stitches', 'warnings'].sort());
   });
 });

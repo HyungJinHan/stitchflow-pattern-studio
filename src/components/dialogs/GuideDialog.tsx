@@ -1,9 +1,9 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { StitchGlyph } from '@/components/chart/StitchGlyph';
-import { GUIDE_SECTIONS, GUIDE_WARNINGS } from '@/lib/crochet/guide';
+import { GUIDE_CHAPTERS, GUIDE_SECTIONS, GUIDE_WARNINGS, type GuideSection } from '@/lib/crochet/guide';
 import { STITCHES, STITCH_GROUPS, aliasesOf, glyphHeight } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { Dialog } from './Dialog';
@@ -20,11 +20,12 @@ interface Props {
   topic?: GuideTopic;
 }
 
-const TOC = [
-  ...GUIDE_SECTIONS.map((s) => ({ id: s.id, title: s.short })),
-  { id: 'stitches', title: '코 이름' },
-  { id: 'warnings', title: '경고가 뜰 때' },
-];
+const EXTRA_TITLES: Record<string, string> = { stitches: '코 이름', warnings: '경고가 뜰 때' };
+const SECTION_BY_ID = new Map(GUIDE_SECTIONS.map((sec) => [sec.id, sec]));
+const shortOf = (id: string) => SECTION_BY_ID.get(id)?.short ?? EXTRA_TITLES[id] ?? id;
+
+/** 중목차를 순서대로 — 읽는 곳 표시에 쓴다 */
+const TOC = GUIDE_CHAPTERS.flatMap((ch) => ch.sections.map((id) => ({ id, chapter: ch.id })));
 
 function countNote(sym: StitchId): string {
   const s = STITCHES[sym];
@@ -33,119 +34,251 @@ function countNote(sym: StitchId): string {
   return `${s.consume}코에 떠서 ${s.produce}코`;
 }
 
-/** 서술형 도안 작성법 매뉴얼 */
+/** 서술형 도안 작성법 매뉴얼 — 노션 문서처럼: 왼쪽 목차(읽는 곳 표시) · 강조 상자 · 코드 블록 · 접는 목록 */
 export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
   const body = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(TOC[0].id);
+  /** 목차를 눌러 움직이는 동안은 누른 곳을 그대로 표시 */
+  const pinned = useRef(0);
+  /** 휴대폰 — 아래에서 올라오는 목차 시트 */
+  const [sheet, setSheet] = useState(false);
+
+  // 지금 읽는 섹션 — 본문 위쪽 1/4 지점을 지난 마지막 섹션
+  const spy = useCallback(() => {
+    const el = body.current;
+    if (!el || Date.now() < pinned.current) return;
+    const line = el.getBoundingClientRect().top + el.clientHeight * 0.25;
+    let cur = TOC[0].id;
+    for (const t of TOC) {
+      const sec = el.querySelector<HTMLElement>(`#guide-${t.id}`);
+      if (sec && sec.getBoundingClientRect().top <= line) cur = t.id;
+    }
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) cur = TOC[TOC.length - 1].id;
+    setActive(cur);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    const el = body.current;
-    if (!el) return;
+    setSheet(false);
     requestAnimationFrame(() => {
+      const el = body.current;
+      if (!el) return;
       if (topic === 'top') el.scrollTop = 0;
       else el.querySelector(`#guide-${topic}`)?.scrollIntoView({ block: 'start' });
+      spy();
     });
-  }, [open, topic]);
+  }, [open, topic, spy]);
 
-  const jump = (id: string) => body.current?.querySelector(`#guide-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const chapterIndex = Math.max(0, GUIDE_CHAPTERS.findIndex((c) => c.sections.includes(active)));
+
+  /** 중목차 id 를 표시하고, target(없으면 그 중목차)으로 스크롤 */
+  const jump = (id: string, target = id) => {
+    setActive(id);
+    pinned.current = Date.now() + 900;
+    body.current?.querySelector(`#guide-${target}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
 
   return (
-    <Dialog open={open} onClose={onClose} title="서술형 도안 작성법" wide>
-      <nav className={styles.toc}>
-        {TOC.map((t) => (
-          <button key={t.id} type="button" className={styles.tocItem} onClick={() => jump(t.id)}>
-            {t.title}
+    <Dialog open={open} onClose={onClose} title="작성법 매뉴얼" wide fullOnMobile>
+      <div className={styles.layout}>
+        <nav className={styles.toc} aria-label="목차">
+          <div className={styles.tocLabel}>목차</div>
+          <TocList active={active} onPick={jump} />
+        </nav>
+
+        {/* 휴대폰 — 지금 읽는 곳 · 목차 버튼 */}
+        <div className={styles.mbar}>
+          <span className={styles.crumb}>
+            {chapterIndex + 1}. {GUIDE_CHAPTERS[chapterIndex].title}
+            <span aria-hidden> › </span>
+            <b>{shortOf(active)}</b>
+          </span>
+          <button type="button" className={styles.mtoc} onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet}>
+            ☰ 목차
           </button>
-        ))}
-      </nav>
+        </div>
+        {sheet && (
+          <div className={styles.sheetBack} onClick={() => setSheet(false)}>
+            <div className={styles.sheet} role="dialog" aria-label="목차" onClick={(e) => e.stopPropagation()}>
+              <div className={styles.grip} aria-hidden />
+              <div className={styles.sheetTitle}>목차</div>
+              <TocList
+                active={active}
+                onPick={(id, target) => {
+                  setSheet(false);
+                  jump(id, target);
+                }}
+              />
+            </div>
+          </div>
+        )}
 
-      <div ref={body} className={styles.body}>
-        {GUIDE_SECTIONS.map((sec) => (
-          <section key={sec.id} id={`guide-${sec.id}`} className={styles.section}>
-            <h3>{sec.title}</h3>
-            <ul>
-              {sec.points.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-            {sec.examples.map((ex) => (
-              <div key={ex.code} className={styles.example}>
-                <pre>{ex.code}</pre>
-                <div className={styles.exampleSide}>
-                  {ex.note && <span className={styles.note}>{ex.note}</span>}
-                  <Button variant="outline" size="sm" type="button" onClick={() => onInsert(ex.code)} title="도안 입력란의 커서 자리에 넣습니다">
-                    + 넣기
-                  </Button>
-                </div>
+        <div ref={body} className={styles.body} onScroll={spy}>
+          <header className={styles.page}>
+            <div className={styles.pageIcon} aria-hidden>
+              🧶
+            </div>
+            <h2 className={styles.pageTitle}>서술형 도안 작성법</h2>
+            <p className={styles.pageLead}>한 줄에 한 단씩 글로 적으면 도식으로 그려 줍니다. 예시의 «+ 넣기» 를 누르면 도안 입력란에 바로 들어갑니다.</p>
+          </header>
+
+          {GUIDE_CHAPTERS.map((ch, i) => (
+            <div key={ch.id} className={styles.chapter}>
+              <div id={`guide-ch-${ch.id}`} className={styles.chapterHead}>
+                <h2>
+                  <span aria-hidden>{ch.icon}</span> {i + 1}. {ch.title}
+                </h2>
+                <p>{ch.lead}</p>
               </div>
-            ))}
-          </section>
-        ))}
-
-        <section id="guide-stitches" className={styles.section}>
-          <h3>코 이름</h3>
-          <p className={styles.lead}>아래 이름 중 아무거나 쓰면 됩니다. 띄어쓰기는 상관없습니다.</p>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>기호</th>
-                <th>코</th>
-                <th>이렇게 적어도 됩니다</th>
-                <th>콧수</th>
-              </tr>
-            </thead>
-            <tbody>
-              {STITCH_GROUPS.map((g) => (
-                <Fragment key={g.id}>
-                  <tr className={styles.groupRow}>
-                    <th colSpan={4}>{g.title}</th>
-                  </tr>
-                  {g.syms.map((sym) => (
-                    <tr key={sym}>
-                      <td>
-                        <svg width="28" height="28" viewBox="-14 -14 28 28" aria-hidden>
-                          <StitchGlyph sym={sym} h={glyphHeight(sym, true)} spread={11} />
-                        </svg>
-                      </td>
-                      <td className={styles.name}>{STITCHES[sym].name}</td>
-                      <td className={styles.aliases}>
-                        {aliasesOf(sym).join(' · ')}
-                        {sym === 'sc' && ' · (이랑뜨기 = 뒷이랑 짧은뜨기)'}
-                      </td>
-                      <td className={styles.count}>{countNote(sym)}</td>
-                    </tr>
-                  ))}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </section>
-
-        <section id="guide-warnings" className={styles.section}>
-          <h3>경고가 뜰 때</h3>
-          {GUIDE_WARNINGS.map((w) => (
-            <div key={w.message} className={styles.warning}>
-              <div className={styles.warnMsg}>{w.message}</div>
-              <p>{w.why}</p>
-              <p>
-                <b>고치는 법</b> {w.fix}
-              </p>
-              {w.wrong && (
-                <div className={styles.compare}>
-                  <div>
-                    <span className={styles.bad}>틀린 예</span>
-                    <pre>{w.wrong}</pre>
-                  </div>
-                  <div>
-                    <span className={styles.good}>고친 예</span>
-                    <pre>{w.right}</pre>
-                  </div>
-                </div>
-              )}
+              {ch.sections.map((id) => {
+                if (id === 'stitches') return <Stitches key={id} />;
+                if (id === 'warnings') return <Warnings key={id} />;
+                const sec = SECTION_BY_ID.get(id);
+                return sec ? <Section key={id} sec={sec} onInsert={onInsert} /> : null;
+              })}
             </div>
           ))}
-        </section>
+        </div>
       </div>
     </Dialog>
+  );
+}
+
+/** 목차 — 대목차 아래 중목차 (PC 왼쪽 · 휴대폰 시트 같이 씀) */
+function TocList({ active, onPick }: { active: string; onPick: (id: string, target?: string) => void }) {
+  const activeChapter = TOC.find((t) => t.id === active)?.chapter;
+  return GUIDE_CHAPTERS.map((ch, i) => (
+    <div key={ch.id} className={styles.tocGroup}>
+      <button type="button" className={styles.tocChapter} aria-current={activeChapter === ch.id ? 'true' : undefined} onClick={() => onPick(ch.sections[0], `ch-${ch.id}`)}>
+        <span className={styles.tocIcon} aria-hidden>
+          {ch.icon}
+        </span>
+        {i + 1}. {ch.title}
+      </button>
+      {ch.sections.map((id) => (
+        <button key={id} type="button" className={styles.tocItem} aria-current={active === id ? 'true' : undefined} onClick={() => onPick(id)}>
+          {shortOf(id)}
+        </button>
+      ))}
+    </div>
+  ));
+}
+
+function Callout({ icon, tone = 'info', children }: { icon: string; tone?: 'info' | 'warn'; children: React.ReactNode }) {
+  return (
+    <div className={styles.callout} data-tone={tone}>
+      <span className={styles.calloutIcon} aria-hidden>
+        {icon}
+      </span>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+function Section({ sec, onInsert }: { sec: GuideSection; onInsert: (code: string) => void }) {
+  return (
+    <section id={`guide-${sec.id}`} className={styles.section}>
+      <h3>{sec.title}</h3>
+      {sec.callout && (
+        <Callout icon={sec.callout.icon} tone={sec.callout.tone}>
+          {sec.callout.text}
+        </Callout>
+      )}
+      <ul>
+        {sec.points.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+      {sec.examples.map((ex) => (
+        <div key={ex.code} className={styles.code}>
+          <div className={styles.codeBar}>
+            <span className={styles.note}>{ex.note ?? '예시'}</span>
+            <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} title="도안 입력란의 커서 자리에 넣습니다">
+              + 넣기
+            </Button>
+          </div>
+          <pre>{ex.code}</pre>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Stitches() {
+  return (
+    <section id="guide-stitches" className={styles.section}>
+      <h3>코 이름</h3>
+      <Callout icon="💡">아래 이름 중 아무거나 쓰면 됩니다. 띄어쓰기는 상관없습니다.</Callout>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>기호</th>
+              <th>코</th>
+              <th>이렇게 적어도 됩니다</th>
+              <th>콧수</th>
+            </tr>
+          </thead>
+          <tbody>
+            {STITCH_GROUPS.map((g) => (
+              <Fragment key={g.id}>
+                <tr className={styles.groupRow}>
+                  <th colSpan={4}>{g.title}</th>
+                </tr>
+                {g.syms.map((sym) => (
+                  <tr key={sym}>
+                    <td>
+                      <svg width="28" height="28" viewBox="-14 -14 28 28" aria-hidden>
+                        <StitchGlyph sym={sym} h={glyphHeight(sym, true)} spread={11} />
+                      </svg>
+                    </td>
+                    <td className={styles.name}>{STITCHES[sym].name}</td>
+                    <td className={styles.aliases}>
+                      {aliasesOf(sym).join(' · ')}
+                      {sym === 'sc' && ' · (이랑뜨기 = 뒷이랑 짧은뜨기)'}
+                    </td>
+                    <td className={styles.count}>{countNote(sym)}</td>
+                  </tr>
+                ))}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Warnings() {
+  return (
+    <section id="guide-warnings" className={styles.section}>
+      <h3>경고가 뜰 때</h3>
+      <p className={styles.lead}>경고 문구를 누르면 까닭과 고치는 법이 펼쳐집니다.</p>
+      {GUIDE_WARNINGS.map((w) => (
+        <details key={w.message} className={styles.toggle}>
+          <summary>
+            <span className={styles.warnMsg}>{w.message}</span>
+          </summary>
+          <div className={styles.toggleBody}>
+            <p>{w.why}</p>
+            <p>
+              <b>고치는 법</b> {w.fix}
+            </p>
+            {w.wrong && (
+              <div className={styles.compare}>
+                <div>
+                  <span className={styles.bad}>틀린 예</span>
+                  <pre>{w.wrong}</pre>
+                </div>
+                <div>
+                  <span className={styles.good}>고친 예</span>
+                  <pre>{w.right}</pre>
+                </div>
+              </div>
+            )}
+          </div>
+        </details>
+      ))}
+    </section>
   );
 }
