@@ -58,11 +58,16 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
   };
 
   /** 부채꼴: 아래 한 점에서 n 줄의 한길긴뜨기가 벌어진다 (arc = 위를 원호로 잇기) */
-  const fan = (n: number, arc: boolean) => {
+  /** 부채꼴 (midChain: 가운데 줄기 자리에 사슬 ○ — 사슬 조개뜨기) */
+  const fan = (n: number, arc: boolean, midChain = false) => {
     const out: React.ReactNode[] = [];
     const R = h;
     const half = Math.min(Math.PI / 2.4, (n - 1) * 0.2);
     for (let i = 0; i < n; i++) {
+      if (midChain && i === (n - 1) / 2) {
+        out.push(<ellipse key="mid" cx={0} cy={base - R + 2} rx={3.4} ry={2.2} fill="none" stroke={color} strokeWidth={1.3} />);
+        continue;
+      }
       const a = -Math.PI / 2 + (n === 1 ? 0 : -half + (2 * half * i) / (n - 1));
       const x2 = Math.cos(a) * R;
       const y2 = base + Math.sin(a) * R;
@@ -269,6 +274,9 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       break;
     case 'shell5':
       body = fan(5, false);
+      break;
+    case 'shell_ch':
+      body = fan(5, false, true);
       break;
     case 'pine7':
       body = fan(7, true);

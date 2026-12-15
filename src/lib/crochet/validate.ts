@@ -27,7 +27,7 @@ export function stitchCount(tokens: StitchToken[]): number {
 }
 
 export function chainCount(tokens: StitchToken[]): number {
-  return tokens.filter((t) => t.sym === 'ch').length;
+  return tokens.reduce((n, t) => n + (t.sym === 'ch' ? 1 : (STITCHES[t.sym].spaces ?? 0)), 0);
 }
 
 /**
