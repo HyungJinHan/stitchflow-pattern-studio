@@ -40,6 +40,31 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.4.1',
+    date: '2026-12-15',
+    title: '문의 새 답변을 도움말에서 바로',
+    intro: '문의 창을 열지 않아도 새 답변이 왔는지 알 수 있어요.',
+    sections: [
+      {
+        kind: 'new',
+        items: [
+          {
+            title: '새 답변 표시',
+            text: '문의에 새 답변이 오면 오른쪽 위 «도움말» ? 에 빨간 점이 생기고, 메뉴의 «문의 · 버그 알리기» 옆에 새 답변이 온 문의 수가 보여요. 문의 창에서 읽으면 바로 사라져요.',
+          },
+        ],
+      },
+      {
+        kind: 'ui',
+        items: [{ text: '도움말 메뉴 «문의 · 버그 알리기» 옆의 «GitHub» 글자를 뺐어요.' }],
+      },
+      {
+        kind: 'fix',
+        items: [{ text: '문의 목록에서 새 답변 빨간 점이 제목보다 아래로 처져 보이던 것을 고쳤어요.' }],
+      },
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-15',
     title: '매직링은 나선으로 · 서술형 도안 기호 보기',

@@ -81,3 +81,8 @@ export function hasNewReply(issue: Pick<IssueSummary, 'lastReplyAt'>, seenAt: st
   if (!issue.lastReplyAt) return false;
   return !seenAt || seenAt < issue.lastReplyAt;
 }
+
+/** 새 답변이 온 문의 수 — 도움말 메뉴 «문의 · 버그 알리기» 배지 */
+export function newReplyCount(issues: Pick<IssueSummary, 'number' | 'lastReplyAt'>[], seen: Record<string, string>): number {
+  return issues.filter((i) => hasNewReply(i, seen[i.number])).length;
+}

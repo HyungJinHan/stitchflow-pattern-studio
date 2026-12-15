@@ -71,7 +71,14 @@
   flex: 1;
 }
 .itemTitle {
+  /* 제목 줄 안에서 새 답변 점을 위아래 가운데로 */
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-weight: 600;
+}
+.itemTitleText {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -110,16 +117,20 @@
 }
 
 .dot {
-  display: inline-block;
+  flex: none;
   width: 7px;
   height: 7px;
   margin-left: 6px;
   border-radius: 50%;
   background: var(--err);
-  vertical-align: middle;
 }
-.foot .dot {
-  margin: 0 2px 0 0;
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend .dot {
+  margin-left: 0;
 }
 
 .foot {

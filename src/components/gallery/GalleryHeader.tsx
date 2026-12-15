@@ -19,6 +19,7 @@ export function GalleryHeader({
   onIssue,
   onWhatsNew,
   newsDot,
+  inquiryCount,
 }: {
   config: AppConfig | null;
   me: Me | null;
@@ -29,6 +30,7 @@ export function GalleryHeader({
   onIssue: () => void;
   onWhatsNew: () => void;
   newsDot: boolean;
+  inquiryCount: number;
 }) {
   return (
     <header className={styles.top}>
@@ -49,7 +51,7 @@ export function GalleryHeader({
           hint="도움말 · 새 소식 · 문의"
           items={[
             { icon: Sparkles, label: '새 소식', shortcut: `v${LATEST_RELEASE.version}`, dot: newsDot, onSelect: onWhatsNew },
-            { icon: MessageSquare, label: '문의 · 버그 알리기', shortcut: 'GitHub', onSelect: onIssue },
+            { icon: MessageSquare, label: '문의 · 버그 알리기', count: inquiryCount, countHint: '새 답변이 있어요', onSelect: onIssue },
           ]}
         />
         <ProfileMenu
