@@ -34,3 +34,8 @@ export const issueSchema = z.object({
 });
 
 export type IssueInput = z.infer<typeof issueSchema>;
+
+/** 앱에서 다는 문의 답글 */
+export const commentSchema = z.object({
+  body: z.string().trim().min(1, '내용을 적어 주세요.').max(10_000),
+});

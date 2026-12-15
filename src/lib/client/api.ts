@@ -6,15 +6,9 @@ import type { IssueInput } from '@/lib/schemas';
 
 export type { ProjectSummary };
 
-export interface IssueSummary {
-  number: number;
-  title: string;
-  state: 'open' | 'closed';
-  url: string;
-  createdAt: string;
-  comments: number;
-  labels: string[];
-}
+import type { IssueSummary, IssueThread, ThreadPost } from '@/lib/issues';
+
+export type { IssueSummary, IssueThread, ThreadPost };
 
 export interface AppConfig {
   storage: 'supabase' | 'file';
@@ -70,6 +64,8 @@ export const api = {
   listIssues: () => request<{ repo: string | null; api: boolean; issues: IssueSummary[]; error: string | null }>('/api/issues'),
   createIssue: (input: IssueInput) =>
     request<{ mode: 'created'; issue: IssueSummary } | { mode: 'prefill'; url: string }>('/api/issues', json('POST', input)),
+  getIssue: (n: number) => request<IssueThread>(`/api/issues/${n}`),
+  addComment: (n: number, body: string) => request<ThreadPost>(`/api/issues/${n}/comments`, json('POST', { body })),
   login: (username: string, password: string) =>
     request<{ ok: true; mustChangePassword: boolean }>('/api/auth/login', json('POST', { username, password })),
   changePassword: (current: string, next: string) =>

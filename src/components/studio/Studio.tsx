@@ -234,10 +234,7 @@ export function Studio({ projectId }: { projectId: string }) {
         open={issueOpen}
         onClose={() => setIssueOpen(false)}
         patternContext={`[${project.title}] ${part.name} (${SHAPE_LABEL[part.shape]})\n${part.text}`}
-        onDone={(m) => {
-          show(m);
-          setIssueOpen(false);
-        }}
+        onDone={show}
       />
       <PhotoDialog
         open={photoOpen}

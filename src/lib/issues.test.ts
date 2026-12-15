@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { APP_FOOTER, hasNewReply, inquiryStatus, splitAppMark, splitAttachments } from './issues';
+
+const issueBody = `시작을 원형뜨기 따로 매직링 따로
+
+<details><summary>현재 도안</summary>
+
+\`\`\`
+[양뜨기] 머리 (원형)
+시작: 매직링
+\`\`\`
+</details>
+
+---
+_뜨개노트 앱에서 등록됨_`;
+
+describe('앱 문의 규칙', () => {
+  it('앱 표시가 있으면 앱 사용자 글, 표시는 떼어 낸다', () => {
+    expect(splitAppMark(`네 맞아요${APP_FOOTER}`)).toEqual({ text: '네 맞아요', fromApp: true });
+    expect(splitAppMark('문의 감사합니다!\r\n이렇게 나누려고 해요.')).toEqual({ text: '문의 감사합니다!\n이렇게 나누려고 해요.', fromApp: false });
+    expect(splitAppMark(null)).toEqual({ text: '', fromApp: false });
+    // 본문 중간의 구분선은 표시가 아니다
+    expect(splitAppMark('위\n---\n아래').fromApp).toBe(false);
+  });
+
+  it('«현재 도안» 첨부를 따로 꺼낸다', () => {
+    const { text, fromApp } = splitAppMark(issueBody);
+    expect(fromApp).toBe(true);
+    expect(splitAttachments(text)).toEqual({
+      text: '시작을 원형뜨기 따로 매직링 따로',
+      attachments: [{ summary: '현재 도안', code: '[양뜨기] 머리 (원형)\n시작: 매직링' }],
+    });
+  });
+
+  it('상태: 닫힘 = 해결됨, 마지막 글이 개발자면 답변 있음', () => {
+    expect(inquiryStatus('closed', { fromApp: true })).toBe('closed');
+    expect(inquiryStatus('open', null)).toBe('waiting');
+    expect(inquiryStatus('open', { fromApp: false })).toBe('answered');
+    expect(inquiryStatus('open', { fromApp: true })).toBe('waiting');
+  });
+
+  it('마지막으로 본 뒤 새 개발자 답변이 있으면 점', () => {
+    expect(hasNewReply({ lastReplyAt: null }, undefined)).toBe(false);
+    expect(hasNewReply({ lastReplyAt: '2026-12-15T01:00:00Z' }, undefined)).toBe(true);
+    expect(hasNewReply({ lastReplyAt: '2026-12-15T01:00:00Z' }, '2026-12-15T01:00:00Z')).toBe(false);
+    expect(hasNewReply({ lastReplyAt: '2026-12-15T02:00:00Z' }, '2026-12-15T01:00:00Z')).toBe(true);
+  });
+});
