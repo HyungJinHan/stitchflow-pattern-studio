@@ -40,6 +40,21 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.5.1',
+    date: '2026-12-15',
+    title: '모닉과 함께해요',
+    sections: [
+      {
+        kind: 'ui',
+        items: [{ text: '화면 아래 카피라이트에 «× 모닉» 을 넣었어요. 털실 공 아이콘이나 «모닉» 을 누르면 모닉 인스타그램이 열려요.' }],
+      },
+      {
+        kind: 'fix',
+        items: [{ text: '로그인 전 화면에서 아이콘 그림이 보이지 않던 것을 고쳤어요.' }],
+      },
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-15',
     title: '기둥포함 도안과 더 편한 문의',
