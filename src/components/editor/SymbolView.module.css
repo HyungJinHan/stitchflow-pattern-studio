@@ -59,6 +59,12 @@
   white-space: pre-wrap;
 }
 
+.memo {
+  font-weight: 600;
+  color: var(--warn);
+  white-space: pre-wrap;
+}
+
 .count {
   margin-left: 4px;
   color: var(--muted);

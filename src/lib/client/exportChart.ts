@@ -14,6 +14,7 @@ const LIGHT: Record<string, string> = {
   '--muted': '#64748b',
   '--ok': '#059669',
   '--new': '#a855f7',
+  '--warn': '#d97706',
 };
 const PAPER = '#ffffff';
 
@@ -47,6 +48,22 @@ export interface ExportMeta {
   legend: string;
   /** 워터마크 (없으면 글자 서명만) */
   watermark?: HTMLImageElement | null;
+  /** 서술형 도안의 «#» 메모 줄 — 도식에 기호로 안 그려지는 동작이라 그림 아래 «📝 메모» 칸에 싣는다 (문의 #70) */
+  memos?: string[];
+}
+
+/** 글을 최대 너비에 맞게 줄바꿈 (한글은 낱말 사이 공백이 없어도 글자 단위로 자른다) */
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  const out: string[] = [];
+  let line = '';
+  for (const ch of Array.from(text)) {
+    if (line && ctx.measureText(line + ch).width > maxW) {
+      out.push(line);
+      line = ch.trim() ? ch : '';
+    } else line += ch;
+  }
+  if (line) out.push(line);
+  return out;
 }
 
 /** 워터마크 배치: 도안 뒤 가운데에 아주 연하게 + 오른쪽 아래에 작게 (서명) */
@@ -194,7 +211,20 @@ async function renderSheet(src: SVGSVGElement, meta: ExportMeta, scale: number):
   const head = 72;
   const foot = 36;
   const width = Math.max(cw + pad * 2, 520);
-  const height = head + ch + foot + pad;
+  const font = getComputedStyle(document.body).fontFamily;
+
+  // 메모 칸: 제목 한 줄 + 메모 줄 (너비에 맞춰 줄바꿈). 메모가 없으면 칸을 만들지 않는다
+  const memoFont = `italic 600 12.5px ${font}`;
+  const memoLh = 19;
+  const measure = document.createElement('canvas').getContext('2d');
+  let memoRows: string[][] = [];
+  if (measure && meta.memos?.length) {
+    measure.font = memoFont;
+    memoRows = meta.memos.map((m) => wrapText(measure, m, width - pad * 2 - 18));
+  }
+  const memoCount = memoRows.reduce((n, r) => n + r.length, 0);
+  const memoH = memoCount ? 14 + 20 + memoCount * memoLh : 0;
+  const height = head + ch + memoH + foot + pad;
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * scale);
@@ -206,7 +236,6 @@ async function renderSheet(src: SVGSVGElement, meta: ExportMeta, scale: number):
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, width, height);
 
-  const font = getComputedStyle(document.body).fontFamily;
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = LIGHT['--ink'];
   ctx.font = `700 20px ${font}`;
@@ -228,6 +257,21 @@ async function renderSheet(src: SVGSVGElement, meta: ExportMeta, scale: number):
     ctx.drawImage(img, (width - cw) / 2, head, cw, ch);
   } finally {
     URL.revokeObjectURL(url);
+  }
+
+  if (memoCount) {
+    let y = head + ch + 14 + 14;
+    ctx.fillStyle = LIGHT['--warn'];
+    ctx.font = `700 13px ${font}`;
+    ctx.fillText('📝 메모', pad, y);
+    ctx.font = memoFont;
+    for (const rows of memoRows) {
+      rows.forEach((row, i) => {
+        y += memoLh;
+        if (i === 0) ctx.fillText('•', pad + 4, y);
+        ctx.fillText(row, pad + 18, y);
+      });
+    }
   }
 
   ctx.font = `400 11px ${font}`;
