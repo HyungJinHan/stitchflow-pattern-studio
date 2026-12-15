@@ -7,17 +7,6 @@
   margin: 0 0 10px;
 }
 
-.split {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 16px;
-}
-@media (max-width: 720px) {
-  .split {
-    grid-template-columns: 1fr;
-  }
-}
-
 .form {
   display: flex;
   flex-direction: column;
@@ -71,76 +60,6 @@
 .dim {
   color: var(--muted);
   font-size: 12.5px;
-}
-
-.issueList {
-  border-left: 1px solid var(--border);
-  padding-left: 14px;
-  font-size: 12.5px;
-  min-width: 0;
-  /* 불러오는 중 표시를 남은 높이의 가운데에 두려고 세로로 쌓는다 */
-  display: flex;
-  flex-direction: column;
-}
-/* 이슈를 불러오는 동안: 목록 칸 남은 높이의 위아래 가운데 */
-.listLoading {
-  flex: 1;
-  display: grid;
-  place-items: center;
-}
-.listHead {
-  font-weight: 700;
-  color: var(--muted);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-.listTools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.listHead a {
-  color: var(--accent);
-  font-weight: 500;
-}
-.issueList ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  max-height: 340px;
-  overflow-y: auto;
-}
-.issueList li {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
-}
-.issueList li a {
-  color: var(--text);
-  text-decoration: none;
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.issueList li small {
-  color: var(--muted);
-}
-.open,
-.closed {
-  font-size: 10.5px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  margin-right: 6px;
-}
-.open {
-  background: color-mix(in srgb, var(--ok) 18%, transparent);
-  color: var(--ok);
-}
-.closed {
-  background: color-mix(in srgb, var(--new) 18%, transparent);
-  color: var(--new);
 }
 
 .photoBox {

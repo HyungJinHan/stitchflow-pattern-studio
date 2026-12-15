@@ -128,10 +128,7 @@ export function Gallery() {
         open={issueOpen}
         onClose={() => setIssueOpen(false)}
         patternContext=""
-        onDone={(m) => {
-          toast.success(m);
-          setIssueOpen(false);
-        }}
+        onDone={(m) => toast.success(m)}
       />
       <WhatsNewDialog open={news.open} onClose={news.close} />
     </div>
