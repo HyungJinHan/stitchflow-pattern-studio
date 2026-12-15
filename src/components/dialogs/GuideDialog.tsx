@@ -40,6 +40,8 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
   const [active, setActive] = useState(TOC[0].id);
   /** 목차를 눌러 움직이는 동안은 누른 곳을 그대로 표시 */
   const pinned = useRef(0);
+  /** 휴대폰 — 아래에서 올라오는 목차 시트 */
+  const [sheet, setSheet] = useState(false);
 
   // 지금 읽는 섹션 — 본문 위쪽 1/4 지점을 지난 마지막 섹션
   const spy = useCallback(() => {
@@ -57,6 +59,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
 
   useEffect(() => {
     if (!open) return;
+    setSheet(false);
     requestAnimationFrame(() => {
       const el = body.current;
       if (!el) return;
@@ -66,7 +69,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
     });
   }, [open, topic, spy]);
 
-  const activeChapter = TOC.find((t) => t.id === active)?.chapter;
+  const chapterIndex = Math.max(0, GUIDE_CHAPTERS.findIndex((c) => c.sections.includes(active)));
 
   /** 중목차 id 를 표시하고, target(없으면 그 중목차)으로 스크롤 */
   const jump = (id: string, target = id) => {
@@ -76,31 +79,39 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title="작성법 매뉴얼" wide>
+    <Dialog open={open} onClose={onClose} title="작성법 매뉴얼" wide fullOnMobile>
       <div className={styles.layout}>
         <nav className={styles.toc} aria-label="목차">
           <div className={styles.tocLabel}>목차</div>
-          {GUIDE_CHAPTERS.map((ch, i) => (
-            <div key={ch.id} className={styles.tocGroup}>
-              <button
-                type="button"
-                className={styles.tocChapter}
-                aria-current={activeChapter === ch.id ? 'true' : undefined}
-                onClick={() => jump(ch.sections[0], `ch-${ch.id}`)}
-              >
-                <span className={styles.tocIcon} aria-hidden>
-                  {ch.icon}
-                </span>
-                {i + 1}. {ch.title}
-              </button>
-              {ch.sections.map((id) => (
-                <button key={id} type="button" className={styles.tocItem} aria-current={active === id ? 'true' : undefined} onClick={() => jump(id)}>
-                  {shortOf(id)}
-                </button>
-              ))}
-            </div>
-          ))}
+          <TocList active={active} onPick={jump} />
         </nav>
+
+        {/* 휴대폰 — 지금 읽는 곳 · 목차 버튼 */}
+        <div className={styles.mbar}>
+          <span className={styles.crumb}>
+            {chapterIndex + 1}. {GUIDE_CHAPTERS[chapterIndex].title}
+            <span aria-hidden> › </span>
+            <b>{shortOf(active)}</b>
+          </span>
+          <button type="button" className={styles.mtoc} onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet}>
+            ☰ 목차
+          </button>
+        </div>
+        {sheet && (
+          <div className={styles.sheetBack} onClick={() => setSheet(false)}>
+            <div className={styles.sheet} role="dialog" aria-label="목차" onClick={(e) => e.stopPropagation()}>
+              <div className={styles.grip} aria-hidden />
+              <div className={styles.sheetTitle}>목차</div>
+              <TocList
+                active={active}
+                onPick={(id, target) => {
+                  setSheet(false);
+                  jump(id, target);
+                }}
+              />
+            </div>
+          </div>
+        )}
 
         <div ref={body} className={styles.body} onScroll={spy}>
           <header className={styles.page}>
@@ -131,6 +142,26 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
       </div>
     </Dialog>
   );
+}
+
+/** 목차 — 대목차 아래 중목차 (PC 왼쪽 · 휴대폰 시트 같이 씀) */
+function TocList({ active, onPick }: { active: string; onPick: (id: string, target?: string) => void }) {
+  const activeChapter = TOC.find((t) => t.id === active)?.chapter;
+  return GUIDE_CHAPTERS.map((ch, i) => (
+    <div key={ch.id} className={styles.tocGroup}>
+      <button type="button" className={styles.tocChapter} aria-current={activeChapter === ch.id ? 'true' : undefined} onClick={() => onPick(ch.sections[0], `ch-${ch.id}`)}>
+        <span className={styles.tocIcon} aria-hidden>
+          {ch.icon}
+        </span>
+        {i + 1}. {ch.title}
+      </button>
+      {ch.sections.map((id) => (
+        <button key={id} type="button" className={styles.tocItem} aria-current={active === id ? 'true' : undefined} onClick={() => onPick(id)}>
+          {shortOf(id)}
+        </button>
+      ))}
+    </div>
+  ));
 }
 
 function Callout({ icon, tone = 'info', children }: { icon: string; tone?: 'info' | 'warn'; children: React.ReactNode }) {
