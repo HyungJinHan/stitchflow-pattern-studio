@@ -83,15 +83,18 @@
     height: auto !important;
     max-height: 120mm;
   }
+  /* 줄마다 «1단:» 이 이미 있어 앞 번호는 빼고 (12-15 형진님), 줄 사이 간격만 둔다 */
   .text {
     font-size: 11.5px;
-    padding-left: 16px;
+    padding-left: 0;
     margin: 0;
     line-height: 1.6;
+    list-style: none;
+  }
+  .text li + li {
+    margin-top: 1px;
   }
   .memo {
-    list-style: none;
-    margin-left: -16px;
     color: #b45309;
     font-style: italic;
     font-weight: 600;
