@@ -131,6 +131,9 @@ const ALIASES: [string, StitchId][] = [
   ['되돌아짧은뜨기', 'rsc'], ['되돌아뜨기', 'rsc'],
   ['한길긴뜨기앞걸어뜨기', 'fpdc'], ['1길긴뜨기앞걸어뜨기', 'fpdc'], ['앞걸어뜨기', 'fpdc'],
   ['한길긴뜨기뒤걸어뜨기', 'bpdc'], ['1길긴뜨기뒤걸어뜨기', 'bpdc'], ['뒤걸어뜨기', 'bpdc'],
+  // 앞 · 뒤 없이 «걸어뜨기» = 앞걸어뜨기, «앞코 · 뒤코 걸어뜨기» 도 같은 뜨기 (문의 #70)
+  ['한길긴뜨기앞코걸어뜨기', 'fpdc'], ['앞코걸어뜨기', 'fpdc'], ['한길긴뜨기걸어뜨기', 'fpdc'], ['1길긴뜨기걸어뜨기', 'fpdc'], ['걸어뜨기', 'fpdc'],
+  ['한길긴뜨기뒤코걸어뜨기', 'bpdc'], ['뒤코걸어뜨기', 'bpdc'],
   ['긴뜨기3코구슬뜨기', 'hdc_bob3'],
   ['한길긴뜨기3코구슬뜨기', 'dc_bob3'], ['1길긴뜨기3코구슬뜨기', 'dc_bob3'],
   ['한길긴뜨기5코구슬뜨기', 'dc_bob5'], ['1길긴뜨기5코구슬뜨기', 'dc_bob5'],
@@ -179,6 +182,11 @@ export function aliasesOf(sym: StitchId): string[] {
 
 function escapeRe(c: string): string {
   return c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** 기둥 사슬 높이에 맞는 기본 코 (기둥포함 단의 첫 코) */
+export function plainOfHeight(height: number): StitchId {
+  return (['sc', 'sc', 'hdc', 'dc', 'tr'] as const)[height] ?? 'tr';
 }
 
 // 단 시작 기둥 사슬 수: 단의 주된(첫 번째로 뜨는 본) 코 높이를 따른다.

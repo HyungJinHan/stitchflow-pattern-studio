@@ -183,7 +183,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
             경고 뜻 보기 ›
           </button>
         )}
-        <p className={styles.hint}>기둥 사슬(○)과 마무리 빼뜨기(●)는 콧수에 포함하지 않습니다.</p>
+        <p className={styles.hint}>기둥 사슬(○)과 마무리 빼뜨기(●)는 콧수에 포함하지 않습니다. «기둥포함» 을 붙인 단만 기둥을 첫 코로 셉니다.</p>
       </div>
 
       <GuideDialog open={guide !== null} topic={guide ?? 'top'} onClose={() => setGuide(null)} onInsert={insertLines} />

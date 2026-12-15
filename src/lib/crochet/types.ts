@@ -12,6 +12,8 @@ export type LoopMod = 'back' | 'front';
 export interface StitchToken {
   sym: StitchId;
   loop?: LoopMod;
+  /** «기둥포함» 단의 첫 코 — 기둥 사슬이 이 코 1개 몫을 한다 (사슬로 그리고 콧수에 넣는다, 문의 #75) */
+  standing?: boolean;
 }
 
 export interface Round {
@@ -22,7 +24,7 @@ export interface Round {
   expected: number | null;
   /** 원문 줄 번호 (1부터) */
   line: number;
-  /** 단 시작 기둥 사슬 수 */
+  /** 단 시작 기둥 사슬 수 (기둥포함 단은 0 — 첫 코 자리에 기둥을 그린다) */
   turningChains: number;
   /** 단 맨 바깥의 가장 긴 반복 «( … ) x N» — tokens 안 시작 위치 · 한 묶음 길이 · 횟수 (사각 모서리 배치에 쓴다) */
   repeat?: RepeatInfo;

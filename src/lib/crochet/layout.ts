@@ -30,6 +30,8 @@ export interface PlacedStitch {
   h: number;
   /** 늘리기/줄이기 기호가 벌어지는 폭 */
   spread: number;
+  /** 기둥포함 단의 첫 코 — 기둥 사슬 수만큼 세로 사슬로 그린다 */
+  standing?: number;
 }
 
 export interface PlacedChain {
@@ -417,8 +419,10 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     const tokens = round.tokens;
     const turning = joined ? round.turningChains : 0;
     let thick = thicknessFor(tokens, turning, opts.join);
+    // 기둥포함 단: 첫 코(기둥)는 기둥 사슬처럼 12시 이음선 자리에 세우고, 나머지 코만 고르게 놓는다 (문의 #75)
+    const standing = !!tokens[0]?.standing && tokens.length > 1;
     // 코가 많으면 바깥으로 밀어서 간격 확보
-    const n = Math.max(1, tokens.length);
+    const n = Math.max(1, tokens.length - (standing ? 1 : 0));
     while (track.perimeterAt(dBase + thick / 2) < n * MIN_SPACING + (joined ? 2 * MIN_SPACING : 0)) thick += 4;
     const dTop = dBase + thick;
     const dMid = dBase + thick / 2;
@@ -428,6 +432,12 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     // 부모 위치를 그대로 물려받으면 늘리기 줄기 쪽에 코가 몰리고 사이가 비므로, 고르게 나눈 위치와 섞는다
     const even = evenSpans(tokens, 0, 1);
     let norm = r === 0 ? even : blendSpans(inheritSpans(tokens, parents, 0, 1), even, INHERIT_WEIGHT);
+    if (standing) {
+      // 기둥은 너비 0 (이음선 위), 나머지 코를 0~1 로 다시 펼친다 — 다음 단 기둥도 이 자리를 물려받는다
+      const lo = Math.min(norm[1].a, norm[1].b);
+      const k = 1 / Math.max(1e-6, 1 - lo);
+      norm = norm.map((sp, i) => (i === 0 ? { a: 0, b: 0 } : { a: (sp.a - lo) * k, b: (sp.b - lo) * k }));
+    }
     const per = track.perimeterAt(dMid);
     // 기둥 사슬이 코 한 자리를 차지하는 것처럼: 이음선 ~ 첫/마지막 코 중심 = 코 간격 1개
     // 달팽이는 단이 바뀌는 12시 자리에 눈금 · 단 번호가 들어갈 틈을 둔다
@@ -445,7 +455,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
 
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
       const { a, b } = spans[s];
-      const u = (a + b) / 2;
+      const u = standing && s === 0 ? 0 : (a + b) / 2;
       const p = at(u, lane(u));
       const spanPx = Math.abs(b - a) * track.perimeterAt(STITCHES[t.sym].consume > 1 ? dBase : dTop);
       return {
@@ -458,6 +468,7 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
         rot: rotationFor(p.nx, p.ny),
         h: thick - 6,
         spread: clamp(spanPx * 0.8, 9, 22),
+        ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
       };
     });
     if (corners) {
@@ -620,6 +631,7 @@ function layoutFlat(parsed: ParsedPattern): ChartLayout {
         rot: 0,
         h: thick - 6,
         spread: clamp(Math.abs(b - a) * W * 0.8, 9, 22),
+        ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
       };
     });
 

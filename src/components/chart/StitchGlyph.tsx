@@ -8,14 +8,28 @@ interface Props {
   spread?: number;
   color?: string;
   loop?: LoopMod;
+  /** 기둥포함 단의 첫 코: 이 수만큼 사슬을 세로로 쌓아 그린다 (문의 #75) */
+  standing?: number;
 }
 
 const SW = 1.7;
 
 /** JIS/한국식 코바늘 기호. 로컬 좌표계에서 위쪽(-y)이 코 머리 방향. */
-export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', loop }: Props) {
+export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', loop, standing }: Props) {
   const top = -h / 2;
   const base = h / 2;
+  if (standing) {
+    // 기둥 사슬: 코 높이 안에 사슬(○)을 세로로 쌓는다 — 아래가 떠 들어가는 자리
+    const step = h / standing;
+    const ry = Math.min(5.4, step / 2);
+    return (
+      <g>
+        {Array.from({ length: standing }, (_, i) => (
+          <ellipse key={i} cx={0} cy={base - step * (i + 0.5)} rx={3.2} ry={ry} fill="none" stroke={color} strokeWidth={1.5} />
+        ))}
+      </g>
+    );
+  }
   const sp = spread / 2;
   const line = (x1: number, y1: number, x2: number, y2: number, k?: string | number) => (
     <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={SW} strokeLinecap="round" />
@@ -215,8 +229,8 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       break;
     case 'fpdc':
     case 'bpdc': {
-      // 한길긴뜨기 + 아래 갈고리 (앞걸어 = 오른쪽으로, 뒤걸어 = 왼쪽으로 감아 올림)
-      const k = sym === 'fpdc' ? 1 : -1;
+      // 한길긴뜨기 + 아래 갈고리 (앞걸어 = 왼쪽으로, 뒤걸어 = 오른쪽으로 감아 올림 — 문의 #75 에서 바로잡음)
+      const k = sym === 'fpdc' ? -1 : 1;
       body = [
         line(0, base - 3, 0, top, 'a'),
         bar(0, top, 10, 'b'),
