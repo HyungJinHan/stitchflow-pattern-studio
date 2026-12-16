@@ -9,7 +9,7 @@ import type { StitchId } from '@/lib/crochet/types';
 import { Dialog } from './Dialog';
 import styles from './GuideDialog.module.css';
 
-export type GuideTopic = 'top' | 'warnings';
+export type GuideTopic = 'top' | 'warnings' | 'stitches';
 
 interface Props {
   open: boolean;

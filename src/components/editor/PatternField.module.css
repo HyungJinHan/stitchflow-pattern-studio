@@ -6,11 +6,22 @@
   --gw: 78px;
   --pad-y: 8px;
   --pad-x: 10px;
+  --gutter-bg: color-mix(in srgb, var(--border) 35%, var(--panel-2));
   position: relative;
+  flex: 1;
+  min-height: 0;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--panel-2);
-  overflow: visible;
+  /* 단 표시줄 띠 — 스크롤해도 그대로인 세로 띠라 바깥 상자 배경으로 그린다 */
+  background: linear-gradient(to right, var(--gutter-bg) var(--gw), var(--border) var(--gw), var(--border) calc(var(--gw) + 1px), var(--panel-2) calc(var(--gw) + 1px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  cursor: text;
+}
+/* 줄 + textarea 를 겹치는 판 (글이 길면 .field 안에서 스크롤) */
+.inner {
+  position: relative;
+  min-height: 100%;
 }
 .field:focus-within {
   border-color: var(--accent);
@@ -19,18 +30,7 @@
 
 .rows {
   position: relative;
-  min-height: 190px;
   padding: var(--pad-y) 0;
-}
-/* 단 표시줄 배경 (줄이 없는 아래쪽까지) */
-.rows::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--gw);
-  background: color-mix(in srgb, var(--border) 35%, var(--panel-2));
-  border-right: 1px solid var(--border);
-  border-radius: 9px 0 0 9px;
 }
 
 .row {
@@ -166,6 +166,17 @@
   color: var(--muted);
   opacity: 0.7;
   pointer-events: none;
+}
+
+/* 읽을 때(포커스 밖): 긴 줄은 한 줄로 접고 «…» — 거울과 textarea 가 같이 접혀야 줄이 맞는다 */
+.field[data-collapsed] .mirror,
+.field[data-collapsed] .input {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.field[data-collapsed] .mirror {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ⚠ 를 누르면 그 줄 아래에 까닭 */

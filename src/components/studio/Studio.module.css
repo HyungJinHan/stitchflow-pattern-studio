@@ -229,24 +229,108 @@
   display: inline-block;
 }
 
+/* 휴대폰 탭으로 나누는 칸 — 넓은 화면에서는 상자 없이 그대로 */
+.paneWork,
+.paneText {
+  display: contents;
+}
+.mobileParts,
+.mobileNav {
+  display: none;
+}
+
+/* 휴대폰 · 좁은 화면 — 아래 탭(글 · 도식 · 작품)으로 한 번에 한 칸만 */
 @media (max-width: 900px) {
   .app {
-    height: auto;
-    overflow: visible;
+    height: var(--vvh, 100dvh);
   }
   .workspace {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr);
   }
   .left {
     border-right: none;
-    border-bottom: 1px solid var(--border);
+  }
+  .workspace[data-tab='chart'] .left,
+  .workspace:not([data-tab='chart']) .right,
+  .workspace[data-tab='text'] .paneWork,
+  .workspace[data-tab='work'] .paneText {
+    display: none;
+  }
+  /* 작품 탭은 파츠 설정을 늘 펼쳐 둔다 */
+  .workspace[data-tab='work'] :global([data-part-settings]) {
+    display: block;
+  }
+  .workspace[data-tab='work'] :global([data-part-summary]) {
+    pointer-events: none;
+  }
+  .workspace[data-tab='work'] :global([data-part-summary]) > span:last-child {
+    display: none;
   }
   .canvasBody {
     flex-direction: column;
   }
   .stage {
-    min-height: 60vh;
     padding: 12px;
+  }
+  /* 마우스 사용법 한 줄은 휴대폰에서 자리만 차지한다 */
+  .toolbar .help {
+    display: none;
+  }
+  .mobileParts {
+    display: block;
+    padding: 8px 12px 0;
+    background: var(--panel);
+  }
+  .mobileParts > div {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-bottom: 0;
+    padding-bottom: 6px;
+  }
+  .mobileParts button {
+    flex: none;
+  }
+  .bottom {
+    padding: 5px 12px;
+    font-size: 11.5px;
+  }
+  .bottom .legend {
+    display: none;
+  }
+  .mobileNav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    flex-shrink: 0;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .mobileNav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 6px 0 7px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobileNav button span {
+    font-size: 17px;
+    line-height: 1.2;
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+  .mobileNav button[aria-pressed='true'] {
+    color: var(--accent);
+  }
+  .mobileNav button[aria-pressed='true'] span {
+    filter: none;
+    opacity: 1;
   }
 }
 

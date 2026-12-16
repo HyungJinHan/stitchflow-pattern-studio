@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+// 안드로이드: 자판이 올라오면 화면 높이를 줄인다 (서술형 도안 입력 줄이 자판 위에 남게)
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, interactiveWidget: 'resizes-content' };
 
 // 테마 깜빡임 방지: 하이드레이션 전에 저장된 테마 적용
 const themeScript = `try{var t=localStorage.getItem('stitchflow:theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}`;
