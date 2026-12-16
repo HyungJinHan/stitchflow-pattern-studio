@@ -14,14 +14,17 @@ interface Props {
   /** 휴대폰 폭(640px 미만)에서는 화면 전체를 쓰고, 스크롤은 안쪽 내용이 맡는다 */
   fullOnMobile?: boolean;
   children: React.ReactNode;
+  /** 닫힌 뒤 포커스를 돌려줄 때 (preventDefault 로 기본 동작을 막고 직접 옮길 수 있다) */
+  onCloseAutoFocus?: (e: Event) => void;
 }
 
 /** 앱 공통 창 — shadcn Dialog (ESC · 바깥 클릭 · 포커스 가두기 · 닫기 ✕) */
-export function Dialog({ open, onClose, title, wide, medium, fullOnMobile, children }: Props) {
+export function Dialog({ open, onClose, title, wide, medium, fullOnMobile, children, onCloseAutoFocus }: Props) {
   return (
     <UiDialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         aria-describedby={undefined}
+        onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
           'max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto px-5 pt-4 pb-5 text-[13.5px]',
           wide ? 'sm:max-w-[880px]' : medium ? 'sm:max-w-[720px]' : 'sm:max-w-[460px]',

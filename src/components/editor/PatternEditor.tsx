@@ -66,19 +66,24 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
   useEffect(() => cursorRef.current?.(curRound), [curRound]);
   useEffect(() => () => cursorRef.current?.(null), []);
 
+  /**
+   * [start, end) 를 글로 바꾸고 커서를 그 뒤에 둔다.
+   * 브라우저 입력으로 넣어야 Ctrl(⌘)+Z 되돌리기 기록에 남는다 (value 를 바로 바꾸면 기록이 끊긴다).
+   */
+  const replaceRange = (ta: HTMLTextAreaElement, start: number, end: number, str: string) => {
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(start, end);
+    const done = str ? document.execCommand('insertText', false, str) : document.execCommand('delete');
+    if (!done) onChange(ta.value.slice(0, start) + str + ta.value.slice(end)); // 지원하지 않는 브라우저
+    const pos = start + str.length;
+    requestAnimationFrame(() => ta.setSelectionRange(pos, pos));
+  };
+
   const insert = (snippet: string) => {
     const ta = ref.current;
     if (!ta) return;
     const { selectionStart: a, selectionEnd: b, value } = ta;
-    const before = value.slice(0, a);
-    const sep = insertSeparator(before);
-    const next = before + sep + snippet + value.slice(b);
-    onChange(next);
-    requestAnimationFrame(() => {
-      ta.focus();
-      const pos = a + sep.length + snippet.length;
-      ta.setSelectionRange(pos, pos);
-    });
+    replaceRange(ta, a, b, insertSeparator(value.slice(0, a)) + snippet);
   };
 
   /** 매뉴얼 예시는 줄 단위로 넣는다 (커서가 줄 중간이면 다음 줄에) */
@@ -88,16 +93,10 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
     const at = ta ? ta.selectionEnd : value.length;
     const lineEnd = value.indexOf('\n', at);
     const cut = lineEnd === -1 ? value.length : lineEnd;
-    const before = value.slice(0, cut);
-    const lead = before === '' ? '' : '\n';
-    onChange(before + lead + code + value.slice(cut));
+    const lead = cut === 0 ? '' : '\n';
     setGuide(null);
-    requestAnimationFrame(() => {
-      if (!ta) return;
-      ta.focus();
-      const pos = cut + lead.length + code.length;
-      ta.setSelectionRange(pos, pos);
-    });
+    if (ta) replaceRange(ta, cut, cut, lead + code);
+    else onChange(value.slice(0, cut) + lead + code + value.slice(cut));
   };
 
   /** «+ 다음 단» — 마지막 단을 본떠 맨 끝에 한 줄 (번호만 하나 올림) */
@@ -105,13 +104,10 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
     const ta = ref.current;
     const value = ta?.value ?? text;
     const body = value.replace(/\s+$/, '');
-    const lead = body === '' ? '' : '\n';
-    const next = body + lead + nextRoundLine(value, roundLines);
-    onChange(next);
+    const add = (body === '' ? '' : '\n') + nextRoundLine(value, roundLines);
+    if (!ta) return onChange(body + add);
+    replaceRange(ta, body.length, value.length, add);
     requestAnimationFrame(() => {
-      if (!ta) return;
-      ta.focus({ preventScroll: true });
-      ta.setSelectionRange(next.length, next.length);
       const rows = ta.closest('section')?.querySelectorAll('[data-line]');
       rows?.[rows.length - 1]?.scrollIntoView({ block: 'nearest' });
     });
