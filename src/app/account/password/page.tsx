@@ -1,6 +1,11 @@
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { PasswordForm } from './PasswordForm';
 
-export const metadata = { title: '비밀번호 변경 | 뜨개노트' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('meta');
+  return { title: t('password') };
+}
 
 export default function PasswordPage() {
   return <PasswordForm />;

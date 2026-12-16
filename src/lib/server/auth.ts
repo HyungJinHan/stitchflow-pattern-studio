@@ -23,12 +23,12 @@ export const LOCK_MS = 15 * 60 * 1000;
 export async function requireUser(req: Request, opts: { allowMustChange?: boolean } = {}): Promise<User | null> {
   if (authDisabled()) return null;
   const secret = sessionSecret();
-  if (!secret) throw new AuthError(401, '서버에 SESSION_SECRET 이 설정되지 않았습니다.');
+  if (!secret) throw new AuthError(401, 'noSecret');
   const claims = await verifySession(secret, readCookie(req.headers.get('cookie'), SESSION_COOKIE));
-  if (!claims) throw new AuthError(401, '로그인이 필요합니다.');
+  if (!claims) throw new AuthError(401, 'loginRequired');
   const user = await getUserStore().findById(claims.uid);
-  if (!user || user.passwordChangedAt !== claims.pwv) throw new AuthError(401, '다시 로그인해 주세요.');
-  if (user.mustChangePassword && !opts.allowMustChange) throw new AuthError(403, '비밀번호를 먼저 변경해 주세요.');
+  if (!user || user.passwordChangedAt !== claims.pwv) throw new AuthError(401, 'relogin');
+  if (user.mustChangePassword && !opts.allowMustChange) throw new AuthError(403, 'changePasswordFirst');
   return user;
 }
 
@@ -42,7 +42,7 @@ export function authed<C>(fn: (req: Request, ctx: C) => Promise<Response>) {
 
 export async function sessionCookie(user: User) {
   const secret = sessionSecret();
-  if (!secret) throw new AuthError(401, '서버에 SESSION_SECRET 이 설정되지 않았습니다.');
+  if (!secret) throw new AuthError(401, 'noSecret');
   return {
     name: SESSION_COOKIE,
     value: await signSession(secret, { uid: user.id, pwv: user.passwordChangedAt, mustChange: user.mustChangePassword }),

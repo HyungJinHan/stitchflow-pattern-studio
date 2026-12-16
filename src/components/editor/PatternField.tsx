@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import type { LineMark } from '@/lib/crochet/lineMarks';
 import { PATTERN_TEXT_ATTR } from '@/lib/client/patternInsert';
+import { useTranslations } from 'next-intl';
 import styles from './PatternField.module.css';
 
 interface Props {
@@ -30,6 +31,7 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
   { value, onChange, marks, curLine, onCursor, onWarnHelp, placeholder, label },
   ref,
 ) {
+  const t = useTranslations('editor');
   const lines = value.split('\n');
   const [open, setOpen] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
@@ -93,8 +95,8 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
                 {line.length ? <span>{line}</span> : '​'}
               </div>
               {open === i && m && (
-                <div className={styles.pop} data-status={m.status} role="dialog" aria-label={`${m.label ?? `${i + 1}번째 줄`} 확인`}>
-                  <b>{m.label ?? `${i + 1}번째 줄`}</b>
+                <div className={styles.pop} data-status={m.status} role="dialog" aria-label={t('lineCheck', { label: m.label ?? t('lineFallback', { n: i + 1 }) })}>
+                  <b>{m.label ?? t('lineFallback', { n: i + 1 })}</b>
                   {m.messages.map((msg) => (
                     <p key={msg}>{msg}</p>
                   ))}
@@ -106,7 +108,7 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
                       onWarnHelp();
                     }}
                   >
-                    경고 뜻 보기 ›
+                    {t('warnHelp')}
                   </button>
                 </div>
               )}
@@ -121,7 +123,7 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
         className={styles.input}
         value={value}
         spellCheck={false}
-        aria-label={label ?? '서술형 도안'}
+        aria-label={label ?? t('fieldLabel')}
         onChange={(e) => {
           onChange(e.target.value);
           onCursor(e.currentTarget);
@@ -143,9 +145,10 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
 });
 
 function Gutter({ mark, onOpen }: { mark?: LineMark; onOpen: () => void }) {
+  const t = useTranslations('editor');
   if (!mark) return null;
-  if (mark.kind === 'start') return <span className={styles.gDim}>시작</span>;
-  if (mark.kind === 'memo') return <span aria-label="메모">📝</span>;
+  if (mark.kind === 'start') return <span className={styles.gDim}>{t('gutterStart')}</span>;
+  if (mark.kind === 'memo') return <span aria-label={t('gutterMemo')}>📝</span>;
   if (mark.kind === 'none') return null;
   const bad = mark.status === 'error' || mark.status === 'warn';
   const body = (
@@ -158,7 +161,7 @@ function Gutter({ mark, onOpen }: { mark?: LineMark; onOpen: () => void }) {
   if (!bad) return <span className={styles.gOk}>{body}</span>;
   return (
     // 누를 때 입력란 포커스를 지킨다 — 포커스가 빠지면 줄이 접혀 누른 자리가 움직인다
-    <button type="button" className={styles.gBtn} onPointerDown={(e) => e.preventDefault()} onClick={onOpen} data-tip="까닭 보기">
+    <button type="button" className={styles.gBtn} onPointerDown={(e) => e.preventDefault()} onClick={onOpen} data-tip={t('whyTip')}>
       {body}
     </button>
   );

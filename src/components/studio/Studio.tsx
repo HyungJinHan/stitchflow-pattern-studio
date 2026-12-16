@@ -52,6 +52,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const { theme, toggle: toggleTheme } = useTheme();
   const show = (msg: string) => toast(msg);
   const confirm = useConfirm();
+  const t = useTranslations('studio');
   const [tool, setTool] = useState<StitchId | null>(null);
   const [yarn, setYarn] = useState('#2563eb');
   const [useYarn, setUseYarn] = useState(false);
@@ -175,33 +176,33 @@ export function Studio({ projectId }: { projectId: string }) {
     const next = lines.join('\n');
     if (next === part.text) return;
     if (!sameStitches(part.text, next, partContext(parts, part.id))) {
-      toast.error('바꾸면 코 순서가 달라져서 그대로 두었어요.');
+      toast.error(t('compactRefused'));
       return;
     }
     history.record(part.id, { text: next });
-    toast.success(`${indexes.length}줄을 반복으로 줄였어요`, { action: { label: '실행 취소', onClick: () => history.undo() } });
+    toast.success(t('compactDone', { count: indexes.length }), { action: { label: t('undo'), onClick: () => history.undo() } });
   };
 
   const save = async () => {
     if (!store.isDirty()) return;
     const ok = await store.save();
-    if (ok) toast.success('저장했습니다.');
-    else if (navigator.onLine) toast.error('저장하지 못했습니다.');
-    else toast.warning('인터넷이 연결되면 저장할게요.');
+    if (ok) toast.success(t('saved'));
+    else if (navigator.onLine) toast.error(t('saveFailed'));
+    else toast.warning(t('saveLater'));
   };
 
   const revert = async () => {
     if (!store.isDirty()) return;
     const ok = await confirm({
-      title: '마지막으로 저장한 상태로 되돌릴까요?',
-      description: '저장하지 않은 수정은 사라집니다.',
-      action: '되돌리기',
+      title: t('revertTitle'),
+      description: t('revertDesc'),
+      action: t('revertAction'),
       destructive: true,
     });
     if (!ok) return;
     store.revert();
     history.clear();
-    show('마지막 저장 상태로 되돌렸습니다.');
+    show(t('reverted'));
   };
 
   useShortcutKeys({ save: () => void save(), print: () => setPrintOpen(true), undo: history.undo, redo: history.redo, revert: () => void revert(), help: () => setKeysOpen(true) });
@@ -213,9 +214,9 @@ export function Studio({ projectId }: { projectId: string }) {
     if (
       part.text.trim() &&
       !(await confirm({
-        title: `현재 도안을 '${p.label}' 프리셋으로 바꿀까요?`,
-        description: '지금 쓴 서술형 도안과 실 색이 프리셋으로 바뀝니다.',
-        action: '바꾸기',
+        title: t('presetTitle', { label: p.label }),
+        description: t('presetDesc'),
+        action: t('presetAction'),
       }))
     )
       return;
@@ -276,7 +277,7 @@ export function Studio({ projectId }: { projectId: string }) {
               onSelect={(id) => setData((d) => ({ ...d, activePartId: id }))}
               onAdd={() => {
                 // 빈 도안으로 만들어 «어떻게 시작할까요?» 카드를 보인다
-                const p = { ...newPart(`새 파츠 ${project.data.parts.length + 1}`), text: '' };
+                const p = { ...newPart(t('newPart', { n: project.data.parts.length + 1 })), text: '' };
                 setData((d) => ({ parts: [...d.parts, p], activePartId: p.id }));
               }}
               onRemove={(id) =>
@@ -291,7 +292,7 @@ export function Studio({ projectId }: { projectId: string }) {
             {wide && project.data.parts.length > 1 && (
               // 크게 쓰기 화면에서도 파츠를 바로 바꾼다 (추가 · 설정은 작게 보기에서)
               <div className={styles.wideParts}>
-                <PartTabs parts={project.data.parts} activeId={part.id} onSelect={(id) => setData((d) => ({ ...d, activePartId: id }))} label="크게 쓰기 파츠 고르기" />
+                <PartTabs parts={project.data.parts} activeId={part.id} onSelect={(id) => setData((d) => ({ ...d, activePartId: id }))} label={t('wideParts')} />
               </div>
             )}
             <div className={styles.paneText}>
@@ -301,7 +302,7 @@ export function Studio({ projectId }: { projectId: string }) {
               report={report}
               warnings={parsed.warnings}
               startLabel={startLabel(parsed, part)}
-              notes={joinTargets.map((n) => `두 번째 다리는 실을 끊지 않고 «${n}» 1단으로 이어 갑니다 (첫 번째 다리는 실을 끊어 둡니다).`)}
+              notes={joinTargets.map((n) => t('legNote', { name: n }))}
               guide={guide}
               onGuide={setGuide}
               roundLines={roundLines}
@@ -348,14 +349,14 @@ export function Studio({ projectId }: { projectId: string }) {
 
             <footer className={styles.bottom}>
               <span>
-                <b>{part.name}</b> · {report.rounds.length}단 · 마지막 단 {lastStitches(report)}코
+                <b>{part.name}</b> · {t('footer', { rounds: report.rounds.length, last: lastStitches(report) })}
               </span>
               <span className={styles.legend}>
                 {part.join === 'spiral' || part.shape === 'flat' ? (
                   chartLegend(part, showSlip)
                 ) : (
                   <>
-                    <i className={styles.seamDot} /> 12시 이음선: 기둥 사슬(○){showSlip ? ' + 빼뜨기(●)' : ''}
+                    <i className={styles.seamDot} /> {showSlip ? t('seamSlip') : t('seam')}
                   </>
                 )}
               </span>
@@ -404,7 +405,7 @@ export function Studio({ projectId }: { projectId: string }) {
         project={project}
         onUpdated={(p) => {
           store.setProject((cur) => (cur ? { ...cur, photoUrl: p.photoUrl, thumbUrl: p.thumbUrl, updatedAt: p.updatedAt } : cur));
-          toast.success('사진을 저장했습니다.');
+          toast.success(t('photoSaved'));
         }}
       />
 
@@ -427,7 +428,7 @@ export function Studio({ projectId }: { projectId: string }) {
           setLeaving(false);
           if (!ok) {
             setLeave(null);
-            toast.error(navigator.onLine ? '저장하지 못해 이동하지 않았어요.' : '인터넷이 끊겨 저장하지 못했어요. 연결되면 저장할게요.');
+            toast.error(navigator.onLine ? t('leaveFailed') : t('leaveOffline'));
             return;
           }
           setLeave(null);

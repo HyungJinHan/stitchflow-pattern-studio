@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { TipLayer } from '@/components/common/TipLayer';
 import { OfflineBanner } from '@/components/feedback/OfflineBanner';
 import { ConfirmProvider } from '@/components/ui/confirm';
@@ -8,11 +8,10 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: '뜨개노트 | 내 뜨개 도안 노트',
-  description: '서술형 뜨개 도안을 기호 도안으로 변환·검증·편집하고 작품별로 정리',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('meta');
+  return { title: t('title'), description: t('description'), robots: { index: false, follow: false } };
+}
 
 // 안드로이드: 자판이 올라오면 화면 높이를 줄인다 (서술형 도안 입력 줄이 자판 위에 남게)
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, interactiveWidget: 'resizes-content' };

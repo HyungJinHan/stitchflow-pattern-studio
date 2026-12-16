@@ -1,30 +1,34 @@
 import { Button } from '@/components/ui/button';
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { ErrorScreen } from '@/components/feedback/ErrorScreen';
 
-export const metadata: Metadata = { title: '페이지를 찾을 수 없어요 | 뜨개노트' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('errors');
+  return { title: t('notFound.meta') };
+}
 
 /** 404 — 없는 주소 */
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getTranslations('errors');
   return (
     <ErrorScreen
       code="404"
+      codeLabel={t('code', { code: '404' })}
       art="dropped"
-      title="코를 하나 놓쳤어요"
+      title={t('notFound.title')}
       message={
         <p>
-          찾는 페이지가 없어요. 주소가 바뀌었거나 지워진 작품일 수 있어요.
+          {t('notFound.body1')}
           <br />
-          전체 작품에서 다시 찾아 주세요.
+          {t('notFound.body2')}
         </p>
       }
     >
       <Button asChild>
-<Link href="/">
-        ← 전체 작품으로
-      </Link>
-</Button>
+        <Link href="/">{t('toGallery')}</Link>
+      </Button>
     </ErrorScreen>
   );
 }

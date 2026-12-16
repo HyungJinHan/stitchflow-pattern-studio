@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { StitchLoader } from '@/components/feedback/StitchLoader';
 import { api, type IssueSummary, type IssueThread, type ThreadPost } from '@/lib/client/api';
-import { STATUS_LABEL } from '@/lib/issues';
+import { useLocale, useTranslations } from 'next-intl';
 import styles from './Dialog.module.css';
 import s from './Inquiry.module.css';
 import { MarkdownEditor } from './MarkdownEditor';
@@ -23,16 +23,18 @@ interface Props {
   onIssue: (issue: IssueSummary) => void;
 }
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const when = (iso: string, locale: string) =>
+  new Date(iso).toLocaleString(locale, { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
 function Post({ post, first }: { post: ThreadPost; first?: boolean }) {
   const mine = post.fromApp;
+  const t = useTranslations('inquiry');
+  const locale = useLocale();
   return (
     <div className={`${s.msg} ${mine ? s.me : s.dev}`}>
       <div className={s.who}>
-        {mine ? '나' : <b>개발자 답변</b>} · {when(post.createdAt)}
-        {first && <span className={s.tag}>처음 문의</span>}
+        {mine ? t('me') : <b>{t('dev')}</b>} · {when(post.createdAt, locale)}
+        {first && <span className={s.tag}>{t('firstTag')}</span>}
       </div>
       <div className={s.bubble}>
         {post.text && <MarkdownText text={post.text} />}
@@ -49,6 +51,7 @@ function Post({ post, first }: { post: ThreadPost; first?: boolean }) {
 
 /** 문의 하나를 대화처럼 — 아래에서 바로 답글 (12-15 형진님 목업) */
 export function IssueThreadView({ number, initial, canReply, onBack, onSeen, onIssue }: Props) {
+  const t = useTranslations('inquiry');
   const [thread, setThread] = useState<IssueThread | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -100,16 +103,16 @@ export function IssueThreadView({ number, initial, canReply, onBack, onSeen, onI
     <div className={s.threadBox}>
       <div className={s.threadHead}>
         <button type="button" className={s.back} onClick={onBack}>
-          ‹ 목록
+          {t('back')}
         </button>
-        <span className={s.threadTitle}>{issue?.title ?? `문의 #${number}`}</span>
-        {issue && <span className={`${s.badge} ${s[issue.status]}`}>{STATUS_LABEL[issue.status]}</span>}
+        <span className={s.threadTitle}>{issue?.title ?? t('fallbackTitle', { number })}</span>
+        {issue && <span className={`${s.badge} ${s[issue.status]}`}>{t(`status.${issue.status}`)}</span>}
       </div>
 
       <div className={s.thread}>
         {!thread && !err && (
           <div className={s.loading}>
-            <StitchLoader size={56} label="문의를 불러오는 중…" />
+            <StitchLoader size={56} label={t('loading')} />
           </div>
         )}
         {thread && (
@@ -118,7 +121,7 @@ export function IssueThreadView({ number, initial, canReply, onBack, onSeen, onI
             {thread.comments.map((c) => (
               <Post key={c.id} post={c} />
             ))}
-            {thread.comments.length === 0 && <p className={s.waitNote}>아직 답변이 없어요. 답변이 달리면 목록에 «답변 있음»으로 보여요.</p>}
+            {thread.comments.length === 0 && <p className={s.waitNote}>{t('noReplyYet')}</p>}
           </>
         )}
         <div ref={endRef} />
@@ -128,7 +131,7 @@ export function IssueThreadView({ number, initial, canReply, onBack, onSeen, onI
 
       {thread &&
         (closed ? (
-          <p className={s.closedNote}>✓ 해결된 문의예요 · 더 궁금하면 새 문의를 남겨 주세요</p>
+          <p className={s.closedNote}>{t('closedNote')}</p>
         ) : canReply ? (
           <form
             className={s.compose}
@@ -139,23 +142,23 @@ export function IssueThreadView({ number, initial, canReply, onBack, onSeen, onI
           >
             <MarkdownEditor
               compact
-              placeholder="답글을 적어 주세요…"
+              placeholder={t('replyPlaceholder')}
               value={text}
               maxLength={10_000}
               onChange={setText}
               onSubmit={() => void send()}
             />
             <Button type="submit" disabled={busy || !text.trim()}>
-              {busy ? '보내는 중…' : '보내기'}
+              {busy ? t('sending') : t('send')}
             </Button>
           </form>
         ) : null)}
 
       <div className={s.foot}>
-        <span>{!closed && canReply ? 'Ctrl + Enter 로 보내기' : ''}</span>
+        <span>{!closed && canReply ? t('sendHint') : ''}</span>
         {issue?.url && (
           <a href={issue.url} target="_blank" rel="noreferrer">
-            GitHub 에서 보기 ↗
+            {t('viewOnGithub')}
           </a>
         )}
       </div>

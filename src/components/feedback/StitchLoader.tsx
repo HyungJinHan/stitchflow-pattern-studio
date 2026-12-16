@@ -1,4 +1,5 @@
 import styles from './StitchLoader.module.css';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   /** 지름(px) */
@@ -17,6 +18,7 @@ const R = 30;
  * 12시에는 기둥 사슬(○), 진행 방향은 도안과 같은 반시계 방향.
  */
 export function StitchLoader({ size = 96, label, inline }: Props) {
+  const tc = useTranslations('common');
   return (
     <div className={`${styles.wrap} ${inline ? styles.inline : ''}`} role="status" aria-live="polite">
       <svg width={size} height={size} viewBox="-48 -48 96 96" className={styles.svg} aria-hidden>
@@ -42,7 +44,7 @@ export function StitchLoader({ size = 96, label, inline }: Props) {
           );
         })}
       </svg>
-      {label ? <span className={styles.label}>{label}</span> : <span className="sr-only">불러오는 중</span>}
+      {label ? <span className={styles.label}>{label}</span> : <span className="sr-only">{tc('loading')}</span>}
     </div>
   );
 }

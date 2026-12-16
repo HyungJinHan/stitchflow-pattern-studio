@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { apiTranslator } from '@/i18n/api';
+import { LOCALE_COOKIE } from '@/i18n/config';
 import { authDisabled, SESSION_COOKIE, sessionSecret, verifySession } from '@/lib/server/session';
 
 /**
@@ -23,7 +25,7 @@ export async function proxy(req: NextRequest) {
   const isApi = pathname.startsWith('/api/');
 
   if (!claims) {
-    if (isApi) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
+    if (isApi) return NextResponse.json({ error: apiTranslator(req.cookies.get(LOCALE_COOKIE)?.value)('loginRequired') }, { status: 401 });
     const url = req.nextUrl.clone();
     url.pathname = '/login';
     url.search = pathname === '/' ? '' : `?next=${encodeURIComponent(pathname)}`;
@@ -31,7 +33,7 @@ export async function proxy(req: NextRequest) {
   }
 
   if (claims.mustChange && !match(CHANGE_PASSWORD, pathname)) {
-    if (isApi) return NextResponse.json({ error: '비밀번호를 먼저 변경해 주세요.' }, { status: 403 });
+    if (isApi) return NextResponse.json({ error: apiTranslator(req.cookies.get(LOCALE_COOKIE)?.value)('changePasswordFirst') }, { status: 403 });
     const url = req.nextUrl.clone();
     url.pathname = '/account/password';
     url.search = '';

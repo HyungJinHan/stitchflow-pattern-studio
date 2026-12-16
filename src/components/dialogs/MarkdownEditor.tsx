@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Bold, Code, Heading, Italic, Link, List, ListChecks, ListOrdered, Quote, type LucideIcon } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,16 +18,16 @@ import s from './Inquiry.module.css';
  *  - 단축키: ⌘/Ctrl + B 굵게 · I 기울임 · K 링크 (· onSubmit 이 있으면 Enter 로 보내기)
  */
 
-const TOOLS: { kind: FormatKind; icon: LucideIcon; label: string; key?: string; gap?: boolean }[] = [
-  { kind: 'heading', icon: Heading, label: '제목' },
-  { kind: 'bold', icon: Bold, label: '굵게', key: 'B' },
-  { kind: 'italic', icon: Italic, label: '기울임', key: 'I' },
-  { kind: 'quote', icon: Quote, label: '인용', gap: true },
-  { kind: 'code', icon: Code, label: '코드' },
-  { kind: 'link', icon: Link, label: '링크', key: 'K' },
-  { kind: 'ul', icon: List, label: '목록', gap: true },
-  { kind: 'ol', icon: ListOrdered, label: '번호 목록' },
-  { kind: 'task', icon: ListChecks, label: '할 일 목록' },
+const TOOLS: { kind: FormatKind; icon: LucideIcon; key?: string; gap?: boolean }[] = [
+  { kind: 'heading', icon: Heading },
+  { kind: 'bold', icon: Bold, key: 'B' },
+  { kind: 'italic', icon: Italic, key: 'I' },
+  { kind: 'quote', icon: Quote, gap: true },
+  { kind: 'code', icon: Code },
+  { kind: 'link', icon: Link, key: 'K' },
+  { kind: 'ul', icon: List, gap: true },
+  { kind: 'ol', icon: ListOrdered },
+  { kind: 'task', icon: ListChecks },
 ];
 
 interface Props {
@@ -42,6 +43,7 @@ interface Props {
 }
 
 export function MarkdownEditor({ value, onChange, placeholder, maxLength, compact, onSubmit, disabled }: Props) {
+  const tr = useTranslations('markdown');
   const [tab, setTab] = useState<'write' | 'preview'>('write');
   const ref = useRef<HTMLTextAreaElement>(null);
   const mac = useIsMac();
@@ -76,21 +78,21 @@ export function MarkdownEditor({ value, onChange, placeholder, maxLength, compac
   return (
     <div className={cn(s.editor, compact && s.editorCompact)}>
       <div className={s.editorBar}>
-        <div className={s.editorTabs} role="tablist" aria-label="글 쓰기">
+        <div className={s.editorTabs} role="tablist" aria-label={tr('tabsLabel')}>
           {(['write', 'preview'] as const).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} className={s.editorTab} onClick={() => setTab(t)}>
-              {t === 'write' ? '작성' : '미리보기'}
+              {tr(t)}
             </button>
           ))}
         </div>
         {tab === 'write' && (
-          <div className={s.editorTools} role="toolbar" aria-label="꾸미기">
+          <div className={s.editorTools} role="toolbar" aria-label={tr('toolsLabel')}>
             {TOOLS.map((t) => (
-              <Hint key={t.kind} label={t.label} shortcut={t.key ? `${mod}${t.key}` : undefined}>
+              <Hint key={t.kind} label={tr(`tool.${t.kind}`)} shortcut={t.key ? `${mod}${t.key}` : undefined}>
                 <button
                   type="button"
                   className={cn(s.editorTool, t.gap && s.editorGap)}
-                  aria-label={t.label}
+                  aria-label={tr(`tool.${t.kind}`)}
                   disabled={disabled}
                   // 누를 때 글 칸의 선택이 풀리지 않게
                   onMouseDown={(e) => e.preventDefault()}
@@ -120,7 +122,7 @@ export function MarkdownEditor({ value, onChange, placeholder, maxLength, compac
         />
       ) : (
         <div className={cn(s.editorPreview, compact ? s.editorPreviewCompact : null)}>
-          {value.trim() ? <MarkdownText text={value} /> : <p className={s.editorEmpty}>미리 볼 내용이 없어요</p>}
+          {value.trim() ? <MarkdownText text={value} /> : <p className={s.editorEmpty}>{tr('empty')}</p>}
         </div>
       )}
     </div>

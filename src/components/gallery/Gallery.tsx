@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,8 @@ import styles from './Gallery.module.css';
 
 /** 메인: 전체 작품 종합 정리 화면 */
 export function Gallery() {
+  const te = useTranslations('errors');
+  const t = useTranslations('gallery');
   const { theme, toggle } = useTheme();
   const { items, config, me, online, error, loadError, busy, loadList, create, remove } = useGallery();
   const [query, setQuery] = useState('');
@@ -55,19 +58,19 @@ export function Gallery() {
           <Input
             className="h-9 w-auto flex-[1_1_240px] bg-background text-sm"
             type="search"
-            placeholder="작품 이름이나 파츠 이름으로 찾기"
+            placeholder={t('searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="작품 검색"
+            aria-label={t('searchLabel')}
           />
           <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
-            <SelectTrigger className="h-9 bg-background text-sm text-foreground" aria-label="정렬">
+            <SelectTrigger className="h-9 bg-background text-sm text-foreground" aria-label={t('sortLabel')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="end">
               {(Object.keys(SORT_LABEL) as Sort[]).map((k) => (
                 <SelectItem key={k} value={k}>
-                  {SORT_LABEL[k]}
+                  {t(`sort.${k}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -88,20 +91,21 @@ export function Gallery() {
               compact
               art="tangled"
               code={online ? '500' : undefined}
-              title={online ? '작품 목록을 불러오지 못했어요' : '인터넷 연결이 끊겼어요'}
+              codeLabel={te('code', { code: '500' })}
+              title={online ? t('loadFailTitle') : t('offlineTitle')}
               message={
                 online ? (
                   <>
-                    <p>잠시 뒤 다시 떠 보세요. 저장된 작품은 그대로 있어요.</p>
+                    <p>{t('loadFailBody')}</p>
                     <p>{loadError}</p>
                   </>
                 ) : (
-                  <p>연결되면 목록을 저절로 다시 불러올게요.</p>
+                  <p>{t('offlineBody')}</p>
                 )
               }
             >
               <Button type="button" onClick={loadList}>
-                ↻ 다시 떠 보기
+                {t('retry')}
               </Button>
             </ErrorScreen>
           </div>
@@ -109,14 +113,14 @@ export function Gallery() {
 
         {items && items.length === 0 && (
           <div className={styles.empty}>
-            <p>아직 작품이 없어요.</p>
+            <p>{t('empty')}</p>
             <Button onClick={create} disabled={busy}>
-              첫 작품 만들기
+              {t('firstProject')}
             </Button>
           </div>
         )}
 
-        {items && items.length > 0 && shown.length === 0 && <p className={styles.empty}>«{query}» 에 맞는 작품이 없습니다.</p>}
+        {items && items.length > 0 && shown.length === 0 && <p className={styles.empty}>{t('noMatch', { query })}</p>}
 
         {shown.length > 0 && (
           <ul className={styles.grid}>

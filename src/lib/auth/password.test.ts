@@ -26,10 +26,10 @@ describe('password', () => {
 
   it('새 비밀번호 규칙', () => {
     const ctx = { username: 'tester01', current: 'Abcd-Efgh-Jkmn-Pqrs' };
-    expect(checkNewPassword('short', ctx)).toContain('10자');
-    expect(checkNewPassword('Abcd-Efgh-Jkmn-Pqrs', ctx)).toContain('다른');
-    expect(checkNewPassword('my-tester01-pw', ctx)).toContain('아이디');
-    expect(checkNewPassword('aaaaaaaaaaaa', ctx)).toContain('반복');
+    expect(checkNewPassword('short', ctx)).toBe('tooShort');
+    expect(checkNewPassword('Abcd-Efgh-Jkmn-Pqrs', ctx)).toBe('sameAsCurrent');
+    expect(checkNewPassword('my-tester01-pw', ctx)).toBe('hasUsername');
+    expect(checkNewPassword('aaaaaaaaaaaa', ctx)).toBe('repeated');
     expect(checkNewPassword('뜨개질은 즐거워 2026', ctx)).toBeNull();
   });
 });

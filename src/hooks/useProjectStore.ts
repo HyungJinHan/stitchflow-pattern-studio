@@ -6,6 +6,7 @@ import { defaultProjectData } from '@/lib/crochet/presets';
 import { alignRingStarts, applyPartPatch } from '@/lib/crochet/ringStart';
 import type { Part, Project, ProjectData } from '@/lib/crochet/types';
 import { hasChanges } from '@/lib/client/unsaved';
+import { useTranslations } from 'next-intl';
 
 /** offline: 저장을 눌렀지만 인터넷이 끊겨 미뤄 둔 상태 — 다시 연결되면 저장한다 */
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'offline';
@@ -19,6 +20,7 @@ type Patch = { title?: string; data?: ProjectData };
  * 저장 안 된 내용이 있으면 dirty 가 true 이고, 화면을 떠날 때 묻는다 (Studio 쪽).
  */
 export function useProjectStore(projectIdParam: string) {
+  const t = useTranslations('studio');
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [project, setProject] = useState<Project | null>(null);
@@ -99,7 +101,7 @@ export function useProjectStore(projectIdParam: string) {
   }, []);
 
   /** 새 작품을 만들고 돌려준다 — 호출한 쪽이 그 주소로 이동한다 */
-  const create = useCallback(async (title = '새 작품') => api.createProject(title, defaultProjectData()), []);
+  const create = useCallback(async (title = t('newProject')) => api.createProject(title, defaultProjectData()), [t]);
 
   /** 작품 삭제 — 지금 보고 있는 작품이면 호출한 쪽이 목록으로 이동한다 */
   const remove = useCallback(
@@ -129,7 +131,7 @@ export function useProjectStore(projectIdParam: string) {
       } catch (e) {
         const missing = e instanceof ApiError && e.status === 404;
         setNotFound(missing);
-        setError(missing ? '작품을 찾을 수 없습니다. 삭제되었을 수 있습니다.' : e instanceof Error ? e.message : String(e));
+        setError(missing ? t('projectMissing') : e instanceof Error ? e.message : String(e));
       }
     })();
   }, [projectIdParam, attempt]);

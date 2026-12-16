@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
 
 const OWNER = 'HyungJinHan';
 /** GitHub 공개 아바타 (프로필 사진을 바꾸면 따라 바뀜) — 사용자 번호 주소라 이름이 바뀌어도 유지된다. s=40: 작은 크기로 받기 */
 const AVATAR = 'https://avatars.githubusercontent.com/u/104360734?s=40&v=4';
 /** 함께하는 곳 «모닉손뜨개» — 워터마크 털실 공을 흰 배경 원형 아이콘으로 (public/brand/monic.png) */
-const PARTNER = { name: '모닉손뜨개', icon: '/brand/monic.png', href: 'https://www.instagram.com/jhs7304/' };
+const PARTNER = { icon: '/brand/monic.png', href: 'https://www.instagram.com/jhs7304/' };
 
 /** 눌러서 이동하는 이름 — 점선 밑줄 (올리면 실선) */
 const LINK = 'underline decoration-dotted decoration-from-font underline-offset-[3px] group-hover:decoration-solid';
@@ -28,6 +29,7 @@ function Out() {
  * 눌러서 이동하는 이름은 점선 밑줄 + ↗ 로 링크임을 보인다 (새 창으로 열림).
  */
 export function Copyright({ className }: { className?: string }) {
+  const t = useTranslations('copyright');
   const [avatarOk, setAvatarOk] = useState(true);
   const img = useRef<HTMLImageElement>(null);
   // 서버에서 그린 <img> 는 React 가 onError 를 붙이기 전에 이미 실패했을 수 있어 처음에 한 번 확인한다
@@ -59,7 +61,7 @@ export function Copyright({ className }: { className?: string }) {
           target="_blank"
           rel="noreferrer"
           className="group inline-flex items-center gap-0.5 text-muted-foreground no-underline hover:text-foreground"
-          data-tip="GitHub 프로필 (새 창)"
+          data-tip={t('githubTip')}
         >
           <span className={LINK}>{OWNER}</span>
           <Out />
@@ -73,12 +75,12 @@ export function Copyright({ className }: { className?: string }) {
         target="_blank"
         rel="noreferrer"
         className="group flex items-center gap-1.5 text-muted-foreground no-underline hover:text-foreground"
-        data-tip={`${PARTNER.name} 인스타그램 (새 창)`}
+        data-tip={t('partnerTip', { name: t('partner') })}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={PARTNER.icon} alt="" width={16} height={16} className="size-4 rounded-full border border-border bg-white" />
         <span className="inline-flex items-center gap-0.5">
-          <span className={LINK}>{PARTNER.name}</span>
+          <span className={LINK}>{t('partner')}</span>
           <Out />
         </span>
       </a>
