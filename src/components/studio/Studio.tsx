@@ -179,7 +179,7 @@ export function Studio({ projectId }: { projectId: string }) {
       toast.error(t('compactRefused'));
       return;
     }
-    history.record(part.id, { text: next });
+    history.record(part.id, { text: next }, t('compactLabel'));
     toast.success(t('compactDone', { count: indexes.length }), { action: { label: t('undo'), onClick: () => history.undo() } });
   };
 
@@ -220,7 +220,7 @@ export function Studio({ projectId }: { projectId: string }) {
       }))
     )
       return;
-    updatePart(part.id, { shape: p.shape, join: p.join, text: p.text, colors: {} });
+    history.record(part.id, { shape: p.shape, join: p.join, text: p.text, colors: {} }, t('presetLabel', { label: p.label }));
   };
 
   const onExport = (kind: ExportKind) => {
@@ -298,7 +298,9 @@ export function Studio({ projectId }: { projectId: string }) {
             <div className={styles.paneText}>
             <PatternEditor
               text={part.text}
-              onChange={(text) => updatePart(part.id, { text })}
+              onChange={(text, meta) => history.recordText(part.id, text, meta)}
+              onUndo={history.undo}
+              onRedo={history.redo}
               report={report}
               warnings={parsed.warnings}
               startLabel={startLabel(parsed, part)}

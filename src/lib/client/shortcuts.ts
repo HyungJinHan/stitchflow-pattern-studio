@@ -17,6 +17,8 @@ export interface Shortcut {
   key?: string;
   /** 글을 쓰는 중(입력칸 · 도안 글)에도 동작하는가 */
   inInput: boolean;
+  /** 서술형 도안 칸에서는 동작하는가 (다른 입력칸에서는 브라우저에 맡긴다) */
+  inPattern?: boolean;
   /** 브라우저 기본 동작이라 앱이 가로채지 않는다 (목록에만 보인다) */
   browser?: boolean;
   /** 실제로 누르는 법 (기호 키), 예: 'Shift + /' */
@@ -25,8 +27,8 @@ export interface Shortcut {
 
 export const SHORTCUTS: Shortcut[] = [
   { id: 'save', label: '저장', desc: '바꾼 도안 · 제목을 저장합니다', mod: true, code: 'KeyS', inInput: true },
-  { id: 'undo', label: '실행 취소', desc: '도식에서 한 변경(칠하기, 기호 바꾸기 등)을 한 단계 되돌립니다. 도안 글칸 안에서는 글자를 되돌립니다', mod: true, code: 'KeyZ', inInput: false },
-  { id: 'redo', label: '다시 실행', desc: '실행 취소한 도식 변경을 다시 합니다', mod: true, shift: true, code: 'KeyZ', inInput: false },
+  { id: 'undo', label: '실행 취소', desc: '서술형 도안 글과 도식에서 한 변경을 마지막 것부터 한 단계씩 되돌립니다. 커서가 글칸에 있든 도식에 있든 같습니다', mod: true, code: 'KeyZ', inInput: false, inPattern: true },
+  { id: 'redo', label: '다시 실행', desc: '실행 취소한 변경을 다시 합니다', mod: true, shift: true, code: 'KeyZ', inInput: false, inPattern: true },
   { id: 'revert', label: '되돌리기', desc: '마지막으로 저장한 상태로 돌아갑니다 (묻고 나서)', mod: true, alt: true, code: 'KeyZ', inInput: true },
   { id: 'print', label: '인쇄', desc: '인쇄 설정 창을 엽니다. 인쇄할 파츠, 배치(위아래 · 나란히), 서술형 도안(적힌 그대로 · 반복 줄여서)을 고른 뒤 A4 용지로 인쇄합니다', mod: true, code: 'KeyP', inInput: true },
   { id: 'help', label: '단축키 보기', desc: '이 창을 엽니다', key: '?', shift: true, hint: 'Shift + /', inInput: false },
@@ -86,12 +88,15 @@ interface KeyLike {
   shiftKey: boolean;
 }
 
-/** 눌린 키에 맞는 단축키 (앱이 처리하는 것만, 없으면 null) */
-export function matchShortcut(e: KeyLike, mac: boolean, typing: boolean): Shortcut | null {
+/**
+ * 눌린 키에 맞는 단축키 (앱이 처리하는 것만, 없으면 null)
+ * typing: 글을 쓰는 중이면 true, 서술형 도안 칸이면 'pattern'
+ */
+export function matchShortcut(e: KeyLike, mac: boolean, typing: boolean | 'pattern'): Shortcut | null {
   const mod = mac ? e.metaKey : e.ctrlKey;
   for (const s of SHORTCUTS) {
     if (s.browser) continue;
-    if (typing && !s.inInput) continue;
+    if (typing && !s.inInput && !(typing === 'pattern' && s.inPattern)) continue;
     if (!!s.mod !== mod || !!s.alt !== e.altKey) continue;
     if (s.key ? e.key === s.key : e.code === s.code && !!s.shift === e.shiftKey) return s;
   }

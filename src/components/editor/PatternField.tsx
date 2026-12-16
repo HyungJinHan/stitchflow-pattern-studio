@@ -18,6 +18,9 @@ interface Props {
   placeholder?: string;
   /** 입력란 이름 (화면 읽기) */
   label?: string;
+  /** 브라우저 되돌리기(편집 메뉴 · 흔들기 등)를 앱 기록으로 */
+  onUndo?: () => void;
+  onRedo?: () => void;
 }
 
 /**
@@ -28,7 +31,7 @@ interface Props {
  *  (한 textarea 를 겹쳐 쓰는 구조라 커서 줄만 펼칠 수는 없다 — 그러려면 편집기 라이브러리가 필요하다)
  */
 export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function PatternField(
-  { value, onChange, marks, curLine, onCursor, onWarnHelp, placeholder, label },
+  { value, onChange, marks, curLine, onCursor, onWarnHelp, placeholder, label, onUndo, onRedo },
   ref,
 ) {
   const t = useTranslations('editor');
@@ -36,6 +39,22 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
   const [open, setOpen] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+
+  // 브라우저의 글자 되돌리기 대신 앱 기록(글 · 도식 한 줄)으로 되돌린다
+  const historyRef = useRef({ onUndo, onRedo });
+  historyRef.current = { onUndo, onRedo };
+  useEffect(() => {
+    const ta = box.current?.querySelector('textarea');
+    if (!ta) return;
+    const h = (e: InputEvent) => {
+      const fn = e.inputType === 'historyUndo' ? historyRef.current.onUndo : e.inputType === 'historyRedo' ? historyRef.current.onRedo : undefined;
+      if (!fn) return;
+      e.preventDefault();
+      fn();
+    };
+    ta.addEventListener('beforeinput', h);
+    return () => ta.removeEventListener('beforeinput', h);
+  }, []);
 
   // 글이 바뀌어 그 줄이 사라지면 까닭 창을 닫는다
   useEffect(() => {

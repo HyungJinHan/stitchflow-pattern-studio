@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GuideDialog, type GuideTopic } from '@/components/dialogs/GuideDialog';
 import type { PatternReport } from '@/lib/crochet/validate';
 import type { ParseWarning } from '@/lib/crochet/types';
 import { usePatternView } from '@/hooks/usePatternView';
-import { insertSeparator, onInsertStitch, PATTERN_TEXT_ATTR } from '@/lib/client/patternInsert';
+import { insertSeparator, onInsertStitch, onPatternCaret, PATTERN_TEXT_ATTR } from '@/lib/client/patternInsert';
+import type { TextMeta } from '@/hooks/useEditHistory';
 import { stitchWord } from '@/lib/crochet/serialize';
 import { lineAt, lineMarks, nextRoundLine } from '@/lib/crochet/lineMarks';
 import { lastStitches } from '@/lib/crochet/chartMeta';
@@ -22,7 +23,11 @@ const MEMO_SNIPPET = '# 메모: ';
 
 interface Props {
   text: string;
-  onChange: (text: string) => void;
+  /** 글이 바뀔 때 — 버튼으로 넣은 글은 meta.label 로 따로 되돌린다 */
+  onChange: (text: string, meta?: TextMeta) => void;
+  /** 입력란 안의 Ctrl(⌘)+Z 등 브라우저 되돌리기를 앱 기록으로 */
+  onUndo?: () => void;
+  onRedo?: () => void;
   report: PatternReport;
   warnings: ParseWarning[];
   startLabel: string;
@@ -49,7 +54,7 @@ interface Props {
   onPreset?: (key: string) => void;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, onUndo, onRedo }: Props) {
   const t = useTranslations('editor');
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
@@ -66,28 +71,42 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
   useEffect(() => cursorRef.current?.(curRound), [curRound]);
   useEffect(() => () => cursorRef.current?.(null), []);
 
+  /** 글이 바뀐 뒤(다시 그린 뒤) 옮길 커서 — 버튼으로 넣은 글 · 되돌리기 */
+  const caretRef = useRef<{ pos: number; focus: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const c = caretRef.current;
+    const ta = ref.current;
+    if (!c || !ta) return;
+    caretRef.current = null;
+    const pos = Math.min(c.pos, ta.value.length);
+    if (c.focus) ta.focus({ preventScroll: true });
+    ta.setSelectionRange(pos, pos);
+    const line = lineAt(ta.value, pos);
+    setCurLine(line);
+    ta.closest('section')?.querySelector(`[data-line="${line}"]`)?.scrollIntoView({ block: 'nearest' });
+  });
+  // 되돌리기 · 다시 실행이 커서 자리를 알려 준다 (도식에서 눌렀으면 포커스는 그대로)
+  useEffect(() => onPatternCaret((pos, focus) => (caretRef.current = { pos, focus })), []);
+
   /**
-   * [start, end) 를 글로 바꾸고 커서를 그 뒤에 둔다.
-   * 브라우저 입력으로 넣어야 Ctrl(⌘)+Z 되돌리기 기록에 남는다 (value 를 바로 바꾸면 기록이 끊긴다).
+   * [start, end) 를 글로 바꾸고 커서를 그 뒤(back 만큼 앞)에 둔다.
+   * label 을 붙여 앱 되돌리기 기록에 한 단계로 남긴다 (손으로 친 글과 묶지 않는다).
    */
-  const replaceRange = (ta: HTMLTextAreaElement, start: number, end: number, str: string) => {
-    ta.focus({ preventScroll: true });
-    ta.setSelectionRange(start, end);
-    const done = str ? document.execCommand('insertText', false, str) : document.execCommand('delete');
-    if (!done) onChange(ta.value.slice(0, start) + str + ta.value.slice(end)); // 지원하지 않는 브라우저
-    const pos = start + str.length;
-    requestAnimationFrame(() => ta.setSelectionRange(pos, pos));
+  const replaceRange = (value: string, start: number, end: number, str: string, label: string, back = 0) => {
+    const pos = start + str.length - back;
+    caretRef.current = { pos, focus: true };
+    onChange(value.slice(0, start) + str + value.slice(end), { label, caret: pos });
   };
 
-  const insert = (snippet: string) => {
+  const insert = (snippet: string, label = t('undoLabel.insert', { text: snippet.trim() }), back = 0) => {
     const ta = ref.current;
     if (!ta) return;
     const { selectionStart: a, selectionEnd: b, value } = ta;
-    replaceRange(ta, a, b, insertSeparator(value.slice(0, a)) + snippet);
+    replaceRange(value, a, b, insertSeparator(value.slice(0, a)) + snippet, label, back);
   };
 
   /** 매뉴얼 예시는 줄 단위로 넣는다 (커서가 줄 중간이면 다음 줄에) */
-  const insertLines = (code: string) => {
+  const insertLines = (code: string, label = t('undoLabel.example')) => {
     const ta = ref.current;
     const value = ta?.value ?? text;
     const at = ta ? ta.selectionEnd : value.length;
@@ -95,8 +114,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
     const cut = lineEnd === -1 ? value.length : lineEnd;
     const lead = cut === 0 ? '' : '\n';
     setGuide(null);
-    if (ta) replaceRange(ta, cut, cut, lead + code);
-    else onChange(value.slice(0, cut) + lead + code + value.slice(cut));
+    replaceRange(value, cut, cut, lead + code, label);
   };
 
   /** «+ 다음 단» — 마지막 단을 본떠 맨 끝에 한 줄 (번호만 하나 올림) */
@@ -105,12 +123,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
     const value = ta?.value ?? text;
     const body = value.replace(/\s+$/, '');
     const add = (body === '' ? '' : '\n') + nextRoundLine(value, roundLines);
-    if (!ta) return onChange(body + add);
-    replaceRange(ta, body.length, value.length, add);
-    requestAnimationFrame(() => {
-      const rows = ta.closest('section')?.querySelectorAll('[data-line]');
-      rows?.[rows.length - 1]?.scrollIntoView({ block: 'nearest' });
-    });
+    replaceRange(value, body.length, value.length, add, t('undoLabel.nextRound'));
   };
 
   // 팔레트 기호를 누르면 (이 칸에 커서가 있을 때) 커서 자리에 뜨기 이름 (문의 #40)
@@ -148,16 +161,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
   const empty = !text.trim();
 
   /** 휴대폰 자판 위 기호 줄 — 입력 중일 때만 */
-  const typeSym = (s: string, back = 0) => {
-    insert(s);
-    if (!back) return;
-    requestAnimationFrame(() => {
-      const ta = ref.current;
-      if (!ta) return;
-      const pos = ta.selectionStart - back;
-      ta.setSelectionRange(pos, pos);
-    });
-  };
+  const typeSym = (s: string, back = 0) => insert(s, t('undoLabel.symbol', { text: s.trim() }), back);
   const keep = (e: React.PointerEvent) => e.preventDefault();
 
   return (
@@ -196,6 +200,8 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           curLine={curLine}
           onCursor={(el) => setCurLine(el ? lineAt(el.value, el.selectionStart) : null)}
           onWarnHelp={() => setGuide('warnings')}
+          onUndo={onUndo}
+          onRedo={onRedo}
           placeholder={t('placeholder')}
           label={t('fieldLabel')}
         />
@@ -213,7 +219,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
                 <small>{t(`startDesc.${key as 'circle'}`)}</small>
               </button>
             ))}
-            <button type="button" className={styles.startCard} onClick={() => onChange('시작: 다리 잇기 (다리, 사슬 3)\n')}>
+            <button type="button" className={styles.startCard} onClick={() => onChange('시작: 다리 잇기 (다리, 사슬 3)\n', { label: t('undoLabel.start') })}>
               <b>{t('startJoin')}</b>
               <small>{t('startDesc.join')}</small>
             </button>
@@ -249,7 +255,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           <button type="button" className={`${styles.chip} ${styles.nextChip}`} onPointerDown={keep} onClick={addNextRound} data-tip={t('nextRoundTip')}>
             {t('nextRound')}
           </button>
-          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onPointerDown={keep} onClick={() => insertLines(MEMO_SNIPPET)} data-tip={t('memoTip')}>
+          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onPointerDown={keep} onClick={() => insertLines(MEMO_SNIPPET, t('undoLabel.memo'))} data-tip={t('memoTip')}>
             {t('memo')}
           </button>
           <span className={styles.symRow} role="group" aria-label={t('symRow')}>
@@ -262,7 +268,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
               </button>
             ))}
           </span>
-          <InsertPanel used={used} onInsert={insert} onAllStitches={() => setGuide('stitches')} />
+          <InsertPanel used={used} onInsert={(s) => insert(s)} onAllStitches={() => setGuide('stitches')} />
         </div>
       )}
 
@@ -300,7 +306,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         </div>
       ))}
 
-      <GuideDialog open={guide !== null} topic={guide ?? 'top'} onClose={() => setGuide(null)} onInsert={insertLines} />
+      <GuideDialog open={guide !== null} topic={guide ?? 'top'} onClose={() => setGuide(null)} onInsert={(code) => insertLines(code)} />
     </section>
   );
 }

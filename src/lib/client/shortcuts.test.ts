@@ -37,11 +37,15 @@ describe('단축키', () => {
     expect(matchShortcut(ev({ code: 'KeyZ', ctrlKey: true }), false, true)).toBeNull();
   });
 
-  it('실행 취소 Ctrl+Z · 다시 실행 Ctrl+Shift+Z — 도안 글칸 안에서는 브라우저 글자 되돌리기에 맡긴다', () => {
+  it('실행 취소 Ctrl+Z · 다시 실행 Ctrl+Shift+Z — 도안 글칸에서도 앱 기록, 다른 입력칸은 브라우저에 맡긴다', () => {
     expect(matchShortcut(ev({ code: 'KeyZ', ctrlKey: true }), false, false)?.id).toBe('undo');
     expect(matchShortcut(ev({ code: 'KeyZ', ctrlKey: true, shiftKey: true }), false, false)?.id).toBe('redo');
     expect(matchShortcut(ev({ code: 'KeyZ', metaKey: true }), true, false)?.id).toBe('undo');
     expect(matchShortcut(ev({ code: 'KeyZ', ctrlKey: true, shiftKey: true }), false, true)).toBeNull();
+    expect(matchShortcut(ev({ code: 'KeyZ', ctrlKey: true }), false, 'pattern')?.id).toBe('undo');
+    expect(matchShortcut(ev({ code: 'KeyZ', metaKey: true, shiftKey: true }), true, 'pattern')?.id).toBe('redo');
+    // 도안 글칸에서 ? 는 글자 그대로
+    expect(matchShortcut(ev({ key: '?', code: 'Slash', shiftKey: true }), false, 'pattern')).toBeNull();
     // ⌥ 를 함께 누르면 저장 상태로 되돌리기
     expect(matchShortcut(ev({ code: 'KeyZ', metaKey: true, altKey: true }), true, false)?.id).toBe('revert');
     expect(keysOf(byId('redo'), true)).toEqual(['⇧', '⌘', 'Z']);

@@ -193,7 +193,15 @@
     "paletteUsed": "이 도안",
     "paletteTip": "{name}: 끌어서 놓거나 눌러서 고르세요. 서술형 도안에 커서가 있으면 글에 들어가요",
     "paletteGroups": "기호 분류",
-    "paletteTitle": "기호"
+    "paletteTitle": "기호",
+    "undoLabel": {
+      "insert": "넣기 · {text}",
+      "example": "작성법 예시",
+      "nextRound": "+ 다음 단",
+      "memo": "# 메모",
+      "symbol": "기호 {text}",
+      "start": "시작 카드"
+    }
   },
   "parts": {
     "title": "작품 파츠",
@@ -259,12 +267,17 @@
     "editAddRound": "새 단 추가 ({name})",
     "nothingUndo": "실행 취소할 변경이 없어요",
     "nothingRedo": "다시 실행할 변경이 없어요",
-    "historyBroken": "그사이 도안 글이 바뀌어서 도식 변경을 되돌릴 수 없어요",
+    "historyBroken": "그사이 도안이 바뀌어서 되돌릴 수 없어요",
     "undone": "실행 취소 · {name}",
     "redone": "다시 실행 · {name}",
     "newProject": "새 작품",
     "projectMissing": "작품을 찾을 수 없습니다. 삭제되었을 수 있습니다.",
-    "exported": "{kind} 로 저장했습니다."
+    "exported": "{kind} 로 저장했습니다.",
+    "typingLabel": "글 입력",
+    "undoneWhat": "실행 취소 · {what} · {name}",
+    "redoneWhat": "다시 실행 · {what} · {name}",
+    "compactLabel": "반복 줄여 쓰기",
+    "presetLabel": "시작 카드 · {label}"
   },
   "gallery": {
     "searchPlaceholder": "작품 이름이나 파츠 이름으로 찾기",
