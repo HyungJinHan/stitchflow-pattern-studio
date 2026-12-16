@@ -22,7 +22,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   return (
     <html lang="ko">
       <body>
-        <title>문제가 생겼어요 — 뜨개노트</title>
+        <title>문제가 생겼어요 | 뜨개노트</title>
         <ErrorScreen
           code="500"
           art="tangled"

@@ -25,9 +25,9 @@ async function asApp<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!res.ok) {
     const hint =
       res.status === 404
-        ? ' — 봇이 이 저장소에 설치돼 있는지 확인해 주세요.'
+        ? '. 봇이 이 저장소에 설치돼 있는지 확인해 주세요.'
         : res.status === 401
-          ? ' — GITHUB_APP_ID 또는 GITHUB_APP_PRIVATE_KEY 가 잘못되었습니다.'
+          ? '. GITHUB_APP_ID 또는 GITHUB_APP_PRIVATE_KEY 가 잘못되었습니다.'
           : '';
     throw new Error(`GitHub 봇 인증 실패 (${res.status})${hint}`);
   }

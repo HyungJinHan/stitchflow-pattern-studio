@@ -196,7 +196,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           <button type="button" className={`${styles.chip} ${styles.nextChip}`} onClick={addNextRound} data-tip="마지막 단을 그대로 본떠 번호만 하나 올린 줄을 맨 끝에 넣습니다">
             + 다음 단
           </button>
-          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onClick={() => insertLines(MEMO_SNIPPET)} data-tip="지금 줄 아래에 메모 줄을 넣습니다 — 기호가 없는 동작은 메모로 적어 두세요">
+          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onClick={() => insertLines(MEMO_SNIPPET)} data-tip="지금 줄 아래에 메모 줄을 넣어요. 기호가 없는 동작은 메모로 적어 두세요">
             + # 메모
           </button>
           {SNIPPETS.map((s) => (
@@ -209,7 +209,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
               type="button"
               className={`${styles.chip} ${styles.compactChip}`}
               onClick={onCompact}
-              data-tip="누르면 바뀔 줄을 먼저 보여 드려요 — 풀어 쓴 반복을 ( … ) x 12 로 (코 순서는 그대로)"
+              data-tip="풀어 쓴 반복을 ( … ) x 12 처럼 줄여 써요. 누르면 바뀔 줄을 먼저 보여 드려요 (코 순서는 그대로)"
             >
               ⇣ 반복 줄여 쓰기 · {compactCount}줄
             </button>
@@ -225,10 +225,10 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         <div className={styles.tips}>
           <p className={styles.hint}>커서를 둔 채 «기호» 판의 기호를 누르면 그 자리에 뜨기 이름이 들어갑니다. × 6 · V 6 처럼 기호로 적어도 됩니다.</p>
           <p className={`${styles.hint} ${styles.memoHint}`}>
-            📝 기호가 없는 동작은 줄 앞에 <code>#</code> 을 붙여 메모로 — 예: <code># 3단 마지막: 앞코를 바늘에 걸고 다음 코로</code>
+            📝 기호가 없는 동작은 줄 앞에 <code>#</code> 을 붙여 메모로 적어요. 예: <code># 3단 마지막: 앞코를 바늘에 걸고 다음 코로</code>
           </p>
           <p className={styles.hint}>줄 왼쪽에 그 단의 콧수가 나옵니다. ⚠ 를 누르면 까닭을 볼 수 있어요.</p>
-          <p className={styles.hint}>«+ 다음 단» 은 마지막 단을 본떠 번호만 올린 줄을 맨 끝에 넣습니다 — 달라지는 곳만 고치세요.</p>
+          <p className={styles.hint}>«+ 다음 단» 을 누르면 마지막 단을 본떠 번호만 올린 줄이 맨 끝에 들어가요. 달라지는 곳만 고치세요.</p>
         </div>
       )}
 

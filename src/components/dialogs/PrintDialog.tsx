@@ -107,7 +107,7 @@ export function PrintDialog({
           onChange={(v) => set('layout', v)}
           choices={[
             { value: 'stack', title: '위아래', desc: '도식 위, 글은 아래에 넓게 (글이 길면 두 단)', art: StackArt },
-            { value: 'side', title: '나란히', desc: '도식 왼쪽, 글 오른쪽 — 글이 짧을 때', art: SideArt },
+            { value: 'side', title: '나란히', desc: '도식은 왼쪽, 글은 오른쪽. 글이 짧을 때 좋아요', art: SideArt },
           ]}
         />
         <Group
@@ -116,7 +116,7 @@ export function PrintDialog({
           onChange={(v) => set('text', v)}
           choices={[
             { value: 'raw', title: '적힌 그대로', desc: '화면의 글과 똑같이' },
-            { value: 'compact', title: '반복 줄여서', desc: '풀어 쓴 반복을 «( … ) x 12» 로 — 코 순서가 똑같은 줄만, 메모는 그대로' },
+            { value: 'compact', title: '반복 줄여서', desc: '풀어 쓴 반복을 «( … ) x 12» 로 줄여요. 코 순서가 똑같은 줄만 바꾸고 메모는 그대로 둬요' },
           ]}
         />
         {hasPhoto && (
