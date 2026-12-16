@@ -88,7 +88,7 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
         if (requestInsertStitch(sym)) return;
         onToolChange(tool === sym ? null : sym);
       }}
-      data-tip={`${STITCHES[sym].name} — 끌어서 놓거나 눌러서 선택 · 서술형 도안에 커서가 있으면 글에 넣기`}
+      data-tip={`${STITCHES[sym].name}: 끌어서 놓거나 눌러서 고르세요. 서술형 도안에 커서가 있으면 글에 들어가요`}
     >
       <svg width="30" height="30" viewBox="-15 -15 30 30" aria-hidden>
         <StitchGlyph sym={sym} h={glyphHeight(sym)} spread={12} />

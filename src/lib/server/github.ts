@@ -81,9 +81,9 @@ const appFooter = () => (hasGithubApp() ? '' : APP_FOOTER);
 
 function failHint(status: number) {
   return status === 401
-    ? ' — GITHUB_TOKEN(또는 봇 키)이 만료되었거나 잘못되었습니다.'
+    ? '. GITHUB_TOKEN(또는 봇 키)이 만료되었거나 잘못되었습니다.'
     : status === 403 || status === 429
-      ? ' — 요청 한도 초과일 수 있습니다. GITHUB_TOKEN 을 넣으면 한도가 늘어납니다.'
+      ? '. 요청 한도를 넘었을 수 있습니다. GITHUB_TOKEN 을 넣으면 한도가 늘어납니다.'
       : '';
 }
 

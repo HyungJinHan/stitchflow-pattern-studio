@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrorScreen } from '@/components/feedback/ErrorScreen';
 
-export const metadata: Metadata = { title: '페이지를 찾을 수 없어요 — 뜨개노트' };
+export const metadata: Metadata = { title: '페이지를 찾을 수 없어요 | 뜨개노트' };
 
 /** 404 — 없는 주소 */
 export default function NotFound() {
