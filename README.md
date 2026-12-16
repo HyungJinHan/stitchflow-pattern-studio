@@ -42,3 +42,7 @@ npm run dev        # → http://localhost:4310
 ```
 
 환경변수 없이도 `.data/` 폴더에 저장하며 동작합니다. 계정 만들기와 Supabase 연결은 [로컬 실행](docs/dev/02-local.md)을 보세요.
+
+## 라이선스
+
+All rights reserved. 허락 없이 복제 · 수정 · 배포 · 상업적 이용을 할 수 없습니다. 도안 해석 규칙과 작성법은 모닉손뜨개의 코바늘 도안 지식과 검토를 바탕으로 만들었습니다. 자세한 내용은 [LICENSE](LICENSE) 를 보세요.
