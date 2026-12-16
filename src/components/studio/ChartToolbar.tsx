@@ -26,7 +26,7 @@ export function ChartToolbar(p: Props) {
   return (
     <div className={styles.toolbar}>
       <div className={styles.group}>
-        <label className={styles.yarn} title="체크하면 수정한 코에 실 색상을 칠합니다">
+        <label className={styles.yarn} title="켜면 칠하기 모드 — 코를 누르면 기호는 그대로 두고 색만 칠합니다">
           <Checkbox checked={p.useYarn} onCheckedChange={(v) => p.onUseYarn(v === true)} />
           실 색상
           <input type="color" value={p.yarn} onChange={(e) => p.onYarn(e.target.value)} />
@@ -54,6 +54,10 @@ export function ChartToolbar(p: Props) {
             <Button variant="ghost" size="sm" onClick={p.onClearTool}>
               선택 해제
             </Button>
+          </>
+        ) : p.useYarn ? (
+          <>
+            <b>🖌 칠하기</b> — 코를 누르면 색칠 · 같은 색을 다시 누르면 지우기 · 기호를 끌어다 놓으면 바꾸며 칠하기
           </>
         ) : (
           <>기호를 끌어다 코 위(교체)·코 사이 +(끼워넣기)·바깥 점선(새 단)에 놓기 · 클릭: 기호 순환 · 우클릭: 삭제</>

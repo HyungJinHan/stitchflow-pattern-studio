@@ -28,6 +28,8 @@ interface Props {
   showSlip?: boolean;
   /** 강조할 단 (서술형 도안에서 커서가 있는 단) */
   highlight?: number | null;
+  /** 칠하기 모드 (실 색상 켬 · 기호 안 고름) — 코를 누르면 색만 칠한다 */
+  painting?: boolean;
 }
 
 function readDrag(e: React.DragEvent): StitchId | null {
@@ -37,7 +39,7 @@ function readDrag(e: React.DragEvent): StitchId | null {
 
 /** 기호 도안 SVG. interactive=false 면 인쇄/미리보기용 정적 렌더. */
 export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas(
-  { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true, highlight = null },
+  { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true, highlight = null, painting = false },
   ref,
 ) {
   const [over, setOver] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
   return (
     <svg
       ref={ref}
-      className={`${styles.svg} ${interactive ? styles.interactive : ''} ${tool ? styles.toolMode : ''}`}
+      className={`${styles.svg} ${interactive ? styles.interactive : ''} ${tool ? styles.toolMode : ''} ${painting && !tool ? styles.paintMode : ''}`}
       viewBox={`${vx} ${vy} ${vw} ${vh}`}
       width={vw * zoom}
       height={vh * zoom}

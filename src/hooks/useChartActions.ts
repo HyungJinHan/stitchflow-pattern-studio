@@ -11,7 +11,7 @@ export function useChartActions(
   part: Part | null,
   updatePart: (id: string, patch: Partial<Part>) => void,
   show: (msg: string) => void,
-  /** 실 색상을 칠할 때만 색 */
+  /** 실 색상을 켰을 때만 색 — 코를 누르면 칠하기, 기호를 놓으면 바꾸며 칠하기 */
   color: string | undefined,
 ) {
   const applyEdit = useCallback(
@@ -28,7 +28,17 @@ export function useChartActions(
     (a: ChartAction) => {
       switch (a.type) {
         case 'click':
-          applyEdit((s) => cycleStitch(s, a.r, a.s, color));
+          if (color && part) {
+            // 칠하기 모드 — 기호는 그대로 두고 색만. 같은 색을 다시 누르면 지운다
+            const key = `${a.r}-${a.s}`;
+            const colors = { ...part.colors };
+            const erase = colors[key] === color;
+            if (erase) delete colors[key];
+            else colors[key] = color;
+            updatePart(part.id, { colors });
+            break;
+          }
+          applyEdit((s) => cycleStitch(s, a.r, a.s));
           break;
         case 'drop':
           applyEdit((s) => replaceStitch(s, a.r, a.s, a.sym, color), `${a.r + 1}단 ${a.s + 1}번째 → ${STITCHES[a.sym].name}`);
@@ -44,6 +54,6 @@ export function useChartActions(
           break;
       }
     },
-    [applyEdit, color],
+    [applyEdit, color, part, updatePart],
   );
 }
