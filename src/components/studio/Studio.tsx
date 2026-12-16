@@ -35,6 +35,8 @@ import { useWatermark } from '@/lib/client/watermark';
 import { ChartToolbar } from './ChartToolbar';
 import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
+import { PrintDialog } from '@/components/dialogs/PrintDialog';
+import { DEFAULT_PRINT, loadPrintOptions, savePrintOptions, type PrintOptions } from '@/lib/client/printOptions';
 import { StudioError } from './StudioError';
 import { StudioSkeleton } from './StudioSkeleton';
 import { WorkCard } from './WorkCard';
@@ -120,12 +122,20 @@ export function Studio({ projectId }: { projectId: string }) {
     else void action();
   };
 
-  /** 인쇄 — 'part' 면 지금 파츠만. 인쇄 창이 닫히면 다시 모든 파츠로 (Ctrl+P 는 늘 모든 파츠) */
-  const [printOnly, setPrintOnly] = useState<string | null>(null);
-  const printSheet = (scope: 'all' | 'part') => {
-    flushSync(() => setPrintOnly(scope === 'part' && part ? part.id : null));
-    window.addEventListener('afterprint', () => setPrintOnly(null), { once: true });
-    window.print();
+  /** 인쇄 설정 — 마지막에 고른 배치 · 글 · 사진을 기억한다 (범위는 늘 «모든 파츠» 에서 시작) */
+  const [printOpts, setPrintOpts] = useState<PrintOptions>(DEFAULT_PRINT);
+  const [printOpen, setPrintOpen] = useState(false);
+  useEffect(() => setPrintOpts(loadPrintOptions()), []);
+  const printWith = (o: PrintOptions) => {
+    savePrintOptions(o);
+    flushSync(() => {
+      setPrintOpts(o);
+      setPrintOpen(false);
+    });
+    // 브라우저 메뉴로 인쇄할 때는 다시 모든 파츠
+    window.addEventListener('afterprint', () => setPrintOpts((p) => ({ ...p, scope: 'all' })), { once: true });
+    // 창이 닫히는 그림이 끝난 뒤에
+    setTimeout(() => window.print(), 200);
   };
 
   const save = async () => {
@@ -150,7 +160,7 @@ export function Studio({ projectId }: { projectId: string }) {
     show('마지막 저장 상태로 되돌렸습니다.');
   };
 
-  useShortcutKeys({ save: () => void save(), undo: history.undo, redo: history.redo, revert: () => void revert(), help: () => setKeysOpen(true) });
+  useShortcutKeys({ save: () => void save(), print: () => setPrintOpen(true), undo: history.undo, redo: history.redo, revert: () => void revert(), help: () => setKeysOpen(true) });
 
   const onExport = (kind: ExportKind) => {
     if (!project || !part || !report) return;
@@ -180,8 +190,7 @@ export function Studio({ projectId }: { projectId: string }) {
           onToggleTheme={toggleTheme}
           exporting={exporting}
           onExport={onExport}
-          onPrint={printSheet}
-          partName={project.data.parts.length > 1 ? part.name : null}
+          onPrint={() => setPrintOpen(true)}
           onIssue={() => setIssueOpen(true)}
           onWhatsNew={news.show}
           newsDot={news.unseen}
@@ -289,7 +298,16 @@ export function Studio({ projectId }: { projectId: string }) {
         </div>
       </div>
 
-      <PrintSheet project={project} watermarkUrl={watermark.url} showSlip={showSlip} onlyPartId={printOnly} />
+      <PrintSheet project={project} watermarkUrl={watermark.url} showSlip={showSlip} options={printOpts} />
+      <PrintDialog
+        open={printOpen}
+        initial={printOpts}
+        partName={part.name}
+        partCount={project.data.parts.length}
+        hasPhoto={!!project.photoUrl}
+        onClose={() => setPrintOpen(false)}
+        onPrint={printWith}
+      />
 
       <IssueDialog
         open={issueOpen}

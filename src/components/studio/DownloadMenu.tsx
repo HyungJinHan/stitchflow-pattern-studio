@@ -28,13 +28,11 @@ export function DownloadMenu({
   exporting,
   onExport,
   onPrint,
-  partName,
 }: {
   exporting: boolean;
   onExport: (kind: ExportKind) => void;
-  onPrint: (scope: 'all' | 'part') => void;
-  /** 파츠가 둘 이상일 때만 — «지금 파츠만 인쇄» */
-  partName: string | null;
+  /** 인쇄 설정 창 열기 */
+  onPrint: () => void;
 }) {
   const mac = useIsMac();
   const [open, setOpen] = useState(false);
@@ -58,18 +56,13 @@ export function DownloadMenu({
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">인쇄 (A4)</DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => onPrint('all')}>
+        <DropdownMenuItem onSelect={onPrint}>
           <Printer />
-          <span className="whitespace-nowrap">모든 파츠</span>
-          <DropdownMenuShortcut>{shortcutText('print', mac)}</DropdownMenuShortcut>
+          <span className="whitespace-nowrap">인쇄…</span>
+          <DropdownMenuShortcut className="tracking-normal">
+            파츠 · 배치 고르기 <span className="ml-1">{shortcutText('print', mac)}</span>
+          </DropdownMenuShortcut>
         </DropdownMenuItem>
-        {partName && (
-          <DropdownMenuItem onSelect={() => onPrint('part')}>
-            <Printer />
-            <span className="truncate">지금 파츠만 · {partName}</span>
-          </DropdownMenuItem>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
