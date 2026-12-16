@@ -22,7 +22,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
         <p>
           화면을 그리다가 문제가 생겼어요. 저장된 도안은 그대로 있어요.
           <br />
-          다시 떠 보고, 계속 안 되면 «GitHub 문의» 로 알려 주세요.
+          다시 떠 보고, 계속 안 되면 도움말 → «문의 · 버그 알리기» 로 알려 주세요.
         </p>
       }
       reference={digest || undefined}
