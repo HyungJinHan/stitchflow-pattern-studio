@@ -2,7 +2,7 @@
 
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
 import { useInquiryBadge } from '@/hooks/useInquiryBadge';
@@ -55,6 +55,20 @@ export function Studio({ projectId }: { projectId: string }) {
   const [keysOpen, setKeysOpen] = useState(false);
   const news = useReleaseNotice();
   const [guide, setGuide] = useState<GuideTopic | null>(null);
+  /** «크게 쓰기» — 왼쪽은 서술형 도안만, 화면 반씩 */
+  const [wide, setWide] = useState(false);
+  /** 서술형 도안 커서가 있는 단 — 도식에서 강조 */
+  const [focusRound, setFocusRound] = useState<number | null>(null);
+  useEffect(() => {
+    if (!wide) return;
+    const onKey = (e: KeyboardEvent) => {
+      // 열린 창(작성법 등)이 있으면 그 창이 Esc 를 받는다
+      if (e.key !== 'Escape' || document.querySelector('[role="dialog"]')) return;
+      setWide(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [wide]);
   /** 저장 안 된 채로 떠나려 할 때, 묻고 나서 할 일 */
   const [leave, setLeave] = useState<{ action: () => void | Promise<void> } | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -79,6 +93,8 @@ export function Studio({ projectId }: { projectId: string }) {
     () => (part && parsed ? validatePattern(parsed, { shape: part.shape, join: part.join }) : null),
     [part, parsed],
   );
+  /** 단마다 적힌 줄 번호 — 서술형 도안 줄 옆 단 표시 */
+  const roundLines = useMemo(() => parsed?.rounds.map((r) => r.line) ?? [], [parsed]);
 
   const onChartAction = useChartActions(part, updatePart, show, useYarn ? yarn : undefined);
   const { exporting, exportChart } = useChartExport(svgRef);
@@ -153,10 +169,10 @@ export function Studio({ projectId }: { projectId: string }) {
           guard={guard}
         />
 
-        <div className={styles.workspace}>
+        <div className={`${styles.workspace} ${wide ? styles.wide : ''}`}>
           <aside className={styles.left}>
-            <WorkCard project={project} onOpen={() => setPhotoOpen(true)} />
-            <PartsPanel
+            {!wide && <WorkCard project={project} onOpen={() => setPhotoOpen(true)} />}
+            {!wide && <PartsPanel
               parts={project.data.parts}
               activeId={part.id}
               onSelect={(id) => setData((d) => ({ ...d, activePartId: id }))}
@@ -184,7 +200,7 @@ export function Studio({ projectId }: { projectId: string }) {
                   return;
                 updatePart(part.id, { shape: p.shape, join: p.join, text: p.text, colors: {} });
               }}
-            />
+            />}
             <PatternEditor
               text={part.text}
               onChange={(text) => updatePart(part.id, { text })}
@@ -194,6 +210,10 @@ export function Studio({ projectId }: { projectId: string }) {
               notes={joinTargets.map((n) => `두 번째 다리는 실을 끊지 않고 «${n}» 1단으로 이어 갑니다 (첫 번째 다리는 실을 끊어 둡니다).`)}
               guide={guide}
               onGuide={setGuide}
+              roundLines={roundLines}
+              onCursorRound={setFocusRound}
+              wide={wide}
+              onWide={setWide}
             />
           </aside>
 
@@ -216,7 +236,7 @@ export function Studio({ projectId }: { projectId: string }) {
             <div className={styles.canvasBody}>
               <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} />
               <div className={styles.stage}>
-                <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} />
+                <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} highlight={focusRound} />
               </div>
             </div>
 

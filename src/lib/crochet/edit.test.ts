@@ -29,4 +29,55 @@ describe('edit', () => {
     const s = cycleStitch(base, 0, 5);
     expect(parsePattern(s.text).rounds[0].tokens[5].sym).toBe('inc');
   });
+
+  describe('바뀐 단의 줄만 다시 쓴다 (메모 · 반복 묶음 지키기)', () => {
+    const text = [
+      '시작: 원형뜨기',
+      '1단: 기둥포함 한길긴뜨기 11 (12코)',
+      '# 1단 끝: 메모',
+      '2~3단: 기둥포함 (한길긴뜨기 1, 앞걸어뜨기 1) x 6 (12코)',
+      '4단: 기둥포함 (한길긴뜨기 늘리기 1, 앞걸어뜨기 1) x 12 (36코)',
+    ].join('\n');
+    const st = { text, colors: {} };
+    const tokensOf = (t: string) => parsePattern(t).rounds.map((r) => r.tokens);
+
+    it('새 단: 다른 줄은 글자 그대로, 새 단은 맨 끝에', () => {
+      const s = addRound(st, 'dc');
+      expect(s.text).toBe(`${text}\n5단: 한길긴뜨기 36코 (36코)`);
+    });
+
+    it('코 교체: 그 단 줄만 바뀌고 메모 줄은 남는다', () => {
+      const s = replaceStitch(st, 0, 3, 'fpdc');
+      const lines = s.text.split('\n');
+      expect(lines[2]).toBe('# 1단 끝: 메모');
+      expect(lines.slice(3)).toEqual(text.split('\n').slice(3));
+      expect(tokensOf(s.text)[0][3].sym).toBe('fpdc');
+      expect(parsePattern(s.text).warnings).toEqual([]);
+    });
+
+    it('범위 줄의 한 단만 바뀌면 단마다 나누고, 반복 묶음은 묶은 채 쓴다', () => {
+      const s = replaceStitch(st, 2, 1, 'dc');
+      const lines = s.text.split('\n');
+      expect(lines[3]).toMatch(/^2단: 기둥포함 \(한길긴뜨기 1, .*앞걸어뜨기 1\) x 6 \(12코\)$/);
+      expect(lines[4].startsWith('3단: ')).toBe(true);
+      expect(lines[5]).toBe('4단: 기둥포함 (한길긴뜨기 늘리기 1, 앞걸어뜨기 1) x 12 (36코)');
+      const before = tokensOf(text);
+      const after = tokensOf(s.text);
+      expect(after[1]).toEqual(before[1]);
+      expect(after[2][1].sym).toBe('dc');
+    });
+
+    it('단이 지워지면 뒤 단 번호를 당긴다', () => {
+      let s = st;
+      for (let i = 0; i < 12; i++) s = deleteStitch(s, 0, 0);
+      const lines = s.text.split('\n');
+      expect(lines).toEqual(['시작: 원형뜨기', '# 1단 끝: 메모', '1~2단: 기둥포함 (한길긴뜨기 1, 앞걸어뜨기 1) x 6 (12코)', '3단: 기둥포함 (한길긴뜨기 늘리기 1, 앞걸어뜨기 1) x 12 (36코)']);
+    });
+
+    it('기둥포함 반복 단을 다시 써도 묶음으로', () => {
+      const s = replaceStitch(replaceStitch(st, 3, 3, 'dc'), 3, 3, 'dc_inc');
+      expect(s.text.split('\n')[4]).toMatch(/^4단: 기둥포함 \(한길긴뜨기 늘리기 1, .*앞걸어뜨기 1\) x 12 \(36코\)$/);
+      expect(tokensOf(s.text)[3]).toEqual(tokensOf(text)[3]);
+    });
+  });
 });

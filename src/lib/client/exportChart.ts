@@ -128,11 +128,11 @@ export function standaloneSvg(src: SVGSVGElement): SVGSVGElement {
     out.removeAttribute('class');
   });
 
-  // 편집 전용 요소(끼워넣기 +, 새 단 점선, 마우스 설명)와 투명한 클릭 영역은 뺀다
+  // 편집 전용 요소(끼워넣기 +, 새 단 점선, 마우스 설명, 커서 단 강조)와 투명한 클릭 영역은 뺀다
   const removed = new Set<Element>();
   from.forEach((el, i) => {
     const cls = el.getAttribute('class') ?? '';
-    if (/insert|newRound|hit/.test(cls) || el.tagName.toLowerCase() === 'title') {
+    if (/insert|newRound|hit|focus/.test(cls) || el.tagName.toLowerCase() === 'title') {
       removed.add(el);
       to[i].remove();
     }
