@@ -42,7 +42,7 @@ export function DownloadMenu({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <Hint label={t('hint')} suppress={open}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" disabled={exporting} aria-label={t('label')}>
+          <Button variant="outline" disabled={exporting} aria-label={t('label')} className="max-sm:size-8 max-sm:px-0 max-sm:has-[>svg]:px-0">
             <Download />
             <span className="max-sm:hidden">{exporting ? t('making') : t('button')}</span>
           </Button>

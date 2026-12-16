@@ -15,7 +15,7 @@ export type GuideTopic = 'top' | 'warnings' | 'stitches';
 interface Props {
   open: boolean;
   onClose: () => void;
-  /** 예시를 도안 입력란에 넣는다 */
+  /** 예시를 도안 입력란에 넣는다 — 창이 닫히고 포커스 가두기가 풀린 뒤에 부른다 (그래야 입력란이 되돌리기 기록에 남긴다) */
   onInsert: (code: string) => void;
   /** 열 때 처음 보여줄 곳 */
   topic?: GuideTopic;
@@ -39,6 +39,12 @@ function countNote(sym: StitchId): string {
 export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
   const tg = useTranslations('guideUi');
   const body = useRef<HTMLDivElement>(null);
+  /** «+ 넣기» 로 고른 예시 — 창이 닫힌 뒤 넣는다 */
+  const pending = useRef<string | null>(null);
+  const pick = (code: string) => {
+    pending.current = code;
+    onClose();
+  };
   const [active, setActive] = useState(TOC[0].id);
   /** 목차를 눌러 움직이는 동안은 누른 곳을 그대로 표시 */
   const pinned = useRef(0);
@@ -81,7 +87,20 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title={tg('title')} wide fullOnMobile>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={tg('title')}
+      wide
+      fullOnMobile
+      onCloseAutoFocus={(e) => {
+        const code = pending.current;
+        pending.current = null;
+        if (code == null) return;
+        e.preventDefault();
+        onInsert(code);
+      }}
+    >
       <div className={styles.layout}>
         <nav className={styles.toc} aria-label={tg('toc')}>
           <div className={styles.tocLabel}>{tg('toc')}</div>
@@ -136,7 +155,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
                 if (id === 'stitches') return <Stitches key={id} />;
                 if (id === 'warnings') return <Warnings key={id} />;
                 const sec = SECTION_BY_ID.get(id);
-                return sec ? <Section key={id} sec={sec} onInsert={onInsert} /> : null;
+                return sec ? <Section key={id} sec={sec} onInsert={pick} /> : null;
               })}
             </div>
           ))}
