@@ -13,7 +13,7 @@ import { useReleaseNotice } from '@/hooks/useReleaseNotice';
 import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
 import type { GuideTopic } from '@/components/dialogs/GuideDialog';
 import { useConfirm } from '@/components/ui/confirm';
-import { PartsPanel } from '@/components/editor/PartsPanel';
+import { PartTabs, PartsPanel } from '@/components/editor/PartsPanel';
 import { PatternEditor } from '@/components/editor/PatternEditor';
 import { SymbolPalette } from '@/components/editor/SymbolPalette';
 import { useChartActions } from '@/hooks/useChartActions';
@@ -201,6 +201,12 @@ export function Studio({ projectId }: { projectId: string }) {
                 updatePart(part.id, { shape: p.shape, join: p.join, text: p.text, colors: {} });
               }}
             />}
+            {wide && project.data.parts.length > 1 && (
+              // 크게 쓰기 화면에서도 파츠를 바로 바꾼다 (추가 · 설정은 작게 보기에서)
+              <div className={styles.wideParts}>
+                <PartTabs parts={project.data.parts} activeId={part.id} onSelect={(id) => setData((d) => ({ ...d, activePartId: id }))} label="크게 쓰기 파츠 고르기" />
+              </div>
+            )}
             <PatternEditor
               text={part.text}
               onChange={(text) => updatePart(part.id, { text })}
