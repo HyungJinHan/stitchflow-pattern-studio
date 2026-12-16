@@ -31,6 +31,7 @@ export function DownloadMenu({
 }: {
   exporting: boolean;
   onExport: (kind: ExportKind) => void;
+  /** 인쇄 설정 창 열기 */
   onPrint: () => void;
 }) {
   const mac = useIsMac();
@@ -57,8 +58,10 @@ export function DownloadMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onPrint}>
           <Printer />
-          인쇄
-          <DropdownMenuShortcut>{shortcutText('print', mac)}</DropdownMenuShortcut>
+          <span className="whitespace-nowrap">인쇄…</span>
+          <DropdownMenuShortcut className="tracking-normal">
+            파츠 · 배치 고르기 <span className="ml-1">{shortcutText('print', mac)}</span>
+          </DropdownMenuShortcut>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

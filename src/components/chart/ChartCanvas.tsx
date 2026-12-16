@@ -186,6 +186,11 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                 key={key}
                 className={`${styles.slot} ${over === `s${key}` ? styles.over : ''}`}
                 transform={`translate(${st.x.toFixed(2)},${st.y.toFixed(2)}) rotate(${st.rot.toFixed(1)})`}
+                data-tip={
+                  interactive
+                    ? `${round.number}단 ${st.s + 1}번째: ${st.standing ? `기둥 사슬 ${st.standing}코 (${STITCHES[st.sym].name} 1코로 셈)` : st.same ? `${STITCHES[st.sym].name} (${st.s === 1 && round.stitches[0]?.standing ? '기둥' : '앞 코'}과 같은 자리)` : STITCHES[st.sym].name}`
+                    : undefined
+                }
                 onClick={interactive && !painting ? () => (tool ? onAction?.({ type: 'drop', r: st.r, s: st.s, sym: tool }) : onAction?.({ type: 'click', r: st.r, s: st.s })) : undefined}
                 onPointerDown={
                   painting
@@ -211,7 +216,6 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
               >
                 {interactive && <circle className={styles.hit} r={Math.max(8, Math.min(13, st.h / 2 + 2))} />}
                 <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} color={colorOf(key) ?? 'var(--ink)'} />
-                {interactive && <title>{`${round.number}단 ${st.s + 1}번째: ${st.standing ? `기둥 사슬 ${st.standing}코 (${STITCHES[st.sym].name} 1코로 셈)` : st.same ? `${STITCHES[st.sym].name} (${st.s === 1 && round.stitches[0]?.standing ? '기둥' : '앞 코'}과 같은 자리)` : STITCHES[st.sym].name}`}</title>}
               </g>
             );
           })}
@@ -303,7 +307,7 @@ function PaintLabel({
   else if (label.anchor === 'start') cx = label.x + (arrowLeft ? ARROW_GAP : 0) + half;
   const cy = label.y - 3.5;
   return (
-    <g className={styles.labelPaint} onClick={onClick}>
+    <g className={styles.labelPaint} onClick={onClick} data-tip={`${number}단 전체 칠하기`}>
       <circle cx={cx} cy={cy} r={Math.max(9, half + 4)} />
       <text className={styles.label} x={cx} y={label.y} textAnchor="middle">
         {num}
@@ -318,7 +322,6 @@ function PaintLabel({
           ←
         </text>
       )}
-      <title>{`${number}단 전체 칠하기`}</title>
     </g>
   );
 }

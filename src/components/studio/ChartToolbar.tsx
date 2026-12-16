@@ -26,7 +26,7 @@ export function ChartToolbar(p: Props) {
   return (
     <div className={styles.toolbar}>
       <div className={styles.group}>
-        <label className={styles.yarn} title="켜면 칠하기 모드 — 코를 누르면 기호는 그대로 두고 색만 칠합니다">
+        <label className={styles.yarn} data-tip="켜면 칠하기 모드 — 코를 누르면 기호는 그대로 두고 색만 칠합니다">
           <Checkbox checked={p.useYarn} onCheckedChange={(v) => p.onUseYarn(v === true)} />
           실 색상
           <input type="color" value={p.yarn} onChange={(e) => p.onYarn(e.target.value)} />
@@ -34,7 +34,7 @@ export function ChartToolbar(p: Props) {
         <Button variant="outline" size="sm" onClick={p.onClearColors} disabled={!p.hasColors}>
           색 지우기
         </Button>
-        <label className={styles.yarn} title="단 끝 빼뜨기(●)를 도안에 그릴지 — 저장 · 출력에도 적용">
+        <label className={styles.yarn} data-tip="단 끝 빼뜨기(●)를 도안에 그릴지 — 저장 · 출력에도 적용">
           <Checkbox checked={p.showSlip} onCheckedChange={(v) => p.onShowSlip(v === true)} />
           빼뜨기 표시
         </label>

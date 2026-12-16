@@ -162,6 +162,13 @@ body {
   body {
     background: #fff;
   }
+  /* 닫히는 중인 창(인쇄 설정 등) · 알림이 종이에 찍히지 않게 */
+  [data-slot='dialog-overlay'],
+  [data-slot='dialog-content'],
+  [data-slot='tip-layer'],
+  [data-sonner-toaster] {
+    display: none !important;
+  }
 }
 
 /* 화면에는 안 보이고 화면 읽기 프로그램만 읽는 글 */

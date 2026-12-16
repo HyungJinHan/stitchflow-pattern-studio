@@ -193,7 +193,7 @@ function Section({ sec, onInsert }: { sec: GuideSection; onInsert: (code: string
         <div key={ex.code} className={styles.code}>
           <div className={styles.codeBar}>
             <span className={styles.note}>{ex.note ?? '예시'}</span>
-            <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} title="도안 입력란의 지금 줄 아래에 넣습니다">
+            <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} data-tip="도안 입력란의 지금 줄 아래에 넣습니다">
               + 넣기
             </Button>
           </div>

@@ -15,7 +15,7 @@ export function WorkCard({ project, onOpen }: { project: Project; onOpen: () => 
         <span>완성 사진</span>
       </div>
       <div className={styles.work}>
-        <button type="button" className={styles.workThumb} onClick={onOpen} title="완성 사진 크게 보기 · 바꾸기">
+        <button type="button" className={styles.workThumb} onClick={onOpen} data-tip="완성 사진 크게 보기 · 바꾸기">
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={src} alt={`${project.title} 완성 사진`} />

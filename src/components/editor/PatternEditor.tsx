@@ -45,11 +45,14 @@ interface Props {
   /** «크게 쓰기» — 화면 반은 글, 반은 도식 */
   wide?: boolean;
   onWide?: (v: boolean) => void;
+  /** «반복 줄여 쓰기» 로 바뀔 줄 수 — 0 이면 칩을 숨긴다 */
+  compactCount?: number;
+  onCompact?: () => void;
 }
 
 const TIPS_KEY = 'stitchflow:editorTips';
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact }: Props) {
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
   const setGuide = onGuide ?? setOwnGuide;
@@ -157,12 +160,12 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
             <button type="button" aria-pressed={view === 'text'} onClick={() => setView('text')}>
               글자
             </button>
-            <button type="button" aria-pressed={view === 'symbol'} onClick={() => setView('symbol')} title="뜨기를 도식과 같은 기호 그림으로 보기">
+            <button type="button" aria-pressed={view === 'symbol'} onClick={() => setView('symbol')} data-tip="뜨기를 도식과 같은 기호 그림으로 보기">
               기호
             </button>
           </span>
           {onWide && (
-            <button type="button" className={styles.wideBtn} onClick={() => onWide(!wide)} title={wide ? '원래 크기로 (Esc)' : '화면 반을 서술형 도안으로 넓혀 씁니다'}>
+            <button type="button" className={styles.wideBtn} onClick={() => onWide(!wide)} data-tip={wide ? '원래 크기로 (Esc)' : '화면 반을 서술형 도안으로 넓혀 씁니다'}>
               {wide ? '⤡ 작게' : '⤢ 크게 쓰기'}
             </button>
           )}
@@ -190,10 +193,10 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
       {view === 'text' && (
         <div className={styles.chips} role="group" aria-label="빠른 입력">
           <span className={styles.chipsLabel}>빠른 입력</span>
-          <button type="button" className={`${styles.chip} ${styles.nextChip}`} onClick={addNextRound} title="마지막 단을 그대로 본떠 번호만 하나 올린 줄을 맨 끝에 넣습니다">
+          <button type="button" className={`${styles.chip} ${styles.nextChip}`} onClick={addNextRound} data-tip="마지막 단을 그대로 본떠 번호만 하나 올린 줄을 맨 끝에 넣습니다">
             + 다음 단
           </button>
-          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onClick={() => insertLines(MEMO_SNIPPET)} title="지금 줄 아래에 메모 줄을 넣습니다 — 기호가 없는 동작은 메모로 적어 두세요">
+          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onClick={() => insertLines(MEMO_SNIPPET)} data-tip="지금 줄 아래에 메모 줄을 넣습니다 — 기호가 없는 동작은 메모로 적어 두세요">
             + # 메모
           </button>
           {SNIPPETS.map((s) => (
@@ -201,6 +204,16 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
               + {s.label}
             </button>
           ))}
+          {compactCount > 0 && onCompact && (
+            <button
+              type="button"
+              className={`${styles.chip} ${styles.compactChip}`}
+              onClick={onCompact}
+              data-tip="누르면 바뀔 줄을 먼저 보여 드려요 — 풀어 쓴 반복을 ( … ) x 12 로 (코 순서는 그대로)"
+            >
+              ⇣ 반복 줄여 쓰기 · {compactCount}줄
+            </button>
+          )}
         </div>
       )}
       {view === 'text' && (
@@ -231,7 +244,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           badLines.length > 0 && (
             <div className={styles.badLines}>
               {badLines.map(({ i, m }) => (
-                <button key={i} type="button" className={m.status === 'error' ? styles.err : styles.warn} onClick={() => editLine(i)} title={m.messages.join('\n')}>
+                <button key={i} type="button" className={m.status === 'error' ? styles.err : styles.warn} onClick={() => editLine(i)} data-tip={m.messages.join('\n')}>
                   ⚠ {m.label ?? `${i + 1}번째 줄`}
                 </button>
               ))}

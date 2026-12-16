@@ -53,8 +53,9 @@ describe('단축키', () => {
     expect(matchShortcut(ev({ key: '?', code: 'Slash', shiftKey: true }), false, true)).toBeNull();
   });
 
-  it('출력(Ctrl+P)은 브라우저에 맡긴다', () => {
-    expect(matchShortcut(ev({ code: 'KeyP', ctrlKey: true }), false, false)).toBeNull();
+  it('인쇄(Ctrl+P)는 브라우저 인쇄 대신 인쇄 설정 창을 연다 — 글을 쓰는 중에도', () => {
+    expect(matchShortcut(ev({ code: 'KeyP', ctrlKey: true }), false, true)?.id).toBe('print');
+    expect(matchShortcut(ev({ code: 'KeyP', metaKey: true }), true, false)?.id).toBe('print');
   });
 
   it('말풍선 · 메뉴용 한 줄 표기: 윈도우는 Ctrl+…, 맥은 ⌥⌘…', () => {

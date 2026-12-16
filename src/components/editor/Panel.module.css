@@ -264,6 +264,16 @@
   color: var(--warn);
   font-weight: 600;
 }
+.compactChip {
+  border-color: color-mix(in srgb, var(--ok) 55%, transparent);
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 8%, var(--panel));
+  font-weight: 700;
+}
+.compactChip:hover {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 15%, var(--panel));
+}
 .nextChip {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--accent);

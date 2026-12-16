@@ -122,7 +122,7 @@ function Gutter({ mark, onOpen }: { mark?: LineMark; onOpen: () => void }) {
   );
   if (!bad) return <span className={styles.gOk}>{body}</span>;
   return (
-    <button type="button" className={styles.gBtn} onClick={onOpen} title="까닭 보기">
+    <button type="button" className={styles.gBtn} onClick={onOpen} data-tip="까닭 보기">
       {body}
     </button>
   );

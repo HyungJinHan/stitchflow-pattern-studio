@@ -38,7 +38,7 @@ export function GalleryHeader({
         <span className={styles.logo}>🧶 뜨개노트</span>
         <span className={styles.sub}>내 도안 모음</span>
         {config?.storage === 'file' && (
-          <span className={styles.devBadge} title="Supabase 환경변수가 없어 .data/ 폴더에 저장 중">
+          <span className={styles.devBadge} data-tip="Supabase 환경변수가 없어 .data/ 폴더에 저장 중">
             로컬 파일 저장
           </span>
         )}
