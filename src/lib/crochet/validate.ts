@@ -46,7 +46,7 @@ export function consumedCount(tokens: StitchToken[]): number {
 }
 
 /** 다음 단이 떠 들어갈 수 있는 자리 수 (본 코 + 단 안의 빼뜨기) */
-function workableCount(tokens: StitchToken[]): number {
+export function workableCount(tokens: StitchToken[]): number {
   return tokens.reduce((n, t, i) => {
     if (t.sym === 'ch') return n;
     if (t.sym === 'sl' && i === tokens.length - 1) return n;
