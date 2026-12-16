@@ -1,6 +1,6 @@
 import { SAME_SPOT_REST, STITCHES, aliasPattern, lookupAlias, plainOfHeight, turningChainsFor } from './stitches';
 import { joinRingCount, type JoinMode, type LoopMod, type ParseContext, type ParsedPattern, type PatternStart, type RepeatInfo, type StitchId, type StitchToken } from './types';
-import { stitchCount } from './validate';
+import { chainCount, consumedCount, stitchCount, workableCount } from './validate';
 
 // 서술형 도안 텍스트 → 구조화된 도안 모델
 //
@@ -69,6 +69,19 @@ const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|
 const STANDING_WORD = '기둥\\s*(?:코|사슬)?\\s*(?:을|를|도)?\\s*포함(?:해서|하여|해|한|된)?';
 const STANDING_PAREN_RE = new RegExp(`[(（\\[]\\s*${STANDING_WORD}\\s*[)）\\]]`, 'g');
 const STANDING_RE = new RegExp(STANDING_WORD, 'g');
+
+/**
+ * 한 자리에 서로 다른 코를 함께 뜨기 — «(한길긴뜨기 1, 앞걸어뜨기 1 한 코에) x 12» · «한 코에 (한길긴뜨기 1, 앞걸어뜨기 1)»
+ * 묶음 안 첫 코만 이전 단 자리를 쓰고, 나머지는 같은 자리(same)에 뜬다.
+ * «한 코에 하나씩» 과 섞이지 않게, 괄호 바로 안쪽 끝이나 여는 괄호 바로 앞에 올 때만 표시(⁂)로 바꿔 둔다.
+ */
+const SAME_MARK = '⁂';
+const SAME_WORD = '(?:한|1|같은)\\s*코에\\s*(?:함께|같이|모두|다)?\\s*(?:떠\\s*넣기|뜨기)?';
+const SAME_INSIDE_RE = new RegExp(`[,，]?\\s*${SAME_WORD}\\s*(?=[)\\]}）])`, 'g');
+const SAME_BEFORE_RE = new RegExp(`${SAME_WORD}\\s*(?=[(\\[{（])`, 'g');
+function markSameSpot(body: string): string {
+  return body.replace(SAME_INSIDE_RE, ` ${SAME_MARK}`).replace(SAME_BEFORE_RE, `${SAME_MARK} `);
+}
 
 /** 기둥포함 단: 첫 코 자리에 기둥(높이에 맞는 기본 코)을 둔다 — 덧붙이거나(add) 첫 코를 기둥으로 바꾼다(replace) */
 function withStanding(tokens: StitchToken[], mode: 'add' | 'replace'): StitchToken[] {
@@ -154,6 +167,7 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
       result.start = { type: 'magic', chains: 0, ring: 'spiral' };
     }
 
+    body = markSameSpot(body);
     // «한 코에 하나씩»: 기호가 없거나 한 번만 적혔으면 이전 단 콧수만큼 펼친다
     const each = EACH_RE.exec(body);
     if (each) body = (body.slice(0, each.index) + ' ' + body.slice(each.index + each[0].length)).trim();
@@ -210,7 +224,22 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
     if (standing) {
       // 적힌 콧수와 이미 같거나 «한 코에 하나씩» 으로 이전 단만큼 펼쳤으면 첫 코가 기둥, 아니면 기둥 1코를 더한다
       const mode = (each && tokens.length > 1) || (expected != null && stitchCount(work) === expected) ? 'replace' : 'add';
-      const next = withStanding(work, mode);
+      let next = withStanding(work, mode);
+      // «기둥포함 한길긴뜨기 1코, …» 가 이전 단보다 꼭 1자리 넘치면 기둥과 그 첫 코를 한 코에 뜬 것 (기둥 + 1코 = 늘리기)
+      const prev = result.rounds[result.rounds.length - 1];
+      const firstWork = next[1];
+      if (
+        mode === 'add' &&
+        prev &&
+        chainCount(prev.tokens) === 0 &&
+        firstWork &&
+        !firstWork.same &&
+        !firstWork.loop &&
+        firstWork.sym === next[0].sym &&
+        consumedCount(next) === workableCount(prev.tokens) + 1
+      ) {
+        next = [next[0], { ...firstWork, same: true }, ...next.slice(2)];
+      }
       // 기둥이 늘어나면 반복 시작이 한 칸 밀린다. 첫 늘리기를 나눴는데 반복이 거기서 시작하면 묶음이 깨지므로 반복 정보를 버린다
       if (next.length > work.length && repeat) repeat = next[1]?.same && repeat.start === 0 ? undefined : { ...repeat, start: repeat.start + 1 };
       work = next;
@@ -301,7 +330,7 @@ function resolveJoin(result: ParsedPattern, ctx: ParseContext, line: number): vo
 export function parseSequence(str: string): { tokens: StitchToken[]; unknown: string[]; repeat?: RepeatInfo } {
   const unknown: string[] = [];
   const repeats: RepeatInfo[] = [];
-  const tokens = parseSeq(str, 0, null, unknown, repeats).tokens;
+  const tokens = parseSeq(markSameSpot(str), 0, null, unknown, repeats).tokens;
   // 맨 바깥 반복 중 펼친 길이가 가장 긴 것 (같으면 앞의 것)
   const repeat = repeats.reduce<RepeatInfo | undefined>((best, r) => (!best || r.len * r.times > best.len * best.times ? r : best), undefined);
   return repeat ? { tokens, unknown, repeat } : { tokens, unknown };
@@ -316,9 +345,13 @@ function parseSeq(
   unknown: string[],
   /** 맨 바깥(closer === null) 반복만 모은다 */
   repeats?: RepeatInfo[],
-): { tokens: StitchToken[]; pos: number } {
+): { tokens: StitchToken[]; pos: number; same?: boolean } {
   const tokens: StitchToken[] = [];
   let junk = '';
+  /** 이 묶음 안 끝에 «한 코에» 가 있었다 */
+  let groupSame = false;
+  /** 다음 괄호 묶음 앞에 «한 코에» 가 있었다 */
+  let pendingSame = false;
   const flushJunk = () => {
     const j = junk.trim();
     if (j) {
@@ -333,13 +366,31 @@ function parseSeq(
     const ch = str[pos];
     if (closer && ch === closer) {
       flushJunk();
-      return { tokens, pos: pos + 1 };
+      return groupSame ? { tokens, pos: pos + 1, same: true } : { tokens, pos: pos + 1 };
+    }
+
+    if (ch === SAME_MARK) {
+      flushJunk();
+      if (closer) groupSame = true;
+      else pendingSame = true;
+      pos++;
+      continue;
     }
 
     if (OPEN[ch] && !(ch === '*' && closer === '*')) {
       flushJunk();
       const inner = parseSeq(str, pos + 1, OPEN[ch], unknown);
       pos = inner.pos;
+      if (inner.same || pendingSame) {
+        // 묶음의 첫 코만 자리를 쓰고 나머지는 같은 자리에
+        let first = true;
+        for (const t of inner.tokens) {
+          if (!STITCHES[t.sym].counted) continue;
+          if (first) first = false;
+          else t.same = true;
+        }
+      }
+      pendingSame = false;
       const rm = str.slice(pos).match(REPEAT_RE);
       let times = 1;
       if (rm) {
