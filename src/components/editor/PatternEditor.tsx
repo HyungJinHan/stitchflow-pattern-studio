@@ -188,26 +188,29 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         />
       )}
       {view === 'text' && (
-        <div className={styles.chips}>
+        <div className={styles.chips} role="group" aria-label="빠른 입력">
+          <span className={styles.chipsLabel}>빠른 입력</span>
           <button type="button" className={`${styles.chip} ${styles.nextChip}`} onClick={addNextRound} title="마지막 단을 그대로 본떠 번호만 하나 올린 줄을 맨 끝에 넣습니다">
             + 다음 단
+          </button>
+          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onClick={() => insertLines(MEMO_SNIPPET)} title="지금 줄 아래에 메모 줄을 넣습니다 — 기호가 없는 동작은 메모로 적어 두세요">
+            + # 메모
           </button>
           {SNIPPETS.map((s) => (
             <button key={s.label} type="button" className={styles.chip} onClick={() => insert(s.text)}>
               + {s.label}
             </button>
           ))}
-          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onClick={() => insertLines(MEMO_SNIPPET)} title="지금 줄 아래에 메모 줄을 넣습니다 — 기호가 없는 동작은 메모로 적어 두세요">
-            + # 메모
-          </button>
-          <button type="button" className={styles.chip} aria-expanded={tips} onClick={toggleTips}>
-            💡 쓰는 법 {tips ? '▴' : '›'}
-          </button>
         </div>
+      )}
+      {view === 'text' && (
+        <button type="button" className={styles.tipsToggle} aria-expanded={tips} onClick={toggleTips}>
+          <span aria-hidden>💡</span> {tips ? '쓰는 법 접기 ▴' : '쓰는 법 보기 ›'}
+        </button>
       )}
       {view === 'text' && tips && (
         <div className={styles.tips}>
-          <p className={styles.hint}>💡 커서를 둔 채 왼쪽 기호를 누르면 그 자리에 뜨기 이름이 들어갑니다. × 6 · V 6 처럼 기호로 적어도 됩니다.</p>
+          <p className={styles.hint}>커서를 둔 채 «기호» 판의 기호를 누르면 그 자리에 뜨기 이름이 들어갑니다. × 6 · V 6 처럼 기호로 적어도 됩니다.</p>
           <p className={`${styles.hint} ${styles.memoHint}`}>
             📝 기호가 없는 동작은 줄 앞에 <code>#</code> 을 붙여 메모로 — 예: <code># 3단 마지막: 앞코를 바늘에 걸고 다음 코로</code>
           </p>
