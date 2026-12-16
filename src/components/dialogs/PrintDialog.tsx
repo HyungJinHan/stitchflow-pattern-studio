@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Printer } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { PrintOptions } from '@/lib/client/printOptions';
@@ -80,6 +81,8 @@ export function PrintDialog({
   onClose: () => void;
   onPrint: (o: PrintOptions) => void;
 }) {
+  const t = useTranslations('print');
+  const tc = useTranslations('common');
   const [o, setO] = useState(initial);
   // 열 때마다 마지막 설정에서 시작
   useEffect(() => {
@@ -88,51 +91,51 @@ export function PrintDialog({
   const set = <K extends keyof PrintOptions>(k: K, v: PrintOptions[K]) => setO((x) => ({ ...x, [k]: v }));
 
   return (
-    <Dialog open={open} onClose={onClose} title="인쇄 설정" medium>
+    <Dialog open={open} onClose={onClose} title={t('title')} medium>
       <div className={styles.body}>
         {partCount > 1 && (
           <Group
-            label="범위"
+            label={t('scope')}
             value={o.scope}
             onChange={(v) => set('scope', v)}
             choices={[
-              { value: 'all', title: '모든 파츠', desc: `파츠 ${partCount}종을 차례로` },
-              { value: 'part', title: '지금 파츠만', desc: partName },
+              { value: 'all', title: t('scopeAll'), desc: t('scopeAllDesc', { count: partCount }) },
+              { value: 'part', title: t('scopePart'), desc: partName },
             ]}
           />
         )}
         <Group
-          label="배치"
+          label={t('layout')}
           value={o.layout}
           onChange={(v) => set('layout', v)}
           choices={[
-            { value: 'stack', title: '위아래', desc: '도식 위, 글은 아래에 넓게 (글이 길면 두 단)', art: StackArt },
-            { value: 'side', title: '나란히', desc: '도식은 왼쪽, 글은 오른쪽. 글이 짧을 때 좋아요', art: SideArt },
+            { value: 'stack', title: t('stack'), desc: t('stackDesc'), art: StackArt },
+            { value: 'side', title: t('side'), desc: t('sideDesc'), art: SideArt },
           ]}
         />
         <Group
-          label="서술형 도안"
+          label={t('text')}
           value={o.text}
           onChange={(v) => set('text', v)}
           choices={[
-            { value: 'raw', title: '적힌 그대로', desc: '화면의 글과 똑같이' },
-            { value: 'compact', title: '반복 줄여서', desc: '풀어 쓴 반복을 «( … ) x 12» 로 줄여요. 코 순서가 똑같은 줄만 바꾸고 메모는 그대로 둬요' },
+            { value: 'raw', title: t('raw'), desc: t('rawDesc') },
+            { value: 'compact', title: t('compact'), desc: t('compactDesc') },
           ]}
         />
         {hasPhoto && (
           <label className={styles.photo}>
             <Checkbox checked={o.photo && o.scope === 'all'} disabled={o.scope === 'part'} onCheckedChange={(v) => set('photo', v === true)} />
-            완성 사진 넣기 {o.scope === 'part' && <small>(지금 파츠만 인쇄할 때는 빠집니다)</small>}
+            {t('photo')} {o.scope === 'part' && <small>{t('photoPartOnly')}</small>}
           </label>
         )}
-        <p className={styles.note}>A4 용지 · 파츠 제목과 도식은 한 장에 붙여 두고, 글이 길면 다음 장으로 이어집니다.</p>
+        <p className={styles.note}>{t('note')}</p>
         <div className={styles.actions}>
           <Button variant="outline" onClick={onClose}>
-            취소
+            {tc('cancel')}
           </Button>
           <Button onClick={() => onPrint(o)}>
             <Printer />
-            인쇄
+            {t('print')}
           </Button>
         </div>
       </div>

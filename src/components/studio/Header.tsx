@@ -1,6 +1,7 @@
 'use client';
 
 import { BookOpen, ChevronLeft, Keyboard, MessageSquare, Sparkles, Undo2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { HelpMenu } from '@/components/common/HelpMenu';
 import { ProfileMenu } from '@/components/common/ProfileMenu';
@@ -43,21 +44,13 @@ interface Props {
   guard: (action: () => void | Promise<void>) => void;
 }
 
-const SAVE_LABEL: Record<Store['saveState'], string> = {
-  idle: '',
-  dirty: '저장 안 됨',
-  saving: '저장 중…',
-  saved: '저장됨',
-  error: '저장 실패',
-  offline: '연결되면 저장',
-};
-
 /**
  * 작품 화면 머리말 (Canva · Google Docs 방식)
  * 왼쪽: 작품 목록 · 제목 / 오른쪽: 저장 상태 · 되돌리기 · 저장 · 내려받기 · 도움말 · 프로필
  */
 export function Header(p: Props) {
   const { store } = p;
+  const t = useTranslations('header');
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
     api.me().then(setMe).catch(() => undefined);
@@ -70,10 +63,10 @@ export function Header(p: Props) {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
-        <Hint label="전체 작품 목록으로">
-          <Button variant="ghost" size="sm" onClick={() => p.onNavigate('/')} aria-label="작품 목록">
+        <Hint label={t('backHint')}>
+          <Button variant="ghost" size="sm" onClick={() => p.onNavigate('/')} aria-label={t('back')}>
             <ChevronLeft />
-            <span className="max-sm:hidden">작품 목록</span>
+            <span className="max-sm:hidden">{t('back')}</span>
           </Button>
         </Hint>
         <span className={styles.vsep} />
@@ -85,12 +78,12 @@ export function Header(p: Props) {
           value={project.title}
           maxLength={100}
           onChange={(e) => store.setTitle(e.target.value)}
-          aria-label="작품 제목"
-          data-tip="눌러서 제목 바꾸기"
+          aria-label={t('titleLabel')}
+          data-tip={t('titleTip')}
         />
         {config?.storage === 'file' && (
-          <span className={styles.devBadge} data-tip="Supabase 환경변수가 없어 .data/ 폴더에 저장 중">
-            로컬 파일 저장
+          <span className={styles.devBadge} data-tip={t('localBadgeTip')}>
+            {t('localBadge')}
           </span>
         )}
       </div>
@@ -102,12 +95,12 @@ export function Header(p: Props) {
           role="status"
         >
           {dirty && <span className={styles.dirtyDot} aria-hidden>●</span>}
-          <span className="max-sm:hidden">{SAVE_LABEL[saveState]}</span>
+          <span className="max-sm:hidden">{t(`saveState.${saveState}`)}</span>
         </span>
         {/* 꺼진 버튼에도 말풍선이 뜨도록 wrap — 왜 못 누르는지 알려 준다 */}
         <Hint
           wrap
-          label={dirty ? '되돌리기 · 마지막으로 저장한 상태로' : '되돌릴 변경이 없어요'}
+          label={dirty ? t('revertHint') : t('revertNone')}
           shortcut={dirty ? shortcutText('revert', mac) : undefined}
         >
           <Button
@@ -115,25 +108,25 @@ export function Header(p: Props) {
             size="icon"
             onClick={p.onRevert}
             disabled={!dirty || busy}
-            aria-label="되돌리기 (마지막으로 저장한 상태로)"
+            aria-label={t('revertLabel')}
           >
             <Undo2 />
           </Button>
         </Hint>
-        <Hint wrap label={dirty ? '저장' : '저장할 변경이 없어요'} shortcut={dirty ? shortcutText('save', mac) : undefined}>
+        <Hint wrap label={dirty ? t('save') : t('saveNone')} shortcut={dirty ? shortcutText('save', mac) : undefined}>
           <Button onClick={p.onSave} disabled={!dirty || busy}>
-            저장
+            {t('save')}
           </Button>
         </Hint>
         <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} />
         <span className={styles.vsep} />
         <HelpMenu
-          hint="도움말 · 단축키 · 작성법 · 새 소식 · 문의"
+          hint={t('helpHint')}
           items={[
-            { icon: Keyboard, label: '단축키', shortcut: shortcutText('help', mac), onSelect: p.onShortcuts },
-            { icon: BookOpen, label: '서술형 도안 작성법', onSelect: p.onGuide },
-            { icon: Sparkles, label: '새 소식', shortcut: `v${LATEST_RELEASE.version}`, dot: p.newsDot, onSelect: p.onWhatsNew },
-            { icon: MessageSquare, label: '문의 · 버그 알리기', count: p.inquiryCount, countHint: '새 답변이 있어요', onSelect: p.onIssue },
+            { icon: Keyboard, label: t('shortcuts'), shortcut: shortcutText('help', mac), onSelect: p.onShortcuts },
+            { icon: BookOpen, label: t('guide'), onSelect: p.onGuide },
+            { icon: Sparkles, label: t('whatsNew'), shortcut: `v${LATEST_RELEASE.version}`, dot: p.newsDot, onSelect: p.onWhatsNew },
+            { icon: MessageSquare, label: t('issue'), count: p.inquiryCount, countHint: t('issueNew'), onSelect: p.onIssue },
           ]}
         />
         <ProfileMenu
