@@ -2,6 +2,7 @@
 
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
+import { flushSync } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
@@ -119,6 +120,14 @@ export function Studio({ projectId }: { projectId: string }) {
     else void action();
   };
 
+  /** 인쇄 — 'part' 면 지금 파츠만. 인쇄 창이 닫히면 다시 모든 파츠로 (Ctrl+P 는 늘 모든 파츠) */
+  const [printOnly, setPrintOnly] = useState<string | null>(null);
+  const printSheet = (scope: 'all' | 'part') => {
+    flushSync(() => setPrintOnly(scope === 'part' && part ? part.id : null));
+    window.addEventListener('afterprint', () => setPrintOnly(null), { once: true });
+    window.print();
+  };
+
   const save = async () => {
     if (!store.isDirty()) return;
     const ok = await store.save();
@@ -171,7 +180,8 @@ export function Studio({ projectId }: { projectId: string }) {
           onToggleTheme={toggleTheme}
           exporting={exporting}
           onExport={onExport}
-          onPrint={() => window.print()}
+          onPrint={printSheet}
+          partName={project.data.parts.length > 1 ? part.name : null}
           onIssue={() => setIssueOpen(true)}
           onWhatsNew={news.show}
           newsDot={news.unseen}
@@ -279,7 +289,7 @@ export function Studio({ projectId }: { projectId: string }) {
         </div>
       </div>
 
-      <PrintSheet project={project} watermarkUrl={watermark.url} showSlip={showSlip} />
+      <PrintSheet project={project} watermarkUrl={watermark.url} showSlip={showSlip} onlyPartId={printOnly} />
 
       <IssueDialog
         open={issueOpen}

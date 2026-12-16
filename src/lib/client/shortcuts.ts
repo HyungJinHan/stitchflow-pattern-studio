@@ -28,7 +28,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'undo', label: '실행 취소', desc: '도식에서 한 변경(칠하기 · 기호 바꾸기 등)을 한 단계 되돌립니다 — 도안 글칸 안에서는 글자 되돌리기', mod: true, code: 'KeyZ', inInput: false },
   { id: 'redo', label: '다시 실행', desc: '실행 취소한 도식 변경을 다시 합니다', mod: true, shift: true, code: 'KeyZ', inInput: false },
   { id: 'revert', label: '되돌리기', desc: '마지막으로 저장한 상태로 돌아갑니다 (묻고 나서)', mod: true, alt: true, code: 'KeyZ', inInput: true },
-  { id: 'print', label: '도안 출력', desc: 'A4 한 장으로 인쇄합니다', mod: true, code: 'KeyP', inInput: true, browser: true },
+  { id: 'print', label: '인쇄 (모든 파츠)', desc: '작품의 모든 파츠(사진 · 도식 · 서술형 도안 · 기호 설명)를 A4 용지로 인쇄합니다 — 파츠가 많으면 여러 장. 지금 파츠만은 «내려받기 ▾» 에서', mod: true, code: 'KeyP', inInput: true, browser: true },
   { id: 'help', label: '단축키 보기', desc: '이 창을 엽니다', key: '?', shift: true, hint: 'Shift + /', inInput: false },
 ];
 

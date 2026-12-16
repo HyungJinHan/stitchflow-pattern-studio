@@ -27,7 +27,9 @@ interface Props {
   onRevert: () => void;
   exporting: boolean;
   onExport: (kind: ExportKind) => void;
-  onPrint: () => void;
+  onPrint: (scope: 'all' | 'part') => void;
+  /** 파츠가 둘 이상일 때 지금 파츠 이름 — «지금 파츠만 인쇄» 를 보인다 */
+  partName: string | null;
   onShortcuts: () => void;
   onGuide: () => void;
   onIssue: () => void;
@@ -124,7 +126,7 @@ export function Header(p: Props) {
             저장
           </Button>
         </Hint>
-        <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} />
+        <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} partName={p.partName} />
         <span className={styles.vsep} />
         <HelpMenu
           hint="도움말 · 단축키 · 작성법 · 새 소식 · 문의"

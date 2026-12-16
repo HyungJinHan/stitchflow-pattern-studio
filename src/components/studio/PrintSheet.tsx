@@ -15,11 +15,16 @@ export function PrintSheet({
   project,
   watermarkUrl,
   showSlip = true,
+  onlyPartId = null,
 }: {
   project: Project;
   watermarkUrl?: string | null;
   showSlip?: boolean;
+  /** 이 파츠만 인쇄 (없으면 모든 파츠 · 완성 사진까지) */
+  onlyPartId?: string | null;
 }) {
+  const only = onlyPartId ? project.data.parts.find((p) => p.id === onlyPartId) : undefined;
+  const parts = only ? [only] : project.data.parts;
   const used = new Set<StitchId>(showSlip ? ['ch', 'sl'] : ['ch']);
 
   return (
@@ -33,7 +38,7 @@ export function PrintSheet({
         <div>
           <h1>{project.title}</h1>
           <p>
-            파츠 {project.data.parts.length}종 · {new Date().toLocaleDateString('ko-KR')}
+            {only ? `${only.name} 파츠만` : `파츠 ${parts.length}종`} · {new Date().toLocaleDateString('ko-KR')}
           </p>
         </div>
         {watermarkUrl && (
@@ -41,11 +46,11 @@ export function PrintSheet({
           <img className={styles.sign} src={watermarkUrl} alt="" />
         )}
       </header>
-      {project.photoUrl && (
+      {project.photoUrl && !only && (
         // eslint-disable-next-line @next/next/no-img-element
         <img className={styles.photo} src={project.photoUrl} alt="" />
       )}
-      {project.data.parts.map((part) => {
+      {parts.map((part) => {
         const parsed = parsePattern(part.text, partContext(project.data.parts, part.id));
         parsed.rounds.forEach((r) => r.tokens.forEach((t) => used.add(t.sym)));
         const layout = computeLayout(parsed, { shape: part.shape, join: part.join });
@@ -53,7 +58,7 @@ export function PrintSheet({
         return (
           <section key={part.id} className={styles.part}>
             <h2>
-              {part.name} <small>× {part.qty}개 · {SHAPE_LABEL[part.shape]} · {part.join === 'joined' ? '빼뜨기로 닫기' : '나선뜨기'}</small>
+              {part.name} <small>× {part.qty}개 · {SHAPE_LABEL[part.shape]} · {part.shape === 'flat' ? '왕복뜨기' : part.join === 'joined' ? '빼뜨기로 닫기' : '나선뜨기'}</small>
             </h2>
             <div className={styles.body}>
               <div className={styles.chart}>
