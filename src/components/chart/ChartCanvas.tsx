@@ -132,7 +132,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
               >
                 {interactive && <circle className={styles.hit} r={Math.max(8, Math.min(13, st.h / 2 + 2))} />}
                 <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} color={colors[key] ?? 'var(--ink)'} />
-                {interactive && <title>{`${round.number}단 ${st.s + 1}번째: ${st.standing ? `기둥 사슬 ${st.standing}코 (${STITCHES[st.sym].name} 1코로 셈)` : STITCHES[st.sym].name}`}</title>}
+                {interactive && <title>{`${round.number}단 ${st.s + 1}번째: ${st.standing ? `기둥 사슬 ${st.standing}코 (${STITCHES[st.sym].name} 1코로 셈)` : st.same ? `${STITCHES[st.sym].name} (기둥과 같은 자리)` : STITCHES[st.sym].name}`}</title>}
               </g>
             );
           })}

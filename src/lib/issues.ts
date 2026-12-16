@@ -98,3 +98,21 @@ export function hasNewReply(issue: Pick<IssueSummary, 'lastReplyAt'>, seenAt: st
 export function newReplyCount(issues: Pick<IssueSummary, 'number' | 'lastReplyAt'>[], seen: Record<string, string>): number {
   return issues.filter((i) => hasNewReply(i, seen[i.number])).length;
 }
+
+/** 문의 목록 거르기 — 진행 중(답변 대기 · 답변 있음) / 해결됨 / 전체 */
+export type InquiryFilter = 'active' | 'closed' | 'all';
+
+export const INQUIRY_FILTERS: { value: InquiryFilter; label: string; empty: string }[] = [
+  { value: 'active', label: '진행 중', empty: '진행 중인 문의가 없어요.' },
+  { value: 'closed', label: '해결됨', empty: '해결된 문의가 없어요.' },
+  { value: 'all', label: '전체', empty: '아직 문의가 없어요. «새 문의 쓰기»로 남겨 주세요.' },
+];
+
+export function matchesFilter(issue: Pick<IssueSummary, 'status'>, f: InquiryFilter): boolean {
+  if (f === 'all') return true;
+  return f === 'closed' ? issue.status === 'closed' : issue.status !== 'closed';
+}
+
+export function isInquiryFilter(v: unknown): v is InquiryFilter {
+  return v === 'active' || v === 'closed' || v === 'all';
+}

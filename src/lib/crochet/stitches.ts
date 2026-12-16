@@ -42,6 +42,9 @@ export const STITCHES: Record<StitchId, StitchInfo> = {
   rsc:      { name: '되돌아 짧은뜨기',          short: '되돌아',  label: '×̃',  consume: 1, produce: 1, height: 1, counted: true },
   fpdc:     { name: '한길긴뜨기 앞걸어뜨기',    short: '앞걸어',  label: 'Ŧ앞', consume: 1, produce: 1, height: 3, counted: true },
   bpdc:     { name: '한길긴뜨기 뒤걸어뜨기',    short: '뒤걸어',  label: 'Ŧ뒤', consume: 1, produce: 1, height: 3, counted: true },
+  // 문의 #75 (12-15): 가방 바닥 — 한 자리에 앞걸어뜨기 2코 (앞걸어뜨기 위에는 늘 앞걸어뜨기)
+  fpdc_inc: { name: '앞걸어뜨기 2코 늘려뜨기',  short: '앞걸어늘', label: 'Ŧ앞∨', consume: 1, produce: 2, height: 3, counted: true },
+  bpdc_inc: { name: '뒤걸어뜨기 2코 늘려뜨기',  short: '뒤걸어늘', label: 'Ŧ뒤∨', consume: 1, produce: 2, height: 3, counted: true },
   // 구슬뜨기 · 팝콘뜨기: 한 자리에 여러 코를 떠서 1코로 모은다
   hdc_bob3: { name: '긴뜨기 3코 구슬뜨기',      short: '긴구슬3', label: '◯T3', consume: 1, produce: 1, height: 2, counted: true },
   hdc_bob4: { name: '긴뜨기 4코 구슬뜨기',      short: '긴구슬4', label: '◯T4', consume: 1, produce: 1, height: 2, counted: true },
@@ -80,7 +83,7 @@ export const STITCH_GROUPS: StitchGroup[] = [
   { id: 'basic', title: '기본', syms: ['sc', 'hdc', 'dc', 'tr', 'ch', 'sl', 'rsc', 'sk'] },
   { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'sc3tog', 'hdc_inc', 'hdc_dec', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog'] },
   { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob3', 'hdc_bob4', 'dc_bob3', 'dc_bob4', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop4', 'dc_pop5'] },
-  { id: 'post', title: '걸어뜨기', syms: ['fpdc', 'bpdc'] },
+  { id: 'post', title: '걸어뜨기', syms: ['fpdc', 'bpdc', 'fpdc_inc', 'bpdc_inc'] },
   { id: 'pattern', title: '무늬 · 장식', syms: ['shell5', 'shell_ch', 'pine7', 'xdc', 'picot', 'picot_sl'] },
 ];
 
@@ -131,6 +134,11 @@ const ALIASES: [string, StitchId][] = [
   ['되돌아짧은뜨기', 'rsc'], ['되돌아뜨기', 'rsc'],
   ['한길긴뜨기앞걸어뜨기', 'fpdc'], ['1길긴뜨기앞걸어뜨기', 'fpdc'], ['앞걸어뜨기', 'fpdc'],
   ['한길긴뜨기뒤걸어뜨기', 'bpdc'], ['1길긴뜨기뒤걸어뜨기', 'bpdc'], ['뒤걸어뜨기', 'bpdc'],
+  // 한 자리에 걸어뜨기 2코 (문의 #75)
+  ['앞걸어뜨기2코늘려뜨기', 'fpdc_inc'], ['앞걸어뜨기2코넣어뜨기', 'fpdc_inc'], ['앞걸어뜨기늘리기', 'fpdc_inc'], ['앞걸어뜨기늘려뜨기', 'fpdc_inc'],
+  ['한길긴뜨기앞걸어뜨기2코늘려뜨기', 'fpdc_inc'], ['1길긴뜨기앞걸어뜨기2코늘려뜨기', 'fpdc_inc'], ['한길긴뜨기앞걸어뜨기늘리기', 'fpdc_inc'],
+  ['뒤걸어뜨기2코늘려뜨기', 'bpdc_inc'], ['뒤걸어뜨기2코넣어뜨기', 'bpdc_inc'], ['뒤걸어뜨기늘리기', 'bpdc_inc'], ['뒤걸어뜨기늘려뜨기', 'bpdc_inc'],
+  ['한길긴뜨기뒤걸어뜨기2코늘려뜨기', 'bpdc_inc'], ['1길긴뜨기뒤걸어뜨기2코늘려뜨기', 'bpdc_inc'], ['한길긴뜨기뒤걸어뜨기늘리기', 'bpdc_inc'],
   // 앞 · 뒤 없는 «걸어뜨기» · «앞코 걸어뜨기» 는 읽지 않는다 — 앞걸어뜨기가 아니라 앞코를 바늘에 걸고 다음 코로 넘어가는
   // 다른 동작이라 기호가 없다. 서술형 메모(#)로 적는다 (문의 #70, 12-15 형진님)
   ['긴뜨기3코구슬뜨기', 'hdc_bob3'],
@@ -182,6 +190,22 @@ export function aliasesOf(sym: StitchId): string[] {
 function escapeRe(c: string): string {
   return c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+/** 이전 단에서 쓰는 자리 수 — 기둥과 같은 자리에 뜨는 코(same)는 0 */
+export function consumeOf(t: StitchToken): number {
+  return t.same ? 0 : STITCHES[t.sym].consume;
+}
+
+/**
+ * 늘리기 단의 «기둥포함»: 첫 늘리기를 «기둥 + 같은 자리에 남은 코» 로 나눈다 (문의 #75).
+ * 늘리기 → 같은 자리에 더 뜨는 코 · 그 반대(글로 되돌릴 때)
+ */
+export const SAME_SPOT_REST: Partial<Record<StitchId, StitchId>> = {
+  inc: 'sc', hdc_inc: 'hdc', dc_inc: 'dc', fpdc_inc: 'fpdc', bpdc_inc: 'bpdc', inc3: 'inc', dc_inc3: 'dc_inc',
+};
+export const SAME_SPOT_WHOLE: Partial<Record<StitchId, StitchId>> = Object.fromEntries(
+  Object.entries(SAME_SPOT_REST).map(([k, v]) => [v, k]),
+);
 
 /** 기둥 사슬 높이에 맞는 기본 코 (기둥포함 단의 첫 코) */
 export function plainOfHeight(height: number): StitchId {

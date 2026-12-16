@@ -1,4 +1,4 @@
-import { STITCHES } from './stitches';
+import { STITCHES, consumeOf } from './stitches';
 import { joinRingCount, type JoinMode, type ParsedPattern, type Round, type Shape, type StitchToken } from './types';
 
 export type RoundStatus = 'ok' | 'warn' | 'error';
@@ -40,7 +40,7 @@ export function consumedCount(tokens: StitchToken[]): number {
   tokens.forEach((t, i) => {
     if (t.sym === 'ch') return;
     if (t.sym === 'sl' && i === tokens.length - 1) return;
-    n += STITCHES[t.sym].consume;
+    n += consumeOf(t);
   });
   return n;
 }
