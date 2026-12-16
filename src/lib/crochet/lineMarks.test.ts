@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineAt, lineMarks } from './lineMarks';
+import { lineAt, lineMarks, nextRoundLine } from './lineMarks';
 import { parsePattern } from './parser';
 import { validatePattern } from './validate';
 
@@ -38,5 +38,18 @@ describe('단 표시줄', () => {
     expect(lineAt('ab\ncd\nef', 0)).toBe(0);
     expect(lineAt('ab\ncd\nef', 4)).toBe(1);
     expect(lineAt('ab\ncd\nef', 8)).toBe(2);
+  });
+});
+
+describe('nextRoundLine', () => {
+  it('마지막 단을 본떠 번호를 올린다', () => {
+    const text = '시작: 원형뜨기\n1단: 기둥포함 한길긴뜨기 11 (12코)\n# 메모\n2~3단: 기둥포함 한길긴뜨기 11 (12코)';
+    expect(nextRoundLine(text, [2, 4, 4])).toBe('4단: 기둥포함 한길긴뜨기 11 (12코)');
+  });
+  it('단이 없으면 1단', () => {
+    expect(nextRoundLine('시작: 매직링', [])).toBe('1단: ');
+  });
+  it('번호 없이 적힌 단은 단 개수로', () => {
+    expect(nextRoundLine('짧은뜨기 6코', [1])).toBe('2단: 짧은뜨기 6코');
   });
 });

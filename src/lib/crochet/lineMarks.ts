@@ -60,3 +60,20 @@ export function lineAt(text: string, pos: number): number {
   for (let i = 0; i < pos && i < text.length; i++) if (text.charCodeAt(i) === 10) n++;
   return n;
 }
+
+const ROUND_HEAD_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
+
+/**
+ * «+ 다음 단» — 마지막 단 줄을 본떠 번호만 하나 올린 줄
+ *  «6~7단: 한길긴뜨기 59 (60코)» → «8단: 한길긴뜨기 59 (60코)»
+ *  단이 없으면 «1단: »
+ */
+export function nextRoundLine(text: string, roundLines: number[]): string {
+  const lastLine = roundLines.at(-1);
+  const src = lastLine ? (text.split('\n')[lastLine - 1] ?? '') : '';
+  const m = ROUND_HEAD_RE.exec(src);
+  if (!m) return `${roundLines.length + 1}단: ${src.trim()}`;
+  const n = Number(m[2] ?? m[1]) + 1;
+  const body = src.slice(m[0].length).trim();
+  return body ? `${n}단: ${body}` : `${n}단: `;
+}

@@ -7,7 +7,7 @@ import type { ParseWarning } from '@/lib/crochet/types';
 import { usePatternView } from '@/hooks/usePatternView';
 import { insertSeparator, onInsertStitch, PATTERN_TEXT_ATTR } from '@/lib/client/patternInsert';
 import { stitchWord } from '@/lib/crochet/serialize';
-import { lineAt, lineMarks } from '@/lib/crochet/lineMarks';
+import { lineAt, lineMarks, nextRoundLine } from '@/lib/crochet/lineMarks';
 import { PatternField } from './PatternField';
 import { SymbolView } from './SymbolView';
 import styles from './Panel.module.css';
@@ -106,6 +106,23 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
     });
   };
 
+  /** «+ 다음 단» — 마지막 단을 본떠 맨 끝에 한 줄 (번호만 하나 올림) */
+  const addNextRound = () => {
+    const ta = ref.current;
+    const value = ta?.value ?? text;
+    const body = value.replace(/\s+$/, '');
+    const lead = body === '' ? '' : '\n';
+    const next = body + lead + nextRoundLine(value, roundLines);
+    onChange(next);
+    requestAnimationFrame(() => {
+      if (!ta) return;
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(next.length, next.length);
+      const rows = ta.closest('section')?.querySelectorAll('[data-line]');
+      rows?.[rows.length - 1]?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
   // 팔레트 기호를 누르면 (이 칸에 커서가 있을 때) 커서 자리에 뜨기 이름 (문의 #40)
   const insertRef = useRef(insert);
   insertRef.current = insert;
@@ -172,6 +189,9 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
       )}
       {view === 'text' && (
         <div className={styles.chips}>
+          <button type="button" className={`${styles.chip} ${styles.nextChip}`} onClick={addNextRound} title="마지막 단을 그대로 본떠 번호만 하나 올린 줄을 맨 끝에 넣습니다">
+            + 다음 단
+          </button>
           {SNIPPETS.map((s) => (
             <button key={s.label} type="button" className={styles.chip} onClick={() => insert(s.text)}>
               + {s.label}
@@ -192,6 +212,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
             📝 기호가 없는 동작은 줄 앞에 <code>#</code> 을 붙여 메모로 — 예: <code># 3단 마지막: 앞코를 바늘에 걸고 다음 코로</code>
           </p>
           <p className={styles.hint}>줄 왼쪽에 그 단의 콧수가 나옵니다. ⚠ 를 누르면 까닭을 볼 수 있어요.</p>
+          <p className={styles.hint}>«+ 다음 단» 은 마지막 단을 본떠 번호만 올린 줄을 맨 끝에 넣습니다 — 달라지는 곳만 고치세요.</p>
         </div>
       )}
 
