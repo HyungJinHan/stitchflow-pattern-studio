@@ -43,6 +43,8 @@ export function CompactDialog({
     <Dialog open={open} onClose={onClose} title="반복 줄여 쓰기" medium>
       <p className={styles.sub}>
         풀어 쓴 반복을 «( … ) x 횟수» 로 다시 적습니다. 다시 해석해 <b>코의 종류 · 순서가 똑같은 줄만</b> 바꿉니다.
+        <br />
+        빨간 줄(원문)이 길어 잘리면 마우스를 올려 전체를 볼 수 있어요.
       </p>
       <div className={styles.list}>
         {changes.map((c) => {
