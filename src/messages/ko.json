@@ -39,7 +39,12 @@
     "guide": "서술형 도안 작성법",
     "whatsNew": "새 소식",
     "issue": "문의 · 버그 알리기",
-    "issueNew": "새 답변이 있어요"
+    "issueNew": "새 답변이 있어요",
+    "undo": "실행 취소",
+    "redo": "다시 실행",
+    "undoNone": "실행 취소할 변경이 없어요",
+    "redoNone": "다시 실행할 변경이 없어요",
+    "historyGroup": "실행 취소 · 다시 실행"
   },
   "download": {
     "hint": "도안을 이미지 · PDF · SVG로 받거나 인쇄",

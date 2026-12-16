@@ -30,6 +30,11 @@
 .actions {
   flex-shrink: 0;
 }
+/* 실행 취소 · 다시 실행 — 붙여서 한 묶음 */
+.history {
+  display: flex;
+  align-items: center;
+}
 .logo {
   font-weight: 800;
   font-size: 15px;
@@ -350,6 +355,18 @@
   .devBadge,
   .brand .vsep {
     display: none;
+  }
+  /* 실행 취소 · 다시 실행이 늘어 제목 자리가 남도록 줄인다 (저장 안 됨은 «저장» 버튼 색으로 보인다) */
+  .actions {
+    gap: 2px;
+  }
+  .actions .vsep,
+  .actions .save {
+    display: none;
+  }
+  .actions [data-size='icon'] {
+    width: 32px;
+    height: 32px;
   }
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, ChevronLeft, Keyboard, MessageSquare, Sparkles, Undo2 } from 'lucide-react';
+import { BookOpen, ChevronLeft, History, Keyboard, MessageSquare, Redo2, Save, Sparkles, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { HelpMenu } from '@/components/common/HelpMenu';
@@ -26,6 +26,11 @@ interface Props {
   onToggleTheme: () => void;
   onSave: () => void;
   onRevert: () => void;
+  /** 한 단계 실행 취소 · 다시 실행 (글 · 도식 한 기록) */
+  onUndo: () => void;
+  onRedo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
   exporting: boolean;
   onExport: (kind: ExportKind) => void;
   /** 인쇄 설정 창 열기 */
@@ -46,7 +51,7 @@ interface Props {
 
 /**
  * 작품 화면 머리말 (Canva · Google Docs 방식)
- * 왼쪽: 작품 목록 · 제목 / 오른쪽: 저장 상태 · 되돌리기 · 저장 · 내려받기 · 도움말 · 프로필
+ * 왼쪽: 작품 목록 · 제목 / 오른쪽: 실행 취소 · 다시 실행 · 저장 상태 · 저장한 상태로 · 저장 · 내려받기 · 도움말 · 프로필
  */
 export function Header(p: Props) {
   const { store } = p;
@@ -64,7 +69,7 @@ export function Header(p: Props) {
     <header className={styles.header}>
       <div className={styles.brand}>
         <Hint label={t('backHint')}>
-          <Button variant="ghost" size="sm" onClick={() => p.onNavigate('/')} aria-label={t('back')}>
+          <Button variant="ghost" size="sm" className="max-sm:has-[>svg]:px-1.5" onClick={() => p.onNavigate('/')} aria-label={t('back')}>
             <ChevronLeft />
             <span className="max-sm:hidden">{t('back')}</span>
           </Button>
@@ -74,7 +79,7 @@ export function Header(p: Props) {
           🧶
         </span>
         <Input
-          className="h-8 w-[320px] min-w-0 shrink border-transparent bg-transparent px-2 text-[15px] font-bold shadow-none hover:border-input focus-visible:bg-background dark:bg-transparent"
+          className="h-8 w-[320px] min-w-0 shrink text-ellipsis border-transparent bg-transparent px-2 text-[15px] font-bold shadow-none hover:border-input focus-visible:bg-background dark:bg-transparent"
           value={project.title}
           maxLength={100}
           onChange={(e) => store.setTitle(e.target.value)}
@@ -89,6 +94,20 @@ export function Header(p: Props) {
       </div>
 
       <div className={styles.actions}>
+        {/* 누를 때 글칸 커서를 빼앗지 않는다 (휴대폰 자판이 내려가지 않게) */}
+        <div className={styles.history} role="group" aria-label={t('historyGroup')}>
+          <Hint wrap label={p.canUndo ? t('undo') : t('undoNone')} shortcut={p.canUndo ? shortcutText('undo', mac) : undefined}>
+            <Button variant="ghost" size="icon" onPointerDown={(e) => e.preventDefault()} onClick={p.onUndo} disabled={!p.canUndo} aria-label={t('undo')}>
+              <Undo2 />
+            </Button>
+          </Hint>
+          <Hint wrap label={p.canRedo ? t('redo') : t('redoNone')} shortcut={p.canRedo ? shortcutText('redo', mac) : undefined}>
+            <Button variant="ghost" size="icon" onPointerDown={(e) => e.preventDefault()} onClick={p.onRedo} disabled={!p.canRedo} aria-label={t('redo')}>
+              <Redo2 />
+            </Button>
+          </Hint>
+        </div>
+        <span className={styles.vsep} />
         <span
           className={cn(styles.save, saveState === 'error' ? styles.saveErr : (saveState === 'offline' || saveState === 'dirty') && styles.saveWait)}
           data-tip={store.error ?? undefined}
@@ -110,12 +129,14 @@ export function Header(p: Props) {
             disabled={!dirty || busy}
             aria-label={t('revertLabel')}
           >
-            <Undo2 />
+            <History />
           </Button>
         </Hint>
         <Hint wrap label={dirty ? t('save') : t('saveNone')} shortcut={dirty ? shortcutText('save', mac) : undefined}>
-          <Button onClick={p.onSave} disabled={!dirty || busy}>
-            {t('save')}
+          {/* 휴대폰에서는 아이콘만 (제목 자리를 남긴다) */}
+          <Button onClick={p.onSave} disabled={!dirty || busy} aria-label={t('save')} className="max-sm:size-8 max-sm:px-0 max-sm:has-[>svg]:px-0">
+            <Save className="sm:hidden" />
+            <span className="max-sm:hidden">{t('save')}</span>
           </Button>
         </Hint>
         <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} />

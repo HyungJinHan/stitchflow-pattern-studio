@@ -260,6 +260,10 @@ export function Studio({ projectId }: { projectId: string }) {
           onGuide={() => setGuide('top')}
           onSave={() => void save()}
           onRevert={() => void revert()}
+          onUndo={history.undo}
+          onRedo={history.redo}
+          canUndo={history.canUndo}
+          canRedo={history.canRedo}
           onNavigate={(href) => guard(() => router.push(href))}
           guard={guard}
         />
