@@ -225,7 +225,11 @@
     "joined": "빼뜨기로 닫기",
     "spiral": "나선뜨기",
     "pick": "파츠 고르기",
-    "unnamed": "이름 없음"
+    "unnamed": "이름 없음",
+    "flatDir": "뜨는 방향",
+    "flatDirTip": "왕복뜨기: 단마다 뒤집어 뜸 · 편도뜨기: 모든 단을 같은 쪽에서 새로 시작",
+    "turn": "왕복뜨기",
+    "oneway": "편도뜨기"
   },
   "studio": {
     "tabGroup": "화면",

@@ -125,6 +125,35 @@ describe('computeLayout - 평면', () => {
   });
 });
 
+describe('computeLayout - 평면 편도뜨기', () => {
+  const text = '시작: 사슬 6코\n짧은뜨기 6코\n짧은뜨기 6코\n한길긴뜨기 6코';
+  const l = computeLayout(parsePattern(text), { shape: 'flat', join: 'joined', flatDir: 'oneway' });
+  const mid = l.foundation.reduce((n, c) => n + c.x, 0) / l.foundation.length;
+
+  it('모든 단의 기둥 사슬이 오른쪽에 있고 화살표가 ←', () => {
+    for (const r of l.rounds) {
+      expect(r.turning[0].x).toBeGreaterThan(mid);
+      expect(r.label.text.startsWith('←')).toBe(true);
+    }
+  });
+
+  it('모든 단의 첫 코가 오른쪽 끝, 윗단 첫 코는 아랫단 첫 코 위', () => {
+    for (const r of l.rounds) {
+      const st = r.stitches;
+      expect(st[0].x).toBeGreaterThan(st[st.length - 1].x);
+    }
+    expect(l.rounds[1].stitches[0].x).toBeCloseTo(l.rounds[0].stitches[0].x, 5);
+    expect(l.rounds[2].stitches[5].x).toBeCloseTo(l.rounds[1].stitches[5].x, 5);
+  });
+
+  it('flatDir 가 없으면 왕복뜨기와 같다', () => {
+    const turn = computeLayout(parsePattern(text), { shape: 'flat', join: 'joined' });
+    const explicit = computeLayout(parsePattern(text), { shape: 'flat', join: 'joined', flatDir: 'turn' });
+    expect(explicit).toEqual(turn);
+    expect(turn.rounds[1].label.text.endsWith('→')).toBe(true);
+  });
+});
+
 describe('computeLayout - 타원형', () => {
   it('기초 사슬을 가로로 놓고 그 둘레를 돈다', () => {
     const l = computeLayout(

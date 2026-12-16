@@ -91,11 +91,14 @@ export interface ParsedPattern {
   warnings: ParseWarning[];
 }
 
-/** 도안 모양: 원형 / 타원형 / 사각 / 평면(왕복뜨기) */
+/** 도안 모양: 원형 / 타원형 / 사각 / 평면 */
 export type Shape = 'circle' | 'oval' | 'square' | 'flat';
 
 /** 단 마무리 방식: 빼뜨기로 닫고 기둥 사슬로 올라감 / 나선형(연속) */
 export type JoinMode = 'joined' | 'spiral';
+
+/** 평면 뜨는 방향: 왕복(단마다 뒤집어 뜸) / 편도(모든 단을 같은 쪽에서 새로 시작해 한 방향으로) */
+export type FlatDir = 'turn' | 'oneway';
 
 export interface Part {
   id: string;
@@ -103,6 +106,8 @@ export interface Part {
   qty: number;
   shape: Shape;
   join: JoinMode;
+  /** 평면일 때만 — 없으면 왕복 */
+  flatDir?: FlatDir;
   text: string;
   /** 'r-s' (단 인덱스-코 인덱스) → 실 색상 */
   colors: Record<string, string>;
