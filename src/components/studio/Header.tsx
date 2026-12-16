@@ -86,10 +86,10 @@ export function Header(p: Props) {
           maxLength={100}
           onChange={(e) => store.setTitle(e.target.value)}
           aria-label="작품 제목"
-          title="눌러서 제목 바꾸기"
+          data-tip="눌러서 제목 바꾸기"
         />
         {config?.storage === 'file' && (
-          <span className={styles.devBadge} title="Supabase 환경변수가 없어 .data/ 폴더에 저장 중">
+          <span className={styles.devBadge} data-tip="Supabase 환경변수가 없어 .data/ 폴더에 저장 중">
             로컬 파일 저장
           </span>
         )}
@@ -98,7 +98,7 @@ export function Header(p: Props) {
       <div className={styles.actions}>
         <span
           className={cn(styles.save, saveState === 'error' ? styles.saveErr : (saveState === 'offline' || saveState === 'dirty') && styles.saveWait)}
-          title={store.error ?? ''}
+          data-tip={store.error ?? undefined}
           role="status"
         >
           {dirty && <span className={styles.dirtyDot} aria-hidden>●</span>}

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { TipLayer } from '@/components/common/TipLayer';
 import { OfflineBanner } from '@/components/feedback/OfflineBanner';
 import { ConfirmProvider } from '@/components/ui/confirm';
 import { Toaster } from '@/components/ui/sonner';
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <TooltipProvider disableHoverableContent>
           <ConfirmProvider>{children}</ConfirmProvider>
         </TooltipProvider>
+        <TipLayer />
         <OfflineBanner />
         <Toaster position="bottom-right" duration={2400} />
       </body>

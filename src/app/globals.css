@@ -165,6 +165,7 @@ body {
   /* 닫히는 중인 창(인쇄 설정 등) · 알림이 종이에 찍히지 않게 */
   [data-slot='dialog-overlay'],
   [data-slot='dialog-content'],
+  [data-slot='tip-layer'],
   [data-sonner-toaster] {
     display: none !important;
   }

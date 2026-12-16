@@ -51,6 +51,8 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
               onChange={(e) => onChange(part.id, { qty: Math.max(1, Math.min(99, Number(e.target.value) || 1)) })}
             />
           </label>
+          {/* 꺼진 버튼은 마우스 이벤트를 받지 않아 감싼 span 에 말풍선을 단다 */}
+          <span className="inline-flex" data-tip={parts.length <= 1 ? '파츠가 하나뿐이라 지울 수 없어요' : '파츠 삭제'}>
           <Button variant="ghost" size="sm"
             type="button"
             disabled={parts.length <= 1}
@@ -63,10 +65,10 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
               });
               if (ok) onRemove(part.id);
             }}
-            title="파츠 삭제"
           >
             삭제
           </Button>
+          </span>
         </div>
         <div className={styles.row}>
           <label className={styles.field}>

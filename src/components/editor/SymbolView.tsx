@@ -29,7 +29,7 @@ export function SymbolView({ text, onEditLine }: Props) {
         const segs = symbolSegments(line);
         if (!segs.length) return null;
         return (
-          <button key={i} type="button" className={styles.line} onClick={() => onEditLine(i)} title="눌러서 이 줄 고치기">
+          <button key={i} type="button" className={styles.line} onClick={() => onEditLine(i)} data-tip="눌러서 이 줄 고치기">
             {segs.map((s, j) => {
               if (s.kind !== 'sym') {
                 return (
@@ -40,7 +40,7 @@ export function SymbolView({ text, onEditLine }: Props) {
               }
               const size = BIG.has(s.sym) ? 34 : 26;
               return (
-                <span key={j} className={styles.glyph} title={`${s.loop === 'back' ? '뒷이랑 ' : s.loop === 'front' ? '앞이랑 ' : ''}${STITCHES[s.sym].name}`}>
+                <span key={j} className={styles.glyph} data-tip={`${s.loop === 'back' ? '뒷이랑 ' : s.loop === 'front' ? '앞이랑 ' : ''}${STITCHES[s.sym].name}`}>
                   <svg width={size} height={size} viewBox="-15 -15 30 30" aria-label={STITCHES[s.sym].name}>
                     <StitchGlyph sym={s.sym} h={glyphHeight(s.sym)} spread={12} loop={s.loop} />
                   </svg>

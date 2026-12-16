@@ -254,7 +254,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
                   <span className={s.dot} aria-hidden /> 새 답변
                 </span>
                 <span className={s.footTools}>
-                  <Button variant="ghost" size="sm" type="button" onClick={reload} disabled={loading} title="GitHub 에서 다시 불러오기">
+                  <Button variant="ghost" size="sm" type="button" onClick={reload} disabled={loading} data-tip="GitHub 에서 다시 불러오기">
                     {loading ? '불러오는 중…' : '↻ 새로고침'}
                   </Button>
                   {list?.repo && (

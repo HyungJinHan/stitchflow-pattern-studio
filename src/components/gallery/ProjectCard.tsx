@@ -22,7 +22,7 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
           <div className={styles.titleRow}>
             <h2 className={styles.title}>{item.title}</h2>
             {item.digest.hasError && (
-              <span className={styles.warn} title="콧수가 맞지 않는 단이 있습니다">
+              <span className={styles.warn} data-tip="콧수가 맞지 않는 단이 있습니다">
                 ⚠ 확인 필요
               </span>
             )}
@@ -51,7 +51,7 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
                   </time>
                 </div>
               </Link>
-              <button className={styles.del} title="작품 삭제" aria-label={`${item.title} 삭제`} onClick={() => onRemove(item)}>
+              <button className={styles.del} data-tip="작품 삭제" aria-label={`${item.title} 삭제`} onClick={() => onRemove(item)}>
                 ✕
               </button>
             </li>

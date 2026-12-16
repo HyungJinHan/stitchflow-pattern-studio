@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { CompactChange } from '@/lib/crochet/compact';
 import { Dialog } from './Dialog';
 import styles from './CompactDialog.module.css';
@@ -58,9 +59,15 @@ export function CompactDialog({
                   {c.before.trim().length}자 → {c.after.length}자
                 </span>
               </label>
-              <div className={styles.before} title={c.before}>
-                {c.before.trim()}
-              </div>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className={styles.before}>{c.before.trim()}</div>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className={styles.tip}>
+                  <b>원문 · {c.label}</b>
+                  {c.before.trim()}
+                </TooltipContent>
+              </Tooltip>
               <div className={styles.after}>{c.after}</div>
             </div>
           );
