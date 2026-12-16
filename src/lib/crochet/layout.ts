@@ -415,6 +415,8 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   let dBase = spiral ? SPIRAL_START : 0;
   let parents: Span[] = [];
   /** 이음선이 지나는 점: 안쪽 시작점 + 단마다 기둥 사슬 아래 · 위 */
+  /** 사각 모티브: 모서리를 맞추느라 돌린 양 — 모서리가 없는 단은 아래 단 것을 물려받아 코 · 이음선이 아래 단과 어긋나지 않게 */
+  let lastRot = 0;
   const seamPts: { x: number; y: number }[] = [isJoin ? track.at(0, -4) : { x: 0, y: -track.hh + 4 }];
 
   rounds.forEach((round, r) => {
@@ -447,9 +449,10 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     const gapPx = joined ? Math.max(8, pitch / 2) : spiral ? Math.max(12, pitch * 0.75) : pitch * 0.15;
     const g = Math.min(0.2, gapPx / per);
     /** 단을 트랙 위에서 돌리는 양 (사각 모티브 모서리 맞춤에서만 0 이 아니다) */
-    let rot = 0;
+    let rot = lastRot;
     const corners = opts.shape === 'square' && !isJoin ? cornerGroups(tokens, round.repeat) : null;
     if (corners) ({ spans: norm, rot } = pinCorners(norm, corners, g, squareSeam));
+    lastRot = rot;
     const at = (u: number, d: number) => track.at(u + rot, d);
     /** 코 줄이 지나는 깊이 — 동심 고리는 단 가운데, 달팽이는 단 시작(dBase)에서 끝(dTop)까지 고르게 벌어진다 */
     const lane = (u: number) => (spiral ? dBase + thick * u : dMid);
@@ -543,6 +546,8 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     dBase = dTop;
   });
 
+  nudgeLabels(out);
+
   const dNew = dBase + 24;
   const scale = opts.shape === 'square' && !isJoin ? (track.hw + dNew) / track.hw : 1;
   const halfW = Math.max(track.hw * scale, track.hw + dNew) + 30;
@@ -563,6 +568,30 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
 }
 
 /** 달팽이 한 바퀴 안내선 (u = 0 → 1 을 잘게 나눠 잇는다) */
+/** 단 번호가 코 기호에 겹치면(코가 촘촘한 타원 · 작은 원) 겹치지 않는 가까운 자리로 조금 옮긴다 */
+function nudgeLabels(rounds: RoundLayout[]) {
+  const pts = rounds.flatMap((r) => [...r.stitches.map((s) => ({ x: s.x, y: s.y })), ...(r.slip ? [r.slip] : []), ...r.turning]);
+  const hits = (x: number, y: number, text: string) => {
+    const hw = text.length * 3 + 1; // 글자 반 너비 (10px 굵은 숫자)
+    const cx = x - hw; // anchor: end
+    const cy = y - 3.5;
+    return pts.filter((p) => Math.abs(p.x - cx) < hw + 5 && Math.abs(p.y - cy) < 9.5).length;
+  };
+  for (const r of rounds) {
+    const { x, y, text, anchor } = r.label;
+    if (anchor !== 'end' || hits(x, y, text) === 0) continue;
+    let best = { x, y, n: hits(x, y, text), d: 0 };
+    for (const dy of [0, -3, -6, 3]) {
+      for (const dx of [0, -3, -6, -9, -12]) {
+        const n = hits(x + dx, y + dy, text);
+        const d = Math.hypot(dx, dy);
+        if (n < best.n || (n === best.n && d < best.d)) best = { x: x + dx, y: y + dy, n, d };
+      }
+    }
+    r.label = { ...r.label, x: best.x, y: best.y };
+  }
+}
+
 function spiralPath(point: (u: number) => { x: number; y: number }): string {
   const STEPS = 96;
   let d = '';

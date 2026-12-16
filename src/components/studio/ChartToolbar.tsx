@@ -39,13 +39,15 @@ export function ChartToolbar(p: Props) {
           빼뜨기 표시
         </label>
         <span className={styles.sep} />
-        <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1)))} aria-label="축소">
-          −
-        </Button>
-        <span className={styles.zoom}>{Math.round(p.zoom * 100)}%</span>
-        <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label="확대">
-          +
-        </Button>
+        <span className={styles.zoomGroup}>
+          <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1)))} aria-label="축소">
+            −
+          </Button>
+          <span className={styles.zoom}>{Math.round(p.zoom * 100)}%</span>
+          <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label="확대">
+            +
+          </Button>
+        </span>
       </div>
       <div className={styles.help}>
         {p.tool ? (
