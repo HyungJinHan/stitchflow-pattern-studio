@@ -50,11 +50,14 @@ export function describeTokens(tokens: StitchToken[]): string {
 
 /** 기둥포함 단은 기둥을 뺀 나머지를 적고 앞에 «기둥포함» 을 붙인다 (문의 #75) */
 /** 늘리기 단의 기둥포함(기둥 + 같은 자리 코)은 다시 첫 늘리기 하나로 적는다 */
+/** 첫 코가 기둥인 단이 반복으로 묶이면 «기둥포함 ( … ) x N» — 적힌 콧수가 같아 첫 코가 기둥이 된다 */
 function describeRound(tokens: StitchToken[]): string {
   if (!tokens[0]?.standing) return describeTokens(tokens);
   const same = tokens[1]?.same ? SAME_SPOT_WHOLE[tokens[1].sym] : undefined;
-  const rest = same ? [{ sym: same, ...(tokens[1].loop ? { loop: tokens[1].loop } : {}) }, ...tokens.slice(2)] : tokens.slice(1);
-  return `기둥포함 ${describeTokens(rest)}`.trim();
+  if (same) return `기둥포함 ${describeTokens([{ sym: same, ...(tokens[1].loop ? { loop: tokens[1].loop } : {}) }, ...tokens.slice(2)])}`.trim();
+  const whole = describeTokens([{ sym: tokens[0].sym }, ...tokens.slice(1)]);
+  if (whole.startsWith('(')) return `기둥포함 ${whole}`;
+  return `기둥포함 ${describeTokens(tokens.slice(1))}`.trim();
 }
 
 export interface SerializableRound {
@@ -70,16 +73,21 @@ export function serializePattern(start: PatternStart, rounds: SerializableRound[
     lines.push(`시작: 다리 잇기 (${names}${start.chains ? `, 사슬 ${start.chains}` : ''})`);
   }
 
-  // 연속으로 같은 단은 "4~8단" 으로 묶는다
+  lines.push(...serializeRounds(rounds, 1));
+  return lines.join('\n');
+}
+
+/** 단 줄들 — 연속으로 같은 단은 "4~8단" 으로 묶는다. first 는 첫 단의 번호 */
+export function serializeRounds(rounds: SerializableRound[], first: number): string[] {
+  const lines: string[] = [];
   let i = 0;
   while (i < rounds.length) {
     const desc = describeRound(rounds[i].tokens);
     let j = i;
     while (j + 1 < rounds.length && describeRound(rounds[j + 1].tokens) === desc) j++;
-    const label = j > i ? `${i + 1}~${j + 1}단` : `${i + 1}단`;
-    const count = stitchCount(rounds[i].tokens);
-    lines.push(`${label}: ${desc} (${count}코)`);
+    const label = j > i ? `${first + i}~${first + j}단` : `${first + i}단`;
+    lines.push(`${label}: ${desc} (${stitchCount(rounds[i].tokens)}코)`);
     i = j + 1;
   }
-  return lines.join('\n');
+  return lines;
 }
