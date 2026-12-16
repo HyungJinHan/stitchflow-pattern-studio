@@ -444,9 +444,10 @@ function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
     }
     const per = track.perimeterAt(dMid);
     // 기둥 사슬이 코 한 자리를 차지하는 것처럼: 이음선 ~ 첫/마지막 코 중심 = 코 간격 1개
-    // 달팽이는 단이 바뀌는 12시 자리에 눈금 · 단 번호가 들어갈 틈을 둔다
-    const pitch = per / (n + (joined ? 1 : spiral ? 1.5 : 0.3));
-    const gapPx = joined ? Math.max(8, pitch / 2) : spiral ? Math.max(12, pitch * 0.75) : pitch * 0.15;
+    // 달팽이도 12시 눈금 양옆은 코 간격 1개만 — 예전엔 0.75배씩 더 벌려 코가 눈금에서 떨어져 보였다.
+    // 단 번호가 코에 닿으면 nudgeLabels 가 빈 자리로 옮긴다
+    const pitch = per / (n + (joined || spiral ? 1 : 0.3));
+    const gapPx = joined ? Math.max(8, pitch / 2) : spiral ? Math.max(10, pitch / 2) : pitch * 0.15;
     const g = Math.min(0.2, gapPx / per);
     /** 단을 트랙 위에서 돌리는 양 (사각 모티브 모서리 맞춤에서만 0 이 아니다) */
     let rot = lastRot;
