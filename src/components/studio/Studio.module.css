@@ -104,6 +104,12 @@
   grid-template-columns: 380px 1fr;
   min-height: 0;
 }
+/* 크게 쓰기 — 화면 반은 서술형 도안, 반은 도식 (넓은 화면에서만) */
+@media (min-width: 901px) {
+  .workspace.wide {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
 .left {
   background: var(--panel);
   border-right: 1px solid var(--border);

@@ -1,13 +1,14 @@
 'use client';
 
-import { Textarea } from '@/components/ui/textarea';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GuideDialog, type GuideTopic } from '@/components/dialogs/GuideDialog';
 import type { PatternReport } from '@/lib/crochet/validate';
 import type { ParseWarning } from '@/lib/crochet/types';
 import { usePatternView } from '@/hooks/usePatternView';
 import { insertSeparator, onInsertStitch, PATTERN_TEXT_ATTR } from '@/lib/client/patternInsert';
 import { stitchWord } from '@/lib/crochet/serialize';
+import { lineAt, lineMarks } from '@/lib/crochet/lineMarks';
+import { PatternField } from './PatternField';
 import { SymbolView } from './SymbolView';
 import styles from './Panel.module.css';
 
@@ -37,14 +38,39 @@ interface Props {
   /** 작성법 창 (밖에서 열고 닫을 때 — 도움말 메뉴) */
   guide?: GuideTopic | null;
   onGuide?: (t: GuideTopic | null) => void;
+  /** 단마다 적힌 줄 번호 (parsed.rounds[].line) — 줄 옆 단 표시에 쓴다 */
+  roundLines?: number[];
+  /** 커서가 있는 줄의 단 (parsed.rounds 순서) — 도식에서 그 단을 강조한다 */
+  onCursorRound?: (r: number | null) => void;
+  /** «크게 쓰기» — 화면 반은 글, 반은 도식 */
+  wide?: boolean;
+  onWide?: (v: boolean) => void;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide }: Props) {
+const TIPS_KEY = 'stitchflow:editorTips';
+
+export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide }: Props) {
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
   const setGuide = onGuide ?? setOwnGuide;
   const ref = useRef<HTMLTextAreaElement>(null);
   const [view, setView] = usePatternView();
+  const marks = useMemo(() => lineMarks(text, roundLines, report, warnings), [text, roundLines, report, warnings]);
+  const [curLine, setCurLine] = useState<number | null>(null);
+  const [tips, setTips] = useState(false);
+  useEffect(() => setTips(localStorage.getItem(TIPS_KEY) === '1'), []);
+  const toggleTips = () =>
+    setTips((v) => {
+      localStorage.setItem(TIPS_KEY, v ? '0' : '1');
+      return !v;
+    });
+
+  // 커서가 있는 줄의 단을 도식에 알린다 (범위 단이면 마지막 단)
+  const cursorRef = useRef(onCursorRound);
+  cursorRef.current = onCursorRound;
+  const curRound = curLine == null ? null : (marks[curLine]?.rounds.at(-1) ?? null);
+  useEffect(() => cursorRef.current?.(curRound), [curRound]);
+  useEffect(() => () => cursorRef.current?.(null), []);
 
   const insert = (snippet: string) => {
     const ta = ref.current;
@@ -93,14 +119,17 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
       if (!ta) return;
       const lines = ta.value.split('\n');
       const pos = lines.slice(0, line + 1).join('\n').length;
-      ta.focus();
+      ta.focus({ preventScroll: true });
       ta.setSelectionRange(pos, pos);
-      const lh = parseFloat(getComputedStyle(ta).lineHeight) || 20;
-      ta.scrollTop = Math.max(0, line * lh - ta.clientHeight / 2);
+      ta.closest('section')?.querySelector(`[data-line="${line}"]`)?.scrollIntoView({ block: 'center' });
     });
   };
 
   const errors = report.rounds.filter((r) => r.status !== 'ok');
+  /** 확인할 줄 (⚠) — 요약에서 누르면 그 줄로 */
+  const badLines = marks.flatMap((m, i) => (m.status === 'error' || m.status === 'warn' ? [{ i, m }] : []));
+  const problems = view === 'text' ? badLines.length : errors.length;
+  const hasError = view === 'text' ? badLines.some(({ m }) => m.status === 'error') : errors.some((e) => e.status === 'error');
 
   return (
     <section className={`${styles.section} ${styles.editor}`}>
@@ -115,6 +144,11 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
               기호
             </button>
           </span>
+          {onWide && (
+            <button type="button" className={styles.wideBtn} onClick={() => onWide(!wide)} title={wide ? '원래 크기로 (Esc)' : '화면 반을 서술형 도안으로 넓혀 씁니다'}>
+              {wide ? '⤡ 작게' : '⤢ 크게 쓰기'}
+            </button>
+          )}
           <button type="button" className={styles.guideBtn} onClick={() => setGuide('top')}>
             📖 작성법
           </button>
@@ -125,23 +159,16 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
       {view === 'symbol' ? (
         <SymbolView text={text} onEditLine={editLine} />
       ) : (
-        <Textarea
+        <PatternField
           ref={ref}
-          {...{ [PATTERN_TEXT_ATTR]: '' }}
-          className="field-sizing-fixed min-h-[190px] resize-y rounded-lg bg-secondary p-2.5 font-mono leading-relaxed"
           value={text}
-          spellCheck={false}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={onChange}
+          marks={marks}
+          curLine={curLine}
+          onCursor={(el) => setCurLine(el ? lineAt(el.value, el.selectionStart) : null)}
+          onWarnHelp={() => setGuide('warnings')}
           placeholder={'시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: 늘리기 6번 (12코)\n# 메모: 기호가 없는 동작은 줄 앞에 # (예: 앞코를 바늘에 걸고 다음 코로)'}
         />
-      )}
-      {view === 'text' && (
-        <>
-          <p className={styles.hint}>💡 커서를 둔 채 왼쪽 기호를 누르면 그 자리에 뜨기 이름이 들어갑니다. × 6 · V 6 처럼 기호로 적어도 됩니다.</p>
-          <p className={`${styles.hint} ${styles.memoHint}`}>
-            📝 기호가 없는 동작은 줄 앞에 <code>#</code> 을 붙여 메모로 — 예: <code># 3단 마지막: 앞코를 바늘에 걸고 다음 코로</code>
-          </p>
-        </>
       )}
       {view === 'text' && (
         <div className={styles.chips}>
@@ -153,37 +180,61 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           <button type="button" className={`${styles.chip} ${styles.memoChip}`} onClick={() => insertLines(MEMO_SNIPPET)} title="지금 줄 아래에 메모 줄을 넣습니다 — 기호가 없는 동작은 메모로 적어 두세요">
             + # 메모
           </button>
+          <button type="button" className={styles.chip} aria-expanded={tips} onClick={toggleTips}>
+            💡 쓰는 법 {tips ? '▴' : '›'}
+          </button>
+        </div>
+      )}
+      {view === 'text' && tips && (
+        <div className={styles.tips}>
+          <p className={styles.hint}>💡 커서를 둔 채 왼쪽 기호를 누르면 그 자리에 뜨기 이름이 들어갑니다. × 6 · V 6 처럼 기호로 적어도 됩니다.</p>
+          <p className={`${styles.hint} ${styles.memoHint}`}>
+            📝 기호가 없는 동작은 줄 앞에 <code>#</code> 을 붙여 메모로 — 예: <code># 3단 마지막: 앞코를 바늘에 걸고 다음 코로</code>
+          </p>
+          <p className={styles.hint}>줄 왼쪽에 그 단의 콧수가 나옵니다. ⚠ 를 누르면 까닭을 볼 수 있어요.</p>
         </div>
       )}
 
       <div className={styles.report}>
-        <div className={`${styles.reportHead} ${report.ok && !errors.length ? styles.ok : errors.some((e) => e.status === 'error') ? styles.err : styles.warn}`}>
+        <div className={`${styles.reportHead} ${report.ok && !problems ? styles.ok : hasError ? styles.err : styles.warn}`}>
           {report.rounds.length === 0
             ? '단이 없습니다'
-            : report.ok && !errors.length
+            : report.ok && !problems
               ? `콧수 검증 통과 · ${report.rounds.length}단`
-              : `확인 필요 ${errors.length}건`}
+              : `확인 필요 ${problems}건`}
         </div>
-        <ol className={styles.roundList}>
-          {/* 단 번호는 사용자가 쓴 글에서 오므로 겹칠 수 있다 (예: "1단"을 두 번) → 순서로 key */}
-          {report.rounds.map((r, i) => (
-            <li key={i} className={styles[r.status]}>
-              <b>{r.number}단</b> {r.stitches}코
-              {r.chainSpaces > 0 && <span className={styles.dim}> + 사슬 {r.chainSpaces}</span>}
-              {r.messages.map((m, j) => (
-                <div key={j} className={styles.msg}>
-                  {m}
-                </div>
+        {view === 'text' ? (
+          badLines.length > 0 && (
+            <div className={styles.badLines}>
+              {badLines.map(({ i, m }) => (
+                <button key={i} type="button" className={m.status === 'error' ? styles.err : styles.warn} onClick={() => editLine(i)} title={m.messages.join('\n')}>
+                  ⚠ {m.label ?? `${i + 1}번째 줄`}
+                </button>
               ))}
-            </li>
-          ))}
-        </ol>
+            </div>
+          )
+        ) : (
+          <ol className={styles.roundList}>
+            {/* 단 번호는 사용자가 쓴 글에서 오므로 겹칠 수 있다 (예: "1단"을 두 번) → 순서로 key */}
+            {report.rounds.map((r, i) => (
+              <li key={i} className={styles[r.status]}>
+                <b>{r.number}단</b> {r.stitches}코
+                {r.chainSpaces > 0 && <span className={styles.dim}> + 사슬 {r.chainSpaces}</span>}
+                {r.messages.map((m, j) => (
+                  <div key={j} className={styles.msg}>
+                    {m}
+                  </div>
+                ))}
+              </li>
+            ))}
+          </ol>
+        )}
         {notes.map((n, i) => (
           <div key={`n${i}`} className={styles.msg}>
             ℹ️ {n}
           </div>
         ))}
-        {warnings.map((w, i) => (
+        {view !== 'text' && warnings.map((w, i) => (
           <div key={i} className={`${styles.msg} ${styles.warn}`}>
             {w.line}번째 줄: {w.msg}
           </div>
