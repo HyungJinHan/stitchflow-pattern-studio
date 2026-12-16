@@ -20,6 +20,7 @@ import { useChartActions } from '@/hooks/useChartActions';
 import { useChartExport, type ExportKind } from '@/hooks/useChartExport';
 import { useProjectStore } from '@/hooks/useProjectStore';
 import { useShortcutKeys } from '@/hooks/useShortcutKeys';
+import { useEditHistory } from '@/hooks/useEditHistory';
 import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
 import { chartInfo, chartLegend, lastStitches, startLabel } from '@/lib/crochet/chartMeta';
@@ -107,7 +108,9 @@ export function Studio({ projectId }: { projectId: string }) {
     // 파츠 · 모양이 바뀔 때만 맞춘다
   }, [fitKey]);
 
-  const onChartAction = useChartActions(part, updatePart, show, useYarn ? yarn : undefined);
+  /** 도식 변경의 실행 취소 · 다시 실행 (Ctrl/⌘+Z · Ctrl/⌘+Shift+Z) */
+  const history = useEditHistory(parts, updatePart, show, (id) => setData((d) => (d.activePartId === id ? d : { ...d, activePartId: id })));
+  const onChartAction = useChartActions(part, history.record, show, useYarn ? yarn : undefined);
   const { exporting, exportChart } = useChartExport(svgRef);
 
   /** 저장 안 된 내용이 있으면 먼저 묻고 action 을 한다 */
@@ -134,10 +137,11 @@ export function Studio({ projectId }: { projectId: string }) {
     });
     if (!ok) return;
     store.revert();
+    history.clear();
     show('마지막 저장 상태로 되돌렸습니다.');
   };
 
-  useShortcutKeys({ save: () => void save(), revert: () => void revert(), help: () => setKeysOpen(true) });
+  useShortcutKeys({ save: () => void save(), undo: history.undo, redo: history.redo, revert: () => void revert(), help: () => setKeysOpen(true) });
 
   const onExport = (kind: ExportKind) => {
     if (!project || !part || !report) return;
@@ -241,7 +245,7 @@ export function Studio({ projectId }: { projectId: string }) {
               yarn={yarn}
               onYarn={setYarn}
               hasColors={Object.keys(part.colors).length > 0}
-              onClearColors={() => updatePart(part.id, { colors: {} })}
+              onClearColors={() => history.record(part.id, { colors: {} })}
               showSlip={showSlip}
               onShowSlip={setShowSlip}
               zoom={zoom}
