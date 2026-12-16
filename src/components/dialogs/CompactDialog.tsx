@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -25,6 +26,8 @@ export function CompactDialog({
   /** 고른 줄 (CompactChange.index) */
   onApply: (indexes: number[]) => void;
 }) {
+  const t = useTranslations('compact');
+  const tc = useTranslations('common');
   const [off, setOff] = useState<Set<number>>(new Set());
   useEffect(() => {
     if (open) setOff(new Set());
@@ -38,14 +41,14 @@ export function CompactDialog({
       return n;
     });
 
-  const kept = [...(keptRounds.length ? [`${keptRounds.join(' · ')} (이미 짧음)`] : []), ...(memo ? [`📝 메모 ${memo}줄`] : [])];
+  const kept = [...(keptRounds.length ? [t('alreadyShort', { rounds: keptRounds.join(' · ') })] : []), ...(memo ? [t('memo', { count: memo })] : [])];
 
   return (
-    <Dialog open={open} onClose={onClose} title="반복 줄여 쓰기" medium>
+    <Dialog open={open} onClose={onClose} title={t('title')} medium>
       <p className={styles.sub}>
-        풀어 쓴 반복을 «( … ) x 횟수» 로 다시 적습니다. 다시 해석해 <b>코의 종류 · 순서가 똑같은 줄만</b> 바꿉니다.
+        {t.rich('sub', { b: (c) => <b>{c}</b> })}
         <br />
-        빨간 줄(원문)이 길어 잘리면 마우스를 올려 전체를 볼 수 있어요.
+        {t('hoverHint')}
       </p>
       <div className={styles.list}>
         {changes.map((c) => {
@@ -53,10 +56,10 @@ export function CompactDialog({
           return (
             <div key={c.index} className={`${styles.item} ${on ? '' : styles.skip}`}>
               <label className={styles.head}>
-                <Checkbox checked={on} onCheckedChange={() => toggle(c.index)} aria-label={`${c.label} 바꾸기`} />
+                <Checkbox checked={on} onCheckedChange={() => toggle(c.index)} aria-label={t('toggle', { label: c.label })} />
                 {c.label}
                 <span className={styles.count}>
-                  {c.before.trim().length}자 → {c.after.length}자
+                  {t('chars', { before: c.before.trim().length, after: c.after.length })}
                 </span>
               </label>
               <Tooltip>
@@ -64,7 +67,7 @@ export function CompactDialog({
                   <div className={styles.before}>{c.before.trim()}</div>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className={styles.tip}>
-                  <b>원문 · {c.label}</b>
+                  <b>{t('original', { label: c.label })}</b>
                   {c.before.trim()}
                 </TooltipContent>
               </Tooltip>
@@ -73,15 +76,15 @@ export function CompactDialog({
           );
         })}
       </div>
-      {kept.length > 0 && <p className={styles.kept}>그대로 두는 줄: 시작 줄 · {kept.join(' · ')}</p>}
+      {kept.length > 0 && <p className={styles.kept}>{t('kept', { list: kept.join(' · ') })}</p>}
       <div className={styles.foot}>
-        <small>줄마다 체크를 끄면 그 줄은 바꾸지 않아요 · 바꾼 뒤 Ctrl(⌘)+Z 로 되돌리기</small>
+        <small>{t('foot')}</small>
         <div className={styles.actions}>
           <Button variant="outline" onClick={onClose}>
-            취소
+            {tc('cancel')}
           </Button>
           <Button disabled={picked.length === 0} onClick={() => onApply(picked.map((c) => c.index))}>
-            {picked.length}줄 바꾸기
+            {t('apply', { count: picked.length })}
           </Button>
         </div>
       </div>

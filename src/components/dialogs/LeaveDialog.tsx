@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -21,20 +22,22 @@ interface Props {
 
 /** 저장 안 된 채로 다른 화면(전체 작품 · 다른 작품)으로 갈 때 묻는 창 (shadcn AlertDialog) */
 export function LeaveDialog({ open, busy, onSaveAndGo, onDiscardAndGo, onStay }: Props) {
+  const t = useTranslations('leave');
+  const tc = useTranslations('common');
   return (
     <AlertDialog open={open} onOpenChange={(o) => !o && !busy && onStay()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>저장하지 않은 수정이 있어요</AlertDialogTitle>
-          <AlertDialogDescription>이 작품에서 바꾼 도안 · 제목을 아직 저장하지 않았어요.</AlertDialogDescription>
+          <AlertDialogTitle>{t('title')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('desc')}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>머무르기</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{t('stay')}</AlertDialogCancel>
           <Button variant="outline" onClick={onDiscardAndGo} disabled={busy}>
-            저장하지 않고 이동
+            {t('discard')}
           </Button>
           <Button onClick={onSaveAndGo} disabled={busy}>
-            {busy ? '저장 중…' : '저장하고 이동'}
+            {busy ? tc('saving') : t('save')}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

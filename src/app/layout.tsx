@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale } from 'next-intl/server';
 import { TipLayer } from '@/components/common/TipLayer';
 import { OfflineBanner } from '@/components/feedback/OfflineBanner';
 import { ConfirmProvider } from '@/components/ui/confirm';
@@ -17,19 +19,22 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 // 테마 깜빡임 방지: 하이드레이션 전에 저장된 테마 적용
 const themeScript = `try{var t=localStorage.getItem('stitchflow:theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="ko" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <TooltipProvider disableHoverableContent>
-          <ConfirmProvider>{children}</ConfirmProvider>
-        </TooltipProvider>
-        <TipLayer />
-        <OfflineBanner />
-        <Toaster position="bottom-right" duration={2400} />
+        <NextIntlClientProvider>
+          <TooltipProvider disableHoverableContent>
+            <ConfirmProvider>{children}</ConfirmProvider>
+          </TooltipProvider>
+          <TipLayer />
+          <OfflineBanner />
+          <Toaster position="bottom-right" duration={2400} />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { KeyRound, LogOut, Moon, User } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Hint } from './Hint';
@@ -31,25 +32,26 @@ export function ProfileMenu({
   onLogout?: () => void;
 }) {
   const router = useRouter();
+  const t = useTranslations('profile');
   const go = onNavigate ?? ((href: string) => router.push(href));
   const name = me?.username;
   const [open, setOpen] = useState(false);
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <Hint label={name ? `${name} · 내 계정` : '내 계정'} suppress={open}>
+      <Hint label={name ? t('hintNamed', { name }) : t('hint')} suppress={open}>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             className="grid size-8 cursor-pointer place-items-center rounded-full border border-border bg-accent text-[13px] font-bold text-primary"
-            aria-label="내 계정 메뉴"
+            aria-label={t('menuLabel')}
           >
             {name ? name.slice(0, 1).toUpperCase() : <User className="size-4" />}
           </button>
         </DropdownMenuTrigger>
       </Hint>
       <DropdownMenuContent align="end" className="w-56">
-        {name && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{name} · 로그인 중</DropdownMenuLabel>}
+        {name && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t('signedIn', { name })}</DropdownMenuLabel>}
         <DropdownMenuItem
           onSelect={(e) => {
             e.preventDefault(); // 메뉴를 닫지 않고 바로 바뀌는 걸 보여준다
@@ -57,19 +59,19 @@ export function ProfileMenu({
           }}
         >
           <Moon />
-          다크 모드
+          {t('dark')}
           <Switch checked={theme === 'dark'} className="pointer-events-none ml-auto" tabIndex={-1} aria-hidden />
         </DropdownMenuItem>
         {name && (
           <>
             <DropdownMenuItem onSelect={() => go('/account/password')}>
               <KeyRound />
-              비밀번호 변경
+              {t('password')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => onLogout?.()}>
               <LogOut />
-              로그아웃
+              {t('logout')}
             </DropdownMenuItem>
           </>
         )}

@@ -1,0 +1,125 @@
+{
+  "common": {
+    "cancel": "취소",
+    "ok": "확인",
+    "saving": "저장 중…"
+  },
+  "header": {
+    "backHint": "전체 작품 목록으로",
+    "back": "작품 목록",
+    "titleLabel": "작품 제목",
+    "titleTip": "눌러서 제목 바꾸기",
+    "localBadge": "로컬 파일 저장",
+    "localBadgeTip": "Supabase 환경변수가 없어 .data/ 폴더에 저장 중",
+    "saveState": {
+      "idle": "",
+      "dirty": "저장 안 됨",
+      "saving": "저장 중…",
+      "saved": "저장됨",
+      "error": "저장 실패",
+      "offline": "연결되면 저장"
+    },
+    "revertHint": "되돌리기 · 마지막으로 저장한 상태로",
+    "revertNone": "되돌릴 변경이 없어요",
+    "revertLabel": "되돌리기 (마지막으로 저장한 상태로)",
+    "save": "저장",
+    "saveNone": "저장할 변경이 없어요",
+    "helpHint": "도움말 · 단축키 · 작성법 · 새 소식 · 문의",
+    "shortcuts": "단축키",
+    "guide": "서술형 도안 작성법",
+    "whatsNew": "새 소식",
+    "issue": "문의 · 버그 알리기",
+    "issueNew": "새 답변이 있어요"
+  },
+  "download": {
+    "hint": "도안을 이미지 · PDF · SVG로 받거나 인쇄",
+    "label": "내려받기",
+    "button": "내려받기 ▾",
+    "making": "만드는 중…",
+    "section": "지금 파츠 도안을 파일로",
+    "png": "이미지 (PNG)",
+    "pngDesc": "사진 · 메신저로 보내기",
+    "pdf": "PDF",
+    "pdfDesc": "A4 한 장",
+    "svg": "SVG",
+    "svgDesc": "편집 프로그램용",
+    "print": "인쇄…",
+    "printDesc": "파츠 · 배치 고르기"
+  },
+  "toolbar": {
+    "yarn": "실 색상",
+    "yarnTip": "켜면 칠하기 모드가 돼요. 코를 누르면 기호는 그대로 두고 색만 칠해요",
+    "clearColors": "색 지우기",
+    "slip": "빼뜨기 표시",
+    "slipTip": "단 끝 빼뜨기(●)를 도안에 그릴지 정해요. 저장 · 출력에도 똑같이 적용돼요",
+    "zoomOut": "축소",
+    "zoomIn": "확대",
+    "toolHelp": "<b>{name}</b> 선택됨: 코를 누르면 교체, <b>+</b> 는 끼워넣기, 점선은 새 단",
+    "clearTool": "선택 해제",
+    "paintHelp": "<b>🖌 칠하기</b>: 코를 누르거나 끌면 색칠 · 단 번호: 그 단 전체 · <kbd>Alt</kbd>(⌥)+클릭: 같은 기호 모두 · <kbd>Shift</kbd>+클릭: 앞에 누른 코부터 여기까지 · 같은 색을 다시 누르면 지우기",
+    "editHelp": "기호를 끌어다 코 위(교체)·코 사이 +(끼워넣기)·바깥 점선(새 단)에 놓기 · 클릭: 기호 순환 · 우클릭: 삭제"
+  },
+  "work": {
+    "title": "완성 사진",
+    "thumbTip": "완성 사진 크게 보기 · 바꾸기",
+    "photoAlt": "{title} 완성 사진",
+    "hasPhoto": "도안 인쇄 때 함께 나와요",
+    "noPhoto": "아직 사진이 없어요",
+    "view": "보기 · 바꾸기",
+    "upload": "사진 올리기"
+  },
+  "offline": {
+    "back": "다시 연결됐어요. 고친 내용을 저장할게요.",
+    "off": "<b>인터넷 연결이 끊겼어요.</b> 계속 떠도 괜찮아요. 다시 연결되면 고친 내용을 자동으로 저장해요."
+  },
+  "print": {
+    "title": "인쇄 설정",
+    "scope": "범위",
+    "scopeAll": "모든 파츠",
+    "scopeAllDesc": "파츠 {count}종을 차례로",
+    "scopePart": "지금 파츠만",
+    "layout": "배치",
+    "stack": "위아래",
+    "stackDesc": "도식 위, 글은 아래에 넓게 (글이 길면 두 단)",
+    "side": "나란히",
+    "sideDesc": "도식은 왼쪽, 글은 오른쪽. 글이 짧을 때 좋아요",
+    "text": "서술형 도안",
+    "raw": "적힌 그대로",
+    "rawDesc": "화면의 글과 똑같이",
+    "compact": "반복 줄여서",
+    "compactDesc": "풀어 쓴 반복을 «( … ) x 12» 로 줄여요. 코 순서가 똑같은 줄만 바꾸고 메모는 그대로 둬요",
+    "photo": "완성 사진 넣기",
+    "photoPartOnly": "(지금 파츠만 인쇄할 때는 빠집니다)",
+    "note": "A4 용지 · 파츠 제목과 도식은 한 장에 붙여 두고, 글이 길면 다음 장으로 이어집니다.",
+    "print": "인쇄"
+  },
+  "profile": {
+    "hint": "내 계정",
+    "hintNamed": "{name} · 내 계정",
+    "menuLabel": "내 계정 메뉴",
+    "signedIn": "{name} · 로그인 중",
+    "dark": "다크 모드",
+    "password": "비밀번호 변경",
+    "logout": "로그아웃"
+  },
+  "leave": {
+    "title": "저장하지 않은 수정이 있어요",
+    "desc": "이 작품에서 바꾼 도안 · 제목을 아직 저장하지 않았어요.",
+    "stay": "머무르기",
+    "discard": "저장하지 않고 이동",
+    "save": "저장하고 이동"
+  },
+  "compact": {
+    "title": "반복 줄여 쓰기",
+    "sub": "풀어 쓴 반복을 «( … ) x 횟수» 로 다시 적습니다. 다시 해석해 <b>코의 종류 · 순서가 똑같은 줄만</b> 바꿉니다.",
+    "hoverHint": "빨간 줄(원문)이 길어 잘리면 마우스를 올려 전체를 볼 수 있어요.",
+    "toggle": "{label} 바꾸기",
+    "chars": "{before}자 → {after}자",
+    "original": "원문 · {label}",
+    "alreadyShort": "{rounds} (이미 짧음)",
+    "memo": "📝 메모 {count}줄",
+    "kept": "그대로 두는 줄: 시작 줄 · {list}",
+    "foot": "줄마다 체크를 끄면 그 줄은 바꾸지 않아요 · 바꾼 뒤 Ctrl(⌘)+Z 로 되돌리기",
+    "apply": "{count}줄 바꾸기"
+  }
+}

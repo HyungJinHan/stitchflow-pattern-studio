@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import {
   AlertDialog,
@@ -27,6 +28,7 @@ const ConfirmContext = createContext<Confirm | null>(null);
 
 /** 브라우저 confirm() 대신 쓰는 확인 창 (shadcn AlertDialog) — `await confirm({...})` 로 예/아니오를 받는다 */
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
+  const tc = useTranslations('common');
   const [opts, setOpts] = useState<ConfirmOptions | null>(null);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
 
@@ -54,9 +56,9 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             {opts?.description && <AlertDialogDescription>{opts.description}</AlertDialogDescription>}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogCancel>{tc('cancel')}</AlertDialogCancel>
             <AlertDialogAction variant={opts?.destructive ? 'destructive' : 'default'} onClick={() => close(true)}>
-              {opts?.action ?? '확인'}
+              {opts?.action ?? tc('ok')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
