@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { flushSync } from 'react-dom';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
 import { useInquiryBadge } from '@/hooks/useInquiryBadge';
@@ -64,6 +65,18 @@ export function Studio({ projectId }: { projectId: string }) {
   const [guide, setGuide] = useState<GuideTopic | null>(null);
   /** «크게 쓰기» — 왼쪽은 서술형 도안만, 화면 반씩 */
   const [wide, setWide] = useState(false);
+  /** 휴대폰 아래 탭 (넓은 화면에서는 쓰지 않는다) */
+  const [mobileTab, setMobileTab] = useState<'text' | 'chart' | 'work'>('text');
+  const ts = useTranslations('studio');
+  // 휴대폰 자판이 올라오면 보이는 높이만큼 화면을 줄인다 (입력 줄 · 기호 줄이 자판 위에 남게)
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const set = () => document.documentElement.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+    set();
+    vv.addEventListener('resize', set);
+    return () => vv.removeEventListener('resize', set);
+  }, []);
   /** 서술형 도안 커서가 있는 단 — 도식에서 강조 */
   const [focusRound, setFocusRound] = useState<number | null>(null);
   useEffect(() => {
@@ -112,14 +125,18 @@ export function Studio({ projectId }: { projectId: string }) {
   const roundLines = useMemo(() => parsed?.rounds.map((r) => r.line) ?? [], [parsed]);
 
   // 휴대폰처럼 좁은 화면: 파츠를 열거나 모양을 바꾸면 도식이 화면 너비에 맞게 배율을 고른다 (그 뒤 ± 는 그대로)
+  //  «도식» 탭이 가려져 있으면(너비 0) 탭을 열 때 맞춘다
   const fitKey = part ? `${part.id}:${part.shape}` : '';
+  const fitDone = useRef('');
   useEffect(() => {
     const el = stageRef.current;
-    if (!el || !layout || el.clientWidth >= 640) return;
+    if (!el || !layout || fitDone.current === fitKey || el.clientWidth === 0) return;
+    fitDone.current = fitKey;
+    if (el.clientWidth >= 640) return;
     const fit = Math.floor(((el.clientWidth - 48) / layout.viewBox[2]) * 10) / 10;
     setZoom(Math.min(1.4, Math.max(0.5, fit)));
-    // 파츠 · 모양이 바뀔 때만 맞춘다
-  }, [fitKey]);
+    // 파츠 · 모양이 바뀔 때, 가려진 도식 탭을 처음 열 때만 맞춘다
+  }, [fitKey, mobileTab]);
 
   /** 도식 변경의 실행 취소 · 다시 실행 (Ctrl/⌘+Z · Ctrl/⌘+Shift+Z) */
   const history = useEditHistory(parts, updatePart, show, (id) => setData((d) => (d.activePartId === id ? d : { ...d, activePartId: id })));
@@ -189,6 +206,22 @@ export function Studio({ projectId }: { projectId: string }) {
 
   useShortcutKeys({ save: () => void save(), print: () => setPrintOpen(true), undo: history.undo, redo: history.redo, revert: () => void revert(), help: () => setKeysOpen(true) });
 
+  /** 프리셋으로 도안 시작 (빈 도안의 시작 카드) — 쓴 글이 있으면 먼저 묻는다 */
+  const applyPreset = async (key: string) => {
+    if (!part) return;
+    const p = PRESETS[key];
+    if (
+      part.text.trim() &&
+      !(await confirm({
+        title: `현재 도안을 '${p.label}' 프리셋으로 바꿀까요?`,
+        description: '지금 쓴 서술형 도안과 실 색이 프리셋으로 바뀝니다.',
+        action: '바꾸기',
+      }))
+    )
+      return;
+    updatePart(part.id, { shape: p.shape, join: p.join, text: p.text, colors: {} });
+  };
+
   const onExport = (kind: ExportKind) => {
     if (!project || !part || !report) return;
     exportChart(
@@ -230,15 +263,20 @@ export function Studio({ projectId }: { projectId: string }) {
           guard={guard}
         />
 
-        <div className={`${styles.workspace} ${wide ? styles.wide : ''}`}>
+        <div className={`${styles.workspace} ${wide ? styles.wide : ''}`} data-tab={mobileTab}>
           <aside className={styles.left}>
-            {!wide && <WorkCard project={project} onOpen={() => setPhotoOpen(true)} />}
+            {!wide && (
+              <div className={styles.paneWork}>
+                <WorkCard project={project} onOpen={() => setPhotoOpen(true)} />
+              </div>
+            )}
             {!wide && <PartsPanel
               parts={project.data.parts}
               activeId={part.id}
               onSelect={(id) => setData((d) => ({ ...d, activePartId: id }))}
               onAdd={() => {
-                const p = newPart(`새 파츠 ${project.data.parts.length + 1}`);
+                // 빈 도안으로 만들어 «어떻게 시작할까요?» 카드를 보인다
+                const p = { ...newPart(`새 파츠 ${project.data.parts.length + 1}`), text: '' };
                 setData((d) => ({ parts: [...d.parts, p], activePartId: p.id }));
               }}
               onRemove={(id) =>
@@ -248,19 +286,7 @@ export function Studio({ projectId }: { projectId: string }) {
                 })
               }
               onChange={updatePart}
-              onPreset={async (key: string) => {
-                const p = PRESETS[key];
-                if (
-                  part.text.trim() &&
-                  !(await confirm({
-                    title: `현재 도안을 '${p.label}' 프리셋으로 바꿀까요?`,
-                    description: '지금 쓴 서술형 도안과 실 색이 프리셋으로 바뀝니다.',
-                    action: '바꾸기',
-                  }))
-                )
-                  return;
-                updatePart(part.id, { shape: p.shape, join: p.join, text: p.text, colors: {} });
-              }}
+              startLabel={startLabel(parsed, part)}
             />}
             {wide && project.data.parts.length > 1 && (
               // 크게 쓰기 화면에서도 파츠를 바로 바꾼다 (추가 · 설정은 작게 보기에서)
@@ -268,6 +294,7 @@ export function Studio({ projectId }: { projectId: string }) {
                 <PartTabs parts={project.data.parts} activeId={part.id} onSelect={(id) => setData((d) => ({ ...d, activePartId: id }))} label="크게 쓰기 파츠 고르기" />
               </div>
             )}
+            <div className={styles.paneText}>
             <PatternEditor
               text={part.text}
               onChange={(text) => updatePart(part.id, { text })}
@@ -283,10 +310,20 @@ export function Studio({ projectId }: { projectId: string }) {
               onWide={setWide}
               compactCount={deferredText === part.text ? compact.changes.length : 0}
               onCompact={() => setCompactOpen(true)}
+              showStart={wide}
+              used={usedSyms}
+              onPreset={(k) => void applyPreset(k)}
             />
+            </div>
           </aside>
 
           <main className={styles.right}>
+            {project.data.parts.length > 1 && (
+              // 휴대폰 «도식» 탭 — 파츠를 바로 바꾼다
+              <div className={styles.mobileParts}>
+                <PartTabs parts={project.data.parts} activeId={part.id} onSelect={(id) => setData((d) => ({ ...d, activePartId: id }))} />
+              </div>
+            )}
             <ChartToolbar
               useYarn={useYarn}
               onUseYarn={setUseYarn}
@@ -325,6 +362,15 @@ export function Studio({ projectId }: { projectId: string }) {
             </footer>
           </main>
         </div>
+        {/* 휴대폰 — 글 · 도식 · 작품을 아래 탭으로 나눠 본다 (한 화면에 다 쌓으면 도식이 맨 아래로 밀린다) */}
+        <nav className={styles.mobileNav} aria-label={ts('tabGroup')}>
+          {(['text', 'chart', 'work'] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={mobileTab === k} onClick={() => setMobileTab(k)}>
+              <span aria-hidden>{k === 'text' ? '✏️' : k === 'chart' ? '🧶' : '📁'}</span>
+              {ts(k === 'text' ? 'tabText' : k === 'chart' ? 'tabChart' : 'tabWork')}
+            </button>
+          ))}
+        </nav>
       </div>
 
       <PrintSheet project={project} watermarkUrl={watermark.url} showSlip={showSlip} options={printOpts} />
