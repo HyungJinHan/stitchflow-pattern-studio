@@ -255,8 +255,12 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           <button type="button" className={`${styles.chip} ${styles.nextChip}`} onPointerDown={keep} onClick={addNextRound} data-tip={t('nextRoundTip')}>
             {t('nextRound')}
           </button>
-          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onPointerDown={keep} onClick={() => insertLines(MEMO_SNIPPET, t('undoLabel.memo'))} data-tip={t('memoTip')}>
-            {t('memo')}
+          <button type="button" className={`${styles.chip} ${styles.memoChip}`} onPointerDown={keep} onClick={() => insertLines(MEMO_SNIPPET, t('undoLabel.memo'))} data-tip={t('memoTip')} aria-label={t('memo')}>
+            {/* 휴대폰에서 쓰는 중에는 기호 키 자리를 내주려고 짧게 (숨기지 않는다) */}
+            <span className={styles.memoLong}>{t('memo')}</span>
+            <span className={styles.memoShort} aria-hidden>
+              + #
+            </span>
           </button>
           <span className={styles.symRow} role="group" aria-label={t('symRow')}>
             <button type="button" className={styles.symKey} onPointerDown={keep} onClick={() => typeSym('() x ', 4)}>
