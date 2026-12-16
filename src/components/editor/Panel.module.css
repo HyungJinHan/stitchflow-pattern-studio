@@ -344,6 +344,10 @@
   gap: 5px;
   margin-top: 6px;
 }
+/* «+ # 메모» 의 짧은 모양 — 휴대폰에서 쓰는 중일 때만 */
+.memoShort {
+  display: none;
+}
 /* 휴대폰 자판 위 기호 줄 — 입력 중일 때만 */
 .symRow {
   display: none;
@@ -364,8 +368,23 @@
   .insertRow[data-focus] .symRow {
     display: inline-flex;
   }
-  .insertRow[data-focus] .memoChip {
+  .insertRow[data-focus] .memoLong {
     display: none;
+  }
+  .insertRow[data-focus] .memoShort {
+    display: inline;
+  }
+  /* 폭이 모자라면 다음 줄로 (버튼이 사라지지 않게) */
+  .insertRow {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .symRow {
+    gap: 3px;
+  }
+  .symKey {
+    min-width: 28px;
+    padding: 4px 6px;
   }
   .insertRow .chip {
     padding: 5px 10px;

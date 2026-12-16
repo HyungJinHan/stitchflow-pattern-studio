@@ -34,3 +34,20 @@ export function insertSeparator(before: string): string {
   if (/[:：]$/.test(before)) return ' ';
   return ', ';
 }
+
+const CARET = 'stitchflow:pattern-caret';
+
+/** 되돌리기 뒤 서술형 도안 칸의 커서를 pos 로 (focus: 입력란에 포커스도 줄지) */
+export function requestPatternCaret(pos: number, focus: boolean) {
+  window.dispatchEvent(new CustomEvent<{ pos: number; focus: boolean }>(CARET, { detail: { pos, focus } }));
+}
+
+/** 서술형 도안 칸이 커서 옮기기 요청을 듣는다 */
+export function onPatternCaret(fn: (pos: number, focus: boolean) => void): () => void {
+  const h = (e: Event) => {
+    const d = (e as CustomEvent<{ pos: number; focus: boolean }>).detail;
+    fn(d.pos, d.focus);
+  };
+  window.addEventListener(CARET, h);
+  return () => window.removeEventListener(CARET, h);
+}
