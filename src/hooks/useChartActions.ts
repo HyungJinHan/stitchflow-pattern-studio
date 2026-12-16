@@ -28,18 +28,20 @@ export function useChartActions(
     (a: ChartAction) => {
       switch (a.type) {
         case 'click':
-          if (color && part) {
-            // 칠하기 모드 — 기호는 그대로 두고 색만. 같은 색을 다시 누르면 지운다
-            const key = `${a.r}-${a.s}`;
-            const colors = { ...part.colors };
-            const erase = colors[key] === color;
-            if (erase) delete colors[key];
-            else colors[key] = color;
-            updatePart(part.id, { colors });
-            break;
-          }
           applyEdit((s) => cycleStitch(s, a.r, a.s));
           break;
+        case 'paint': {
+          // 칠하기 모드 — 기호는 그대로 두고 색만 (끌어서 · 단 전체). 되돌리기는 한 번에
+          if (!part || !color) break;
+          const colors = { ...part.colors };
+          for (const k of a.keys) {
+            if (a.erase) delete colors[k];
+            else colors[k] = color;
+          }
+          updatePart(part.id, { colors });
+          if (a.what || a.keys.length > 1) show(`${a.what ? `${a.what} ` : ''}${a.keys.length}코 ${a.erase ? '색 지움' : '칠함'}`);
+          break;
+        }
         case 'drop':
           applyEdit((s) => replaceStitch(s, a.r, a.s, a.sym, color), `${a.r + 1}단 ${a.s + 1}번째 → ${STITCHES[a.sym].name}`);
           break;
@@ -54,6 +56,6 @@ export function useChartActions(
           break;
       }
     },
-    [applyEdit, color, part, updatePart],
+    [applyEdit, color, part, updatePart, show],
   );
 }

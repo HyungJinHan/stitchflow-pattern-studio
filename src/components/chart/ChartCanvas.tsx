@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import type { ChartLayout } from '@/lib/crochet/layout';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
@@ -12,6 +12,8 @@ export type ChartAction =
   | { type: 'click'; r: number; s: number }
   | { type: 'insert'; r: number; after: number; sym: StitchId }
   | { type: 'delete'; r: number; s: number }
+  /** 칠하기 모드 — 여러 코를 한 번에 칠하거나(erase=false) 지운다 (끌어서 칠하기 · 단 번호 누르기) */
+  | { type: 'paint'; keys: string[]; erase: boolean; what?: string }
   | { type: 'addRound'; sym: StitchId };
 
 export const DRAG_MIME = 'application/x-stitchflow-symbol';
@@ -28,8 +30,8 @@ interface Props {
   showSlip?: boolean;
   /** 강조할 단 (서술형 도안에서 커서가 있는 단) */
   highlight?: number | null;
-  /** 칠하기 모드 (실 색상 켬 · 기호 안 고름) — 코를 누르면 색만 칠한다 */
-  painting?: boolean;
+  /** 칠하기 모드의 색 (실 색상 켬 · 기호 안 고름) — 코를 누르거나 끌면 색만, 단 번호를 누르면 그 단 전체 */
+  paint?: string | null;
 }
 
 function readDrag(e: React.DragEvent): StitchId | null {
@@ -39,10 +41,37 @@ function readDrag(e: React.DragEvent): StitchId | null {
 
 /** 기호 도안 SVG. interactive=false 면 인쇄/미리보기용 정적 렌더. */
 export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas(
-  { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true, highlight = null, painting = false },
+  { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true, highlight = null, paint = null },
   ref,
 ) {
   const [over, setOver] = useState<string | null>(null);
+  const painting = !!paint && !tool && interactive;
+  // 끌어서 칠하기 — 누르는 동안 지나간 코를 모았다가 손을 떼면 한 번에 (되돌리기도 한 번)
+  const [stroke, setStroke] = useState<{ keys: string[]; erase: boolean } | null>(null);
+  const strokeRef = useRef(stroke);
+  strokeRef.current = stroke;
+  useEffect(() => {
+    if (!stroke) return;
+    const end = () => {
+      const st = strokeRef.current;
+      setStroke(null);
+      if (st && st.keys.length) onAction?.({ type: 'paint', keys: st.keys, erase: st.erase });
+    };
+    window.addEventListener('pointerup', end);
+    return () => window.removeEventListener('pointerup', end);
+    // 누르기 시작할 때 한 번만 건다
+  }, [stroke !== null]);
+  const colorOf = (key: string) => {
+    if (stroke?.keys.includes(key)) return stroke.erase ? undefined : (paint ?? undefined);
+    return colors[key];
+  };
+  const paintRound = (r: number) => {
+    const round = layout.rounds.find((x) => x.r === r);
+    if (!round || !paint) return;
+    const keys = round.stitches.map((st) => `${st.r}-${st.s}`);
+    const erase = keys.every((k) => colors[k] === paint);
+    onAction?.({ type: 'paint', keys, erase, what: `${round.number}단` });
+  };
   const [vx, vy, vw, vh] = layout.viewBox;
   const dropProps = (key: string, onDrop: (sym: StitchId) => void) =>
     interactive
@@ -65,7 +94,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
   return (
     <svg
       ref={ref}
-      className={`${styles.svg} ${interactive ? styles.interactive : ''} ${tool ? styles.toolMode : ''} ${painting && !tool ? styles.paintMode : ''}`}
+      className={`${styles.svg} ${interactive ? styles.interactive : ''} ${tool ? styles.toolMode : ''} ${painting ? styles.paintMode : ''}`}
       viewBox={`${vx} ${vy} ${vw} ${vh}`}
       width={vw * zoom}
       height={vh * zoom}
@@ -132,7 +161,17 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                 key={key}
                 className={`${styles.slot} ${over === `s${key}` ? styles.over : ''}`}
                 transform={`translate(${st.x.toFixed(2)},${st.y.toFixed(2)}) rotate(${st.rot.toFixed(1)})`}
-                onClick={interactive ? () => (tool ? onAction?.({ type: 'drop', r: st.r, s: st.s, sym: tool }) : onAction?.({ type: 'click', r: st.r, s: st.s })) : undefined}
+                onClick={interactive && !painting ? () => (tool ? onAction?.({ type: 'drop', r: st.r, s: st.s, sym: tool }) : onAction?.({ type: 'click', r: st.r, s: st.s })) : undefined}
+                onPointerDown={
+                  painting
+                    ? (e) => {
+                        if (e.button !== 0) return;
+                        e.preventDefault();
+                        setStroke({ keys: [key], erase: colors[key] === paint });
+                      }
+                    : undefined
+                }
+                onPointerEnter={painting && stroke ? () => !stroke.keys.includes(key) && setStroke({ ...stroke, keys: [...stroke.keys, key] }) : undefined}
                 onContextMenu={
                   interactive
                     ? (e) => {
@@ -144,7 +183,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                 {...dropProps(`s${key}`, (sym) => onAction?.({ type: 'drop', r: st.r, s: st.s, sym }))}
               >
                 {interactive && <circle className={styles.hit} r={Math.max(8, Math.min(13, st.h / 2 + 2))} />}
-                <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} color={colors[key] ?? 'var(--ink)'} />
+                <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} color={colorOf(key) ?? 'var(--ink)'} />
                 {interactive && <title>{`${round.number}단 ${st.s + 1}번째: ${st.standing ? `기둥 사슬 ${st.standing}코 (${STITCHES[st.sym].name} 1코로 셈)` : st.same ? `${STITCHES[st.sym].name} (${st.s === 1 && round.stitches[0]?.standing ? '기둥' : '앞 코'}과 같은 자리)` : STITCHES[st.sym].name}`}</title>}
               </g>
             );
@@ -169,9 +208,20 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
             </g>
           )}
 
-          <text className={styles.label} x={round.label.x} y={round.label.y} textAnchor={round.label.anchor}>
-            {round.label.text}
-          </text>
+          {painting ? (
+            // 칠하기 모드 — 단 번호를 누르면 그 단 전체를 칠한다 (모두 이 색이면 지운다)
+            <g className={styles.labelPaint} onClick={() => paintRound(round.r)}>
+              <circle cx={round.label.x} cy={round.label.y - 3.5} r={9} />
+              <text className={styles.label} x={round.label.x} y={round.label.y} textAnchor={round.label.anchor}>
+                {round.label.text}
+              </text>
+              <title>{`${round.number}단 전체 칠하기`}</title>
+            </g>
+          ) : (
+            <text className={styles.label} x={round.label.x} y={round.label.y} textAnchor={round.label.anchor}>
+              {round.label.text}
+            </text>
+          )}
 
           {/* 코 사이 끼워넣기 */}
           {interactive &&

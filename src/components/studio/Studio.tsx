@@ -242,7 +242,7 @@ export function Studio({ projectId }: { projectId: string }) {
             <div className={styles.canvasBody}>
               <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} />
               <div className={styles.stage}>
-                <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} highlight={focusRound} painting={useYarn} />
+                <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} highlight={focusRound} paint={useYarn ? yarn : null} />
               </div>
             </div>
 
