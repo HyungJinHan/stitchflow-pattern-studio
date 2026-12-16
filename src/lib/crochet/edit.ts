@@ -1,6 +1,6 @@
 import { parsePattern } from './parser';
 import { serializePattern } from './serialize';
-import { nextStitch, STITCHES } from './stitches';
+import { nextStitch, SAME_SPOT_WHOLE, STITCHES } from './stitches';
 import type { StitchId, StitchToken } from './types';
 
 // 도안 편집 연산 (차트에서 끌어놓기/클릭으로 수정할 때 사용)
@@ -40,7 +40,12 @@ export function replaceStitch(state: EditState, r: number, s: number, sym: Stitc
     const t = rounds[r]?.tokens[s];
     if (t) {
       // 기둥 자리를 다른 코로 바꾸면 그 단은 더 이상 기둥포함이 아니다
-      if (t.sym !== sym) delete t.standing;
+      if (t.sym !== sym) {
+        // 같은 자리 코는 기둥과 짝이라, 기둥이 없어지거나 늘리기로 되돌릴 수 없는 코가 되면 보통 코로 둔다
+        if (t.standing && rounds[r].tokens[s + 1]?.same) delete rounds[r].tokens[s + 1].same;
+        delete t.standing;
+        if (t.same && !SAME_SPOT_WHOLE[sym]) delete t.same;
+      }
       t.sym = sym;
       if (!STITCHES[sym].counted) delete t.loop;
     }

@@ -1,4 +1,4 @@
-import { STITCHES } from './stitches';
+import { SAME_SPOT_WHOLE, STITCHES } from './stitches';
 import { stitchCount } from './validate';
 import type { PatternStart, StitchToken } from './types';
 
@@ -49,8 +49,12 @@ export function describeTokens(tokens: StitchToken[]): string {
 }
 
 /** 기둥포함 단은 기둥을 뺀 나머지를 적고 앞에 «기둥포함» 을 붙인다 (문의 #75) */
+/** 늘리기 단의 기둥포함(기둥 + 같은 자리 코)은 다시 첫 늘리기 하나로 적는다 */
 function describeRound(tokens: StitchToken[]): string {
-  return tokens[0]?.standing ? `기둥포함 ${describeTokens(tokens.slice(1))}`.trim() : describeTokens(tokens);
+  if (!tokens[0]?.standing) return describeTokens(tokens);
+  const same = tokens[1]?.same ? SAME_SPOT_WHOLE[tokens[1].sym] : undefined;
+  const rest = same ? [{ sym: same, ...(tokens[1].loop ? { loop: tokens[1].loop } : {}) }, ...tokens.slice(2)] : tokens.slice(1);
+  return `기둥포함 ${describeTokens(rest)}`.trim();
 }
 
 export interface SerializableRound {

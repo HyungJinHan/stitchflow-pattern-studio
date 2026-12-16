@@ -2,7 +2,7 @@ export type StitchId =
   | 'ch' | 'sl' | 'sc' | 'hdc' | 'dc' | 'tr'
   | 'inc' | 'inc3' | 'dec' | 'sc3tog'
   | 'hdc_inc' | 'hdc_dec' | 'dc_inc' | 'dc_dec'
-  | 'dc_inc3' | 'dc3tog' | 'rsc' | 'fpdc' | 'bpdc'
+  | 'dc_inc3' | 'dc3tog' | 'rsc' | 'fpdc' | 'bpdc' | 'fpdc_inc' | 'bpdc_inc'
   | 'hdc_bob3' | 'hdc_bob4' | 'dc_bob3' | 'dc_bob4' | 'dc_bob5' | 'hdc_pop4' | 'hdc_pop5' | 'dc_pop4' | 'dc_pop5'
   | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'shell_ch' | 'pine7';
 
@@ -14,6 +14,11 @@ export interface StitchToken {
   loop?: LoopMod;
   /** «기둥포함» 단의 첫 코 — 기둥 사슬이 이 코 1개 몫을 한다 (사슬로 그리고 콧수에 넣는다, 문의 #75) */
   standing?: boolean;
+  /**
+   * 바로 앞 기둥과 같은 자리에 뜨는 코 — 이전 단 자리를 따로 쓰지 않는다 (consume 0).
+   * 늘리기 단의 «기둥포함»: 첫 늘리기 = 기둥 + 같은 자리 1코 (문의 #75, 12-15 답)
+   */
+  same?: boolean;
 }
 
 export interface Round {
