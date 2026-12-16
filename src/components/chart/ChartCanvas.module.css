@@ -147,3 +147,9 @@
     stroke: #bbb;
   }
 }
+
+/* 서술형 도안 커서가 있는 단 */
+.focus circle {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+  stroke: none;
+}

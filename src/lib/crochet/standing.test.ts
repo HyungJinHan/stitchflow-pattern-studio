@@ -113,3 +113,74 @@ describe('늘리기 단의 기둥포함 (문의 #75 답)', () => {
     expect(p.rounds[1].tokens.some((t) => t.standing || t.same)).toBe(false);
   });
 });
+
+describe('한 코에 여러 코 · 기둥과 같은 자리', () => {
+  const ok = (text: string) => {
+    const p = parsePattern(text);
+    const r = validatePattern(p, { shape: 'circle', join: 'joined' });
+    expect(p.warnings).toEqual([]);
+    return { p, r, counts: r.rounds.map((x) => `${x.stitches}:${x.status}`) };
+  };
+  const HEAD = '시작: 원형뜨기\n1단: 기둥포함 한길긴뜨기 11코 (12코)\n';
+
+  it('«( … 한 코에) x 12» — 묶음 첫 코만 자리를 쓰고 나머지는 같은 자리', () => {
+    const { p, counts } = ok(`${HEAD}2단: (한길긴뜨기 1, 앞걸어뜨기 1 한 코에) x 12 (24코)`);
+    expect(counts).toEqual(['12:ok', '24:ok']);
+    expect(p.rounds[1].tokens.slice(0, 4)).toEqual([{ sym: 'dc' }, { sym: 'fpdc', same: true }, { sym: 'dc' }, { sym: 'fpdc', same: true }]);
+  });
+
+  it('«한 코에 ( … )» · «같은 코에» 도 같다', () => {
+    const a = ok(`${HEAD}2단: 한 코에 (한길긴뜨기 1, 앞걸어뜨기 1) x 12 (24코)`).p.rounds[1].tokens;
+    const b = ok(`${HEAD}2단: (한길긴뜨기 1, 앞걸어뜨기 1, 같은 코에) x 12 (24코)`).p.rounds[1].tokens;
+    const c = ok(`${HEAD}2단: (한길긴뜨기 1, 앞걸어뜨기 1 한 코에) x 12 (24코)`).p.rounds[1].tokens;
+    expect(a).toEqual(c);
+    expect(b).toEqual(c);
+  });
+
+  it('«한 코에 하나씩» 은 그대로 (이전 단 콧수만큼)', () => {
+    const { p } = ok(`${HEAD}2단: 한 코에 한길긴뜨기 하나씩`);
+    expect(p.rounds[1].tokens).toHaveLength(12);
+  });
+
+  it('기둥포함 묶음 단 — 기둥이 첫 묶음의 한길을 맡는다, 글로 되돌려도 같다', () => {
+    const text = `${HEAD}2단: 기둥포함 (한길긴뜨기 1, 앞걸어뜨기 1 한 코에) x 12 (24코)`;
+    const { p, counts } = ok(text);
+    expect(counts).toEqual(['12:ok', '24:ok']);
+    expect(p.rounds[1].tokens.slice(0, 3)).toEqual([{ sym: 'dc', standing: true }, { sym: 'fpdc', same: true }, { sym: 'dc' }]);
+    const back = serializePattern(p.start, p.rounds);
+    expect(back).toContain('2단: 기둥포함 (한길긴뜨기 1, 한길긴뜨기 앞걸어뜨기 1 한 코에) x 12 (24코)');
+    expect(parsePattern(back).rounds[1].tokens).toEqual(p.rounds[1].tokens);
+  });
+
+  it('«기둥포함 한길긴뜨기 1코, …» 가 1자리 넘치면 기둥과 한 코에 뜬 것으로 (늘리기)', () => {
+    const r2 = `2단: 기둥포함 (한길긴뜨기 1, 앞걸어뜨기 1 한 코에) x 12 (24코)`;
+    const r3 = `3단: 기둥포함 한길긴뜨기 1코, 한길긴뜨기 앞걸어뜨기 1코, ${Array(11).fill('한길긴뜨기 늘리기 1번, 한길긴뜨기 앞걸어뜨기 1코').join(', ')} (36코)`;
+    const { p, counts } = ok(`${HEAD}${r2}\n${r3}`);
+    expect(counts).toEqual(['12:ok', '24:ok', '36:ok']);
+    expect(p.rounds[2].tokens.slice(0, 3)).toEqual([{ sym: 'dc', standing: true }, { sym: 'dc', same: true }, { sym: 'fpdc' }]);
+    // 늘리기로 적은 것과 같다
+    const inc = ok(`${HEAD}${r2}\n3단: 기둥포함 (한길긴뜨기 늘리기 1, 앞걸어뜨기 1) x 12 (36코)`).p.rounds[2].tokens;
+    expect(p.rounds[2].tokens).toEqual(inc);
+  });
+
+  it('1자리 넘치지 않으면 예전처럼 기둥 1코를 더한다', () => {
+    const { p, counts } = ok(`${HEAD}2단: 기둥포함 한길긴뜨기 11코 (12코)`);
+    expect(counts).toEqual(['12:ok', '12:ok']);
+    expect(p.rounds[1].tokens.some((t) => t.same)).toBe(false);
+  });
+
+  it('형진님 가방 도안 (긴 글) — 2단만 «한 코에» 로 적으면 모두 맞는다', () => {
+    const H = '한길긴뜨기 1코', A = '한길긴뜨기 앞걸어뜨기 1코', I = '한길긴뜨기 늘리기 1번';
+    const rep = (xs: string[], n: number) => Array.from({ length: n }, () => xs).flat().join(', ');
+    const text = [
+      '시작: 원형뜨기',
+      '1단: 기둥포함 한길긴뜨기 11코 (12코)',
+      '2단: 기둥포함 (한길긴뜨기 1, 앞걸어뜨기 1 한 코에) x 12 (24코)',
+      `3단: 기둥포함 ${H}, ${A}, ${rep([I, A], 11)} (36코)`,
+      `4단: 기둥포함 ${I}, ${A}, ${rep([H, I, A], 11)} (48코)`,
+      `5단: 기둥포함 ${H}, ${I}, ${A}, ${rep(['한길긴뜨기 2코', I, A], 11)} (60코)`,
+      `6단: 기둥포함 한길긴뜨기 2코, ${I}, ${A}, ${rep(['한길긴뜨기 3코', I, A], 11)} (72코)`,
+    ].join('\n');
+    expect(ok(text).counts).toEqual(['12:ok', '24:ok', '36:ok', '48:ok', '60:ok', '72:ok']);
+  });
+});

@@ -93,6 +93,13 @@
   gap: 5px;
   margin-top: 8px;
 }
+.chipsLabel {
+  align-self: center;
+  margin-right: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
 .chip {
   background: var(--panel-2);
   border: 1px solid var(--border);
@@ -257,9 +264,86 @@
   color: var(--warn);
   font-weight: 600;
 }
+.nextChip {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
 .hint code {
   padding: 0 3px;
   border-radius: 3px;
   background: var(--secondary, rgba(127, 127, 127, 0.15));
   font-size: 10.5px;
+}
+
+/* «크게 쓰기» — 좁은 화면(한 줄 배치)에서는 숨김 */
+.wideBtn {
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.wideBtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@media (max-width: 900px) {
+  .wideBtn {
+    display: none;
+  }
+}
+
+.tipsToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.tipsToggle:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tips {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--border);
+  border-radius: 0 6px 6px 0;
+  background: var(--panel-2);
+}
+.tips .hint:first-child {
+  margin-top: 0;
+}
+
+/* 확인할 줄 — 누르면 그 줄로 */
+.badLines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.badLines button {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.badLines .warn {
+  color: var(--warn);
+}
+.badLines .err {
+  color: var(--err);
 }

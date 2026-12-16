@@ -21,40 +21,90 @@ function unitFor(t: StitchToken): string {
 }
 
 function runLength(tokens: StitchToken[], bare = false): string {
-  const groups: { t: StitchToken; n: number }[] = [];
-  for (const t of tokens) {
-    const last = groups[groups.length - 1];
-    if (last && tokenKey(last.t) === tokenKey(t)) last.n++;
-    else groups.push({ t, n: 1 });
-  }
-  return groups
-    .map((g) => (bare ? `${stitchWord(g.t)} ${g.n}` : `${stitchWord(g.t)} ${g.n}${unitFor(g.t)}`))
-    .join(', ');
+  return runLengthUnits(unitsOf(tokens), bare);
 }
 
-/** 단 전체가 같은 단위의 반복이면 "(짧은뜨기 2, 늘리기 1) x 6" 형태로 묶는다 */
-export function describeTokens(tokens: StitchToken[]): string {
-  const n = tokens.length;
-  if (n === 0) return '';
-  const keys = tokens.map(tokenKey);
-  if (keys.every((k) => k === keys[0])) return runLength(tokens);
+/** 한 자리 묶음 — 코 하나와 그 뒤 같은 자리(same)에 뜬 코들 */
+interface Unit {
+  key: string;
+  toks: StitchToken[];
+}
+
+const plain = (t: StitchToken): StitchToken => ({ sym: t.sym, ...(t.loop ? { loop: t.loop } : {}) });
+
+function unitsOf(tokens: StitchToken[]): Unit[] {
+  const units: Unit[] = [];
+  for (const t of tokens) {
+    const last = units[units.length - 1];
+    if (t.same && last) last.toks.push(t);
+    else units.push({ key: '', toks: [t] });
+  }
+  for (const u of units) u.key = u.toks.map(tokenKey).join('+');
+  return units;
+}
+
+function unitText(u: Unit, n: number, bare: boolean): string {
+  if (u.toks.length === 1) {
+    const t = u.toks[0];
+    return bare ? `${stitchWord(t)} ${n}` : `${stitchWord(t)} ${n}${unitFor(t)}`;
+  }
+  // «(한길긴뜨기 1, 앞걸어뜨기 1 한 코에)»
+  const group = `(${runLength(u.toks.map(plain), true)} 한 코에)`;
+  return n > 1 ? `${group} x ${n}` : group;
+}
+
+function runLengthUnits(units: Unit[], bare = false): string {
+  const groups: { u: Unit; n: number }[] = [];
+  for (const u of units) {
+    const last = groups[groups.length - 1];
+    if (last && last.u.key === u.key) last.n++;
+    else groups.push({ u, n: 1 });
+  }
+  return groups.map((g) => unitText(g.u, g.n, bare)).join(', ');
+}
+
+/** 단 전체가 같은 단위의 반복이면 "(짧은뜨기 2, 늘리기 1) x 6" 형태로 묶는다 (periodic: 묶었는지) */
+function describeUnits(units: Unit[]): { text: string; periodic: boolean } {
+  const n = units.length;
+  if (n === 0) return { text: '', periodic: false };
+  const keys = units.map((u) => u.key);
+  if (keys.every((k) => k === keys[0])) return { text: runLengthUnits(units), periodic: units[0].toks.length > 1 };
 
   for (let u = 2; u <= n / 2; u++) {
     if (n % u !== 0) continue;
     let periodic = true;
     for (let i = u; i < n && periodic; i++) if (keys[i] !== keys[i % u]) periodic = false;
-    if (periodic) return `(${runLength(tokens.slice(0, u), true)}) x ${n / u}`;
+    if (periodic) return { text: `(${runLengthUnits(units.slice(0, u), true)}) x ${n / u}`, periodic: true };
   }
-  return runLength(tokens);
+  return { text: runLengthUnits(units), periodic: false };
 }
 
-/** 기둥포함 단은 기둥을 뺀 나머지를 적고 앞에 «기둥포함» 을 붙인다 (문의 #75) */
-/** 늘리기 단의 기둥포함(기둥 + 같은 자리 코)은 다시 첫 늘리기 하나로 적는다 */
+export function describeTokens(tokens: StitchToken[]): string {
+  return describeUnits(unitsOf(tokens)).text;
+}
+
+/**
+ * 기둥포함 단 — 첫 코(기둥)를 보통 코로 놓고 적은 뒤 앞에 «기둥포함» 을 붙인다 (적힌 콧수가 같아 첫 코가 기둥이 된다, 문의 #75)
+ *  · 기둥과 같은 자리 코가 늘리기의 나머지면 «한길긴뜨기 늘리기» 처럼 늘리기 하나로 (예전 표기)
+ *  · 그게 반복으로 안 묶이고 «(한길 1, 앞걸어 1 한 코에)» 로 묶이면 그쪽
+ *  · 둘 다 안 묶이면 기둥을 뺀 나머지만 적는다 (기둥 1코를 더해 읽는다)
+ */
 function describeRound(tokens: StitchToken[]): string {
   if (!tokens[0]?.standing) return describeTokens(tokens);
-  const same = tokens[1]?.same ? SAME_SPOT_WHOLE[tokens[1].sym] : undefined;
-  const rest = same ? [{ sym: same, ...(tokens[1].loop ? { loop: tokens[1].loop } : {}) }, ...tokens.slice(2)] : tokens.slice(1);
-  return `기둥포함 ${describeTokens(rest)}`.trim();
+  const head = plain(tokens[0]);
+  const units = unitsOf([head, ...tokens.slice(1)]);
+  const first = units[0];
+  const wholeSym = first.toks.length === 2 ? SAME_SPOT_WHOLE[first.toks[1].sym] : undefined;
+  if (wholeSym) {
+    const asInc = { sym: wholeSym, ...(first.toks[1].loop ? { loop: first.toks[1].loop } : {}) };
+    const inc = describeUnits(unitsOf([asInc, ...tokens.slice(2)]));
+    const grouped = describeUnits(units);
+    if (inc.periodic || !grouped.periodic) return `기둥포함 ${inc.text}`;
+    return `기둥포함 ${grouped.text}`;
+  }
+  const whole = describeUnits(units);
+  if (whole.periodic || first.toks.length > 1) return `기둥포함 ${whole.text}`;
+  return `기둥포함 ${describeTokens(tokens.slice(1))}`.trim();
 }
 
 export interface SerializableRound {
@@ -70,16 +120,21 @@ export function serializePattern(start: PatternStart, rounds: SerializableRound[
     lines.push(`시작: 다리 잇기 (${names}${start.chains ? `, 사슬 ${start.chains}` : ''})`);
   }
 
-  // 연속으로 같은 단은 "4~8단" 으로 묶는다
+  lines.push(...serializeRounds(rounds, 1));
+  return lines.join('\n');
+}
+
+/** 단 줄들 — 연속으로 같은 단은 "4~8단" 으로 묶는다. first 는 첫 단의 번호 */
+export function serializeRounds(rounds: SerializableRound[], first: number): string[] {
+  const lines: string[] = [];
   let i = 0;
   while (i < rounds.length) {
     const desc = describeRound(rounds[i].tokens);
     let j = i;
     while (j + 1 < rounds.length && describeRound(rounds[j + 1].tokens) === desc) j++;
-    const label = j > i ? `${i + 1}~${j + 1}단` : `${i + 1}단`;
-    const count = stitchCount(rounds[i].tokens);
-    lines.push(`${label}: ${desc} (${count}코)`);
+    const label = j > i ? `${first + i}~${first + j}단` : `${first + i}단`;
+    lines.push(`${label}: ${desc} (${stitchCount(rounds[i].tokens)}코)`);
     i = j + 1;
   }
-  return lines.join('\n');
+  return lines;
 }

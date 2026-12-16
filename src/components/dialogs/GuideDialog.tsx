@@ -193,7 +193,7 @@ function Section({ sec, onInsert }: { sec: GuideSection; onInsert: (code: string
         <div key={ex.code} className={styles.code}>
           <div className={styles.codeBar}>
             <span className={styles.note}>{ex.note ?? '예시'}</span>
-            <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} title="도안 입력란의 커서 자리에 넣습니다">
+            <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} title="도안 입력란의 지금 줄 아래에 넣습니다">
               + 넣기
             </Button>
           </div>
@@ -253,7 +253,7 @@ function Warnings() {
   return (
     <section id="guide-warnings" className={styles.section}>
       <h3>경고가 뜰 때</h3>
-      <p className={styles.lead}>경고 문구를 누르면 까닭과 고치는 법이 펼쳐집니다.</p>
+      <p className={styles.lead}>경고 문구를 누르면 까닭과 고치는 법이 펼쳐집니다. 서술형 도안에서는 줄 왼쪽 ⚠ 를 누르면 그 줄의 경고가 바로 보입니다.</p>
       {GUIDE_WARNINGS.map((w) => (
         <details key={w.message} className={styles.toggle}>
           <summary>

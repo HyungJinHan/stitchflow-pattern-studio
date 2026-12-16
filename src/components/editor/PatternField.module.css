@@ -1,0 +1,219 @@
+/* 서술형 도안 입력란 — 왼쪽 단 표시줄 + 줄별 거울 + 투명 textarea (PatternField.tsx 설명 참고)
+   거울(.mirror)과 textarea(.input)는 글꼴 · 크기 · 줄 높이 · 좌우 여백 · 줄바꿈 규칙이 반드시 같아야 줄이 맞는다. */
+.field {
+  --fs: 14px;
+  --lh: calc(var(--fs) * 1.65);
+  --gw: 78px;
+  --pad-y: 8px;
+  --pad-x: 10px;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  overflow: visible;
+}
+.field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.rows {
+  position: relative;
+  min-height: 190px;
+  padding: var(--pad-y) 0;
+}
+/* 단 표시줄 배경 (줄이 없는 아래쪽까지) */
+.rows::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--gw);
+  background: color-mix(in srgb, var(--border) 35%, var(--panel-2));
+  border-right: 1px solid var(--border);
+  border-radius: 9px 0 0 9px;
+}
+
+.row {
+  position: relative;
+  display: flex;
+}
+.row[data-cur] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.gutter {
+  position: relative;
+  width: var(--gw);
+  flex: none;
+  padding-right: 7px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  font-size: 11px;
+  line-height: var(--lh);
+  color: var(--muted);
+  white-space: nowrap;
+  user-select: none;
+}
+.row[data-cur] .gutter {
+  color: var(--accent);
+  font-weight: 700;
+}
+.gDim {
+  color: var(--muted);
+  font-weight: 400;
+}
+.gOk,
+.gBtn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.gLabel {
+  color: var(--muted);
+  font-weight: 400;
+}
+.gOk .gCount,
+.gOk .gIcon {
+  color: var(--ok);
+}
+.row[data-cur] .gOk .gCount,
+.row[data-cur] .gOk .gIcon {
+  color: var(--accent);
+}
+.gBtn {
+  border: 0;
+  padding: 0 4px;
+  margin-right: -4px;
+  border-radius: 5px;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+  color: var(--warn);
+  font-weight: 700;
+  cursor: pointer;
+}
+.gutter[data-status='error'] .gBtn {
+  color: var(--err);
+}
+.gBtn:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.gBtn .gLabel {
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* 거울 — 글자는 보이고(입력란 글자는 투명), 그 아래로 줄 강조 · 밑줄 */
+.mirror,
+.input,
+.placeholder {
+  font-family: var(--font-mono);
+  font-size: var(--fs);
+  line-height: var(--lh);
+  letter-spacing: normal;
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.mirror {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--pad-x);
+  color: var(--text);
+}
+.mirror[data-memo] {
+  color: var(--warn);
+}
+.mirror[data-bad] span {
+  text-decoration: underline wavy var(--warn);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.mirror[data-bad='error'] span {
+  text-decoration-color: var(--err);
+}
+
+.input {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--gw);
+  right: 0;
+  z-index: 1;
+  width: calc(100% - var(--gw));
+  height: 100%;
+  margin: 0;
+  padding: var(--pad-y) var(--pad-x);
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+}
+.input::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.placeholder {
+  position: absolute;
+  top: var(--pad-y);
+  left: var(--gw);
+  right: 0;
+  padding: 0 var(--pad-x);
+  color: var(--muted);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* ⚠ 를 누르면 그 줄 아래에 까닭 */
+.pop {
+  position: absolute;
+  top: 100%;
+  left: calc(var(--gw) - 6px);
+  right: 8px;
+  z-index: 5;
+  margin-top: 2px;
+  padding: 8px 11px;
+  border: 1px solid color-mix(in srgb, var(--warn) 50%, var(--border));
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.pop b {
+  color: var(--warn);
+}
+.pop[data-status='error'] {
+  border-color: color-mix(in srgb, var(--err) 50%, var(--border));
+}
+.pop[data-status='error'] b {
+  color: var(--err);
+}
+.pop p {
+  margin: 2px 0 0;
+}
+.popLink {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 휴대폰 — 글자 16px(입력할 때 화면이 확대되지 않게), 단 이름은 빼고 콧수 · 표시만 */
+@media (max-width: 767px) {
+  .field {
+    --fs: 16px;
+    --gw: 52px;
+  }
+  .gLabel {
+    display: none;
+  }
+}

@@ -26,6 +26,8 @@ interface Props {
   onAction?: (a: ChartAction) => void;
   /** 단 마무리 빼뜨기(●) 표시 (기본 켜짐) */
   showSlip?: boolean;
+  /** 강조할 단 (서술형 도안에서 커서가 있는 단) */
+  highlight?: number | null;
 }
 
 function readDrag(e: React.DragEvent): StitchId | null {
@@ -35,7 +37,7 @@ function readDrag(e: React.DragEvent): StitchId | null {
 
 /** 기호 도안 SVG. interactive=false 면 인쇄/미리보기용 정적 렌더. */
 export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas(
-  { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true },
+  { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true, highlight = null },
   ref,
 ) {
   const [over, setOver] = useState<string | null>(null);
@@ -100,6 +102,15 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
         ))}
       </g>
 
+      {/* 서술형 도안에서 커서가 있는 단 — 코 뒤에 옅은 바탕 */}
+      {highlight != null && layout.rounds[highlight] && (
+        <g className={styles.focus} aria-hidden>
+          {layout.rounds[highlight].stitches.map((st) => (
+            <circle key={st.s} cx={st.x.toFixed(2)} cy={st.y.toFixed(2)} r={Math.max(7, st.h / 2 + 3)} />
+          ))}
+        </g>
+      )}
+
       {layout.rounds.map((round) => (
         <g key={`r${round.r}`}>
           {/* 단 시작 기둥 사슬 */}
@@ -132,7 +143,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
               >
                 {interactive && <circle className={styles.hit} r={Math.max(8, Math.min(13, st.h / 2 + 2))} />}
                 <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} color={colors[key] ?? 'var(--ink)'} />
-                {interactive && <title>{`${round.number}단 ${st.s + 1}번째: ${st.standing ? `기둥 사슬 ${st.standing}코 (${STITCHES[st.sym].name} 1코로 셈)` : st.same ? `${STITCHES[st.sym].name} (기둥과 같은 자리)` : STITCHES[st.sym].name}`}</title>}
+                {interactive && <title>{`${round.number}단 ${st.s + 1}번째: ${st.standing ? `기둥 사슬 ${st.standing}코 (${STITCHES[st.sym].name} 1코로 셈)` : st.same ? `${STITCHES[st.sym].name} (${st.s === 1 && round.stitches[0]?.standing ? '기둥' : '앞 코'}과 같은 자리)` : STITCHES[st.sym].name}`}</title>}
               </g>
             );
           })}

@@ -1,5 +1,5 @@
 import { parsePattern } from './parser';
-import { serializePattern } from './serialize';
+import { serializePattern, serializeRounds } from './serialize';
 import { nextStitch, SAME_SPOT_WHOLE, STITCHES } from './stitches';
 import type { StitchId, StitchToken } from './types';
 
@@ -13,12 +13,72 @@ export interface EditState {
 
 type Rounds = { tokens: StitchToken[] }[];
 
+const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
+const START_LINE_RE = /^\s*시작\s*[:：]/;
+const same = (a: StitchToken[], b: StitchToken[]) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * 도식에서 고친 내용을 글에 반영한다 — 바뀐 단의 줄만 다시 쓰고 나머지 줄(«#» 메모 · 반복 묶음 · 시작 줄)은 그대로 둔다.
+ *  범위 줄(«6~7단») 중 한 단만 바뀌면 그 줄을 단마다 나눠 쓴다. 단이 지워지면 뒤 단 번호를 당긴다.
+ */
 function apply(state: EditState, fn: (rounds: Rounds) => void, colors = state.colors): EditState {
   const parsed = parsePattern(state.text);
+  if (parsed.rounds.length === 0) {
+    const rounds: Rounds = [];
+    fn(rounds);
+    return { text: serializePattern(parsed.start, rounds.filter((r) => r.tokens.length > 0)), colors };
+  }
+  const before = parsed.rounds.map((r) => r.tokens);
   const rounds: Rounds = parsed.rounds.map((r) => ({ tokens: r.tokens.map((t) => ({ ...t })) }));
   fn(rounds);
-  const filtered = rounds.filter((r) => r.tokens.length > 0);
-  return { text: serializePattern(parsed.start, filtered), colors };
+
+  // 단마다 새 번호 (지워진 단은 null)
+  let n = 0;
+  const num = rounds.slice(0, before.length).map((r) => (r.tokens.length > 0 ? ++n : null));
+
+  const lines = state.text.split('\n');
+  const out: string[] = [];
+  const byLine = new Map<number, number[]>();
+  parsed.rounds.forEach((r, i) => byLine.set(r.line, [...(byLine.get(r.line) ?? []), i]));
+  lines.forEach((text, k) => {
+    const idx = byLine.get(k + 1);
+    if (!idx) return void out.push(text);
+    const kept = idx.filter((i) => num[i] != null);
+    if (kept.length === 0) return;
+    const changed = idx.some((i) => num[i] == null || !same(before[i], rounds[i].tokens));
+    if (changed) {
+      // 바뀐 줄은 남은 단을 이어진 번호끼리 다시 쓴다
+      let s = 0;
+      while (s < kept.length) {
+        let e = s;
+        while (e + 1 < kept.length && num[kept[e + 1]] === num[kept[e]]! + 1) e++;
+        out.push(...serializeRounds(kept.slice(s, e + 1).map((i) => rounds[i]), num[kept[s]]!));
+        s = e + 1;
+      }
+      return;
+    }
+    // 그대로인 줄 — 번호만 맞춘다
+    const a = num[kept[0]]!;
+    const b = num[kept[kept.length - 1]]!;
+    const m = ROUND_PREFIX_RE.exec(text);
+    const oldA = Number(m?.[1]);
+    const oldB = Number(m?.[2] ?? m?.[1]);
+    if (!m || (oldA === a && oldB === b)) return void out.push(text);
+    out.push(`${a === b ? `${a}단` : `${a}~${b}단`}: ${text.slice(m[0].length)}`);
+  });
+
+  // 새로 생긴 단은 맨 끝에
+  const added = rounds.slice(before.length).filter((r) => r.tokens.length > 0);
+  if (added.length) {
+    while (out.length && out[out.length - 1].trim() === '') out.pop();
+    out.push(...serializeRounds(added, n + 1));
+  }
+  // 시작 줄 없이 1단에 시작코가 섞여 있던 글은 다시 쓴 1단 앞에 시작 줄을 둔다 (예전처럼)
+  if (!lines.some((l) => START_LINE_RE.test(l))) {
+    const head = serializePattern(parsed.start, []);
+    if (head) out.unshift(head);
+  }
+  return { text: out.join('\n'), colors };
 }
 
 /** 같은 단에서 index 이후 색상을 delta 만큼 민다 */
