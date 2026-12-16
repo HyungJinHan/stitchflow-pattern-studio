@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { MessageSquare, Plus, Sparkles } from 'lucide-react';
 import { LATEST_RELEASE } from '@/lib/releases';
 import { HelpMenu } from '@/components/common/HelpMenu';
@@ -32,26 +33,29 @@ export function GalleryHeader({
   newsDot: boolean;
   inquiryCount: number;
 }) {
+  const t = useTranslations('gallery');
+  const th = useTranslations('header');
   return (
     <header className={styles.top}>
       <div className={styles.brand}>
-        <span className={styles.logo}>🧶 뜨개노트</span>
-        <span className={styles.sub}>내 도안 모음</span>
+        <span className={styles.logo}>{t('appName')}</span>
+        <span className={styles.sub}>{t('appSub')}</span>
         {config?.storage === 'file' && (
-          <span className={styles.devBadge} title="Supabase 환경변수가 없어 .data/ 폴더에 저장 중">
-            로컬 파일 저장
+          <span className={styles.devBadge} data-tip={th('localBadgeTip')}>
+            {th('localBadge')}
           </span>
         )}
       </div>
       <div className={styles.actions}>
         <Button onClick={onCreate} disabled={creating}>
-          <Plus />새 작품
+          <Plus />
+          {t('newProject')}
         </Button>
         <HelpMenu
-          hint="도움말 · 새 소식 · 문의"
+          hint={t('helpHint')}
           items={[
-            { icon: Sparkles, label: '새 소식', shortcut: `v${LATEST_RELEASE.version}`, dot: newsDot, onSelect: onWhatsNew },
-            { icon: MessageSquare, label: '문의 · 버그 알리기', count: inquiryCount, countHint: '새 답변이 있어요', onSelect: onIssue },
+            { icon: Sparkles, label: th('whatsNew'), shortcut: `v${LATEST_RELEASE.version}`, dot: newsDot, onSelect: onWhatsNew },
+            { icon: MessageSquare, label: th('issue'), count: inquiryCount, countHint: th('issueNew'), onSelect: onIssue },
           ]}
         />
         <ProfileMenu

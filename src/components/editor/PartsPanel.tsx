@@ -1,10 +1,12 @@
 'use client';
 
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
-import { PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
+import { SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { JoinMode, Part, Shape } from '@/lib/crochet/types';
 import styles from './Panel.module.css';
 
@@ -15,33 +17,61 @@ interface Props {
   onAdd: () => void;
   onRemove: (id: string) => void;
   onChange: (id: string, patch: Partial<Part>) => void;
-  onPreset: (key: string) => void;
+  /** 시작 방법 (예: «원형뜨기 시작 (빼뜨기 마무리)») — 요약줄에 늘 전체를 보인다 */
+  startLabel: string;
 }
 
-export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, onPreset }: Props) {
+/**
+ * 작품 파츠 — 탭 + 요약줄(모양 · 단 마무리 · ⚙). 이름 · 수량 · 모양 · 단 마무리는 ⚙ 를 눌러 펼친다.
+ *  파츠를 새로 만들면 바로 펼친다. 휴대폰 «작품» 탭에서는 늘 펼쳐 둔다 (data-part-settings).
+ */
+export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, startLabel }: Props) {
+  const t = useTranslations('parts');
+  const tc = useTranslations('common');
   const confirm = useConfirm();
   const part = parts.find((p) => p.id === activeId) ?? parts[0];
+  const [open, setOpen] = useState(false);
+  const finish = part.shape === 'flat' ? null : part.join === 'spiral' ? t('spiral') : t('joined');
 
   return (
-    <>
-      <section className={styles.section}>
-        <div className={styles.sectionTitle}>
-          <span>작품 파츠</span>
-          <Button variant="outline" size="sm" type="button" onClick={onAdd}>
-            + 파츠
-          </Button>
-        </div>
-        <PartTabs parts={parts} activeId={part.id} onSelect={onSelect} />
+    <section className={styles.section}>
+      <div className={styles.sectionTitle}>
+        <span>{t('title')}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          type="button"
+          onClick={() => {
+            onAdd();
+            setOpen(true);
+          }}
+        >
+          {t('add')}
+        </Button>
+      </div>
+      <PartTabs parts={parts} activeId={part.id} onSelect={onSelect} label={t('pick')} />
+      <button type="button" className={styles.partSummary} aria-expanded={open} onClick={() => setOpen((v) => !v)} data-tip={t('settingsTip')} data-part-summary="">
+        <span className={styles.partSummaryText}>
+          <b>{tc(`shape.${part.shape}`)}</b>
+          {finish && <> · {finish}</>}
+          {startLabel !== SHAPE_LABEL[part.shape] && <span className={styles.partStart}>{startLabel}</span>}
+        </span>
+        <span className={styles.partGear}>
+          ⚙ {t('settings')} <span aria-hidden>{open ? '▴' : '▾'}</span>
+        </span>
+      </button>
+      <div className={styles.partSettings} data-open={open || undefined} data-part-settings="">
         <div className={styles.row}>
           <Input
             className="h-7 flex-1 bg-secondary text-xs"
             value={part.name}
-            placeholder="파츠 이름"
+            placeholder={t('name')}
+            aria-label={t('name')}
             maxLength={60}
             onChange={(e) => onChange(part.id, { name: e.target.value })}
           />
           <label className={styles.qty}>
-            수량
+            {t('qty')}
             <Input
               className="h-7 w-[52px] bg-secondary px-1 text-center text-xs"
               type="number"
@@ -51,26 +81,30 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
               onChange={(e) => onChange(part.id, { qty: Math.max(1, Math.min(99, Number(e.target.value) || 1)) })}
             />
           </label>
-          <Button variant="ghost" size="sm"
-            type="button"
-            disabled={parts.length <= 1}
-            onClick={async () => {
-              const ok = await confirm({
-                title: `'${part.name}' 파츠를 삭제할까요?`,
-                description: '이 파츠의 도안이 지워집니다. 저장하기 전이면 «되돌리기»로 되살릴 수 있어요.',
-                action: '삭제',
-                destructive: true,
-              });
-              if (ok) onRemove(part.id);
-            }}
-            title="파츠 삭제"
-          >
-            삭제
-          </Button>
+          {/* 꺼진 버튼은 마우스 이벤트를 받지 않아 감싼 span 에 말풍선을 단다 */}
+          <span className="inline-flex" data-tip={parts.length <= 1 ? t('deleteOnly') : t('deleteTip')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              disabled={parts.length <= 1}
+              onClick={async () => {
+                const ok = await confirm({
+                  title: t('deleteTitle', { name: part.name }),
+                  description: t('deleteDesc'),
+                  action: t('delete'),
+                  destructive: true,
+                });
+                if (ok) onRemove(part.id);
+              }}
+            >
+              {t('delete')}
+            </Button>
+          </span>
         </div>
         <div className={styles.row}>
           <label className={styles.field}>
-            모양
+            {t('shape')}
             <Select value={part.shape} onValueChange={(v) => onChange(part.id, { shape: v as Shape })}>
               <SelectTrigger size="sm" className="w-full bg-secondary text-xs text-foreground">
                 <SelectValue />
@@ -78,51 +112,35 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
               <SelectContent>
                 {(Object.keys(SHAPE_LABEL) as Shape[]).map((s) => (
                   <SelectItem key={s} value={s}>
-                    {SHAPE_LABEL[s]}
+                    {tc(`shape.${s}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </label>
           <label className={styles.field}>
-            단 마무리
-            <Select
-              value={part.join}
-              disabled={part.shape === 'flat'}
-              onValueChange={(v) => onChange(part.id, { join: v as JoinMode })}
-            >
+            {t('join')}
+            <Select value={part.join} disabled={part.shape === 'flat'} onValueChange={(v) => onChange(part.id, { join: v as JoinMode })}>
               <SelectTrigger size="sm" className="w-full bg-secondary text-xs text-foreground">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="joined">빼뜨기로 닫기</SelectItem>
-                <SelectItem value="spiral">나선뜨기</SelectItem>
+                <SelectItem value="joined">{t('joined')}</SelectItem>
+                <SelectItem value="spiral">{t('spiral')}</SelectItem>
               </SelectContent>
             </Select>
           </label>
         </div>
-      </section>
-
-      <section className={styles.section}>
-        <div className={styles.sectionTitle}>
-          <span>빠른 시작 프리셋</span>
-        </div>
-        <div className={styles.presets}>
-          {Object.entries(PRESETS).map(([key, p]) => (
-            <button key={key} type="button" className={styles.preset} onClick={() => onPreset(key)}>
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }
 
 /** 파츠 탭 — 작품 파츠 칸과 «크게 쓰기» 화면에서 같이 쓴다 */
 export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; activeId: string; onSelect: (id: string) => void; label?: string }) {
+  const t = useTranslations('parts');
   return (
-    <div className={styles.tabs} role="group" aria-label={label ?? '파츠 고르기'}>
+    <div className={styles.tabs} role="group" aria-label={label ?? t('pick')}>
       {parts.map((p) => (
         <button
           key={p.id}
@@ -131,7 +149,7 @@ export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; 
           aria-pressed={p.id === activeId}
           onClick={() => onSelect(p.id)}
         >
-          {p.name || '이름 없음'} <small>×{p.qty}</small>
+          {p.name || t('unnamed')} <small>×{p.qty}</small>
         </button>
       ))}
     </div>

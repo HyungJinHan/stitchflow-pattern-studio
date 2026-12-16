@@ -3,6 +3,7 @@
 import { CircleHelp } from 'lucide-react';
 import { useState } from 'react';
 import { Hint } from './Hint';
+import { useTranslations } from 'next-intl';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -31,11 +32,13 @@ export interface HelpItem {
  * 오른쪽 위 «?» 도움말 (GitHub · Figma 방식) — 프로필 옆.
  * 오른쪽 아래 구석은 알림 · 도안 아래 정보줄 자리라 비워 둔다.
  */
-export function HelpMenu({ items, hint = '도움말' }: { items: HelpItem[]; hint?: string }) {
+export function HelpMenu({ items, hint: hintProp }: { items: HelpItem[]; hint?: string }) {
+  const t = useTranslations('help');
+  const hint = hintProp ?? t('label');
   const counted = items.find((it) => (it.count ?? 0) > 0);
   const dot = items.some((it) => it.dot);
   // 새 답변(빨강)이 새 소식(파랑)보다 먼저 — 둘 다 있으면 ? 점은 빨강
-  const note = counted ? (counted.countHint ?? '확인할 것이 있어요') : dot ? '새 소식이 있어요' : null;
+  const note = counted ? (counted.countHint ?? t('attention')) : dot ? t('newsDot') : null;
   const [open, setOpen] = useState(false);
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -45,7 +48,7 @@ export function HelpMenu({ items, hint = '도움말' }: { items: HelpItem[]; hin
               말풍선이 data-state 를 덮어쓰므로 열림 표시는 aria-expanded 로 */}
           <Button
             variant="ghost"
-            aria-label={note ? `도움말 (${note})` : '도움말'}
+            aria-label={note ? t('withNote', { note }) : t('label')}
             className="gap-1.5 px-2 aria-expanded:bg-accent max-sm:size-8 max-sm:px-0"
           >
             {/* 새 소식 점은 ? 아이콘 오른쪽 위에 붙인다 (알림 배지 위치) */}
@@ -58,7 +61,7 @@ export function HelpMenu({ items, hint = '도움말' }: { items: HelpItem[]; hin
                 />
               )}
             </span>
-            <span className="max-sm:hidden">도움말</span>
+            <span className="max-sm:hidden">{t('label')}</span>
           </Button>
         </DropdownMenuTrigger>
       </Hint>
@@ -67,10 +70,10 @@ export function HelpMenu({ items, hint = '도움말' }: { items: HelpItem[]; hin
           <DropdownMenuItem key={it.label} onSelect={it.onSelect}>
             <it.icon />
             {it.label}
-            {it.dot && <span aria-label="새 소식 있음" className="size-1.5 rounded-full bg-primary" />}
+            {it.dot && <span aria-label={t('newsIn')} className="size-1.5 rounded-full bg-primary" />}
             {(it.count ?? 0) > 0 ? (
               <span
-                aria-label={it.countHint ? `${it.countHint} (${it.count})` : `${it.count}개`}
+                aria-label={it.countHint ? t('countWith', { hint: it.countHint, count: it.count ?? 0 }) : t('count', { count: it.count ?? 0 })}
                 className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-[5px] text-[11px] font-semibold leading-none text-white tabular-nums"
               >
                 {/* 숫자 글자 상자를 대문자 높이로 잘라 위아래 가운데에 (글꼴마다 위아래 여백이 달라 숫자가 뜨는 것 방지) */}

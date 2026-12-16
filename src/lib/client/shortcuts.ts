@@ -1,6 +1,6 @@
 /** 작품 화면 단축키 — 단축키 창(⌨)과 실제 키 처리가 이 목록 하나를 함께 쓴다 */
 
-export type ShortcutId = 'save' | 'revert' | 'help' | 'print';
+export type ShortcutId = 'save' | 'undo' | 'redo' | 'revert' | 'help' | 'print';
 
 export interface Shortcut {
   id: ShortcutId;
@@ -25,8 +25,10 @@ export interface Shortcut {
 
 export const SHORTCUTS: Shortcut[] = [
   { id: 'save', label: '저장', desc: '바꾼 도안 · 제목을 저장합니다', mod: true, code: 'KeyS', inInput: true },
+  { id: 'undo', label: '실행 취소', desc: '도식에서 한 변경(칠하기, 기호 바꾸기 등)을 한 단계 되돌립니다. 도안 글칸 안에서는 글자를 되돌립니다', mod: true, code: 'KeyZ', inInput: false },
+  { id: 'redo', label: '다시 실행', desc: '실행 취소한 도식 변경을 다시 합니다', mod: true, shift: true, code: 'KeyZ', inInput: false },
   { id: 'revert', label: '되돌리기', desc: '마지막으로 저장한 상태로 돌아갑니다 (묻고 나서)', mod: true, alt: true, code: 'KeyZ', inInput: true },
-  { id: 'print', label: '도안 출력', desc: 'A4 한 장으로 인쇄합니다', mod: true, code: 'KeyP', inInput: true, browser: true },
+  { id: 'print', label: '인쇄', desc: '인쇄 설정 창을 엽니다. 인쇄할 파츠, 배치(위아래 · 나란히), 서술형 도안(적힌 그대로 · 반복 줄여서)을 고른 뒤 A4 용지로 인쇄합니다', mod: true, code: 'KeyP', inInput: true },
   { id: 'help', label: '단축키 보기', desc: '이 창을 엽니다', key: '?', shift: true, hint: 'Shift + /', inInput: false },
 ];
 
@@ -37,6 +39,8 @@ export const MOUSE_HINTS: { what: string; how: string }[] = [
   { what: '기호를 끌어 코 위에 놓기', how: '그 기호로 바꿉니다' },
   { what: '기호를 끌어 코 사이 + 에 놓기', how: '코를 끼워 넣습니다' },
   { what: '기호를 끌어 바깥 점선에 놓기', how: '새 단을 만듭니다' },
+  { what: '칠하기 모드에서 Alt(⌥)+클릭', how: '같은 기호를 모두 칠합니다' },
+  { what: '칠하기 모드에서 Shift+클릭', how: '앞에 누른 코부터 여기까지 칠합니다' },
 ];
 
 export function isMac(platform: string): boolean {
@@ -49,12 +53,16 @@ export function isMac(platform: string): boolean {
  */
 export function keysOf(s: Shortcut, mac: boolean): string[] {
   const out: string[] = [];
+  // 기호 키(?)는 Shift 를 hint 로 따로 적는다
+  const shift = s.shift && !s.key;
   if (mac) {
     if (s.alt) out.push('⌥');
+    if (shift) out.push('⇧');
     if (s.mod) out.push('⌘');
   } else {
     if (s.mod) out.push('Ctrl');
     if (s.alt) out.push('Alt');
+    if (shift) out.push('Shift');
   }
   if (s.key) out.push(s.key);
   else if (s.code) out.push(s.code.replace(/^Key/, ''));

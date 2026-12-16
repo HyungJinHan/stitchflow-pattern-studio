@@ -239,7 +239,7 @@ async function renderSheet(src: SVGSVGElement, meta: ExportMeta, scale: number):
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = LIGHT['--ink'];
   ctx.font = `700 20px ${font}`;
-  ctx.fillText(`${meta.title} — ${meta.part}`, pad, pad + 14, width - pad * 2);
+  ctx.fillText(`${meta.title} · ${meta.part}`, pad, pad + 14, width - pad * 2);
   ctx.fillStyle = LIGHT['--muted'];
   ctx.font = `400 13px ${font}`;
   ctx.fillText(meta.info, pad, pad + 38, width - pad * 2);
@@ -327,7 +327,7 @@ export async function exportPdf(src: SVGSVGElement, meta: ExportMeta, filename: 
   const w = canvas.width * k;
   const h = canvas.height * k;
   doc.addImage(canvas.toDataURL('image/png'), 'PNG', (pw - w) / 2, margin, w, h);
-  doc.setProperties({ title: `${meta.title} — ${meta.part}` });
+  doc.setProperties({ title: `${meta.title} · ${meta.part}` });
   doc.save(`${filename}.pdf`);
 }
 

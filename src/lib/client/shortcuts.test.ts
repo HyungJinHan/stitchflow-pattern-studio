@@ -37,13 +37,25 @@ describe('단축키', () => {
     expect(matchShortcut(ev({ code: 'KeyZ', ctrlKey: true }), false, true)).toBeNull();
   });
 
+  it('실행 취소 Ctrl+Z · 다시 실행 Ctrl+Shift+Z — 도안 글칸 안에서는 브라우저 글자 되돌리기에 맡긴다', () => {
+    expect(matchShortcut(ev({ code: 'KeyZ', ctrlKey: true }), false, false)?.id).toBe('undo');
+    expect(matchShortcut(ev({ code: 'KeyZ', ctrlKey: true, shiftKey: true }), false, false)?.id).toBe('redo');
+    expect(matchShortcut(ev({ code: 'KeyZ', metaKey: true }), true, false)?.id).toBe('undo');
+    expect(matchShortcut(ev({ code: 'KeyZ', ctrlKey: true, shiftKey: true }), false, true)).toBeNull();
+    // ⌥ 를 함께 누르면 저장 상태로 되돌리기
+    expect(matchShortcut(ev({ code: 'KeyZ', metaKey: true, altKey: true }), true, false)?.id).toBe('revert');
+    expect(keysOf(byId('redo'), true)).toEqual(['⇧', '⌘', 'Z']);
+    expect(keysOf(byId('redo'), false)).toEqual(['Ctrl', 'Shift', 'Z']);
+  });
+
   it('? 는 글을 쓰는 중이 아닐 때만', () => {
     expect(matchShortcut(ev({ key: '?', code: 'Slash', shiftKey: true }), false, false)?.id).toBe('help');
     expect(matchShortcut(ev({ key: '?', code: 'Slash', shiftKey: true }), false, true)).toBeNull();
   });
 
-  it('출력(Ctrl+P)은 브라우저에 맡긴다', () => {
-    expect(matchShortcut(ev({ code: 'KeyP', ctrlKey: true }), false, false)).toBeNull();
+  it('인쇄(Ctrl+P)는 브라우저 인쇄 대신 인쇄 설정 창을 연다 — 글을 쓰는 중에도', () => {
+    expect(matchShortcut(ev({ code: 'KeyP', ctrlKey: true }), false, true)?.id).toBe('print');
+    expect(matchShortcut(ev({ code: 'KeyP', metaKey: true }), true, false)?.id).toBe('print');
   });
 
   it('말풍선 · 메뉴용 한 줄 표기: 윈도우는 Ctrl+…, 맥은 ⌥⌘…', () => {

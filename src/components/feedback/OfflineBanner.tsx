@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { useOnline } from '@/hooks/useOnline';
 import styles from './OfflineBanner.module.css';
@@ -12,6 +13,7 @@ const BACK_MS = 3000;
  */
 export function OfflineBanner() {
   const online = useOnline();
+  const t = useTranslations('offline');
   const [back, setBack] = useState(false);
   const wasOffline = useRef(false);
 
@@ -44,11 +46,9 @@ export function OfflineBanner() {
         )}
       </svg>
       {online ? (
-        <span>다시 연결됐어요. 고친 내용을 저장할게요.</span>
+        <span>{t('back')}</span>
       ) : (
-        <span>
-          <b>인터넷 연결이 끊겼어요.</b> 계속 떠도 괜찮아요 — 다시 연결되면 고친 내용을 자동으로 저장해요.
-        </span>
+        <span>{t.rich('off', { b: (c) => <b>{c}</b> })}</span>
       )}
     </div>
   );

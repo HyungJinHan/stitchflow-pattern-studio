@@ -3,12 +3,14 @@ import sk from '@/components/feedback/Skeleton.module.css';
 import { StitchLoader } from '@/components/feedback/StitchLoader';
 import panel from '@/components/editor/Panel.module.css';
 import styles from './Studio.module.css';
+import { useTranslations } from 'next-intl';
 
 // 서술형 도안 줄 길이 (실제 도안처럼 단마다 길이가 다르게)
 const LINES = [38, 62, 54, 88, 72, 94, 80, 46];
 
 /** 작품 편집 화면을 불러오는 동안 — 실제 화면과 같은 틀에 흐린 막대 · 도안 자리에는 기호 로딩 표시 */
 export function StudioSkeleton() {
+  const t = useTranslations('studio');
   return (
     <div className={`${styles.app} ${sk.fadeIn}`} aria-busy="true">
       <header className={styles.header}>
@@ -54,7 +56,7 @@ export function StudioSkeleton() {
               </div>
               {LINES.map((w, i) => (
                 <div key={i} className={sk.line}>
-                  <span className={sk.roundNo}>{i + 1}단</span>
+                  <span className={sk.roundNo}>{t('roundNo', { n: i + 1 })}</span>
                   <Bone w={`${w}%`} h={12} />
                 </div>
               ))}
@@ -77,7 +79,7 @@ export function StudioSkeleton() {
             <Bone w={180} h={12} />
           </div>
           <div className={styles.stage}>
-            <StitchLoader size={120} label="도안을 펼치는 중…" />
+            <StitchLoader size={120} label={t('opening')} />
           </div>
         </main>
       </div>

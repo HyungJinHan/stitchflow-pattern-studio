@@ -61,45 +61,14 @@
   color: var(--muted);
 }
 
-.presets {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
-}
-.preset {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 12px;
-  cursor: pointer;
-  text-align: left;
-}
-.preset:hover {
-  border-color: var(--accent);
-}
-
 .editor {
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-height: 340px;
   border-bottom: none;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 8px;
-}
-.chipsLabel {
-  align-self: center;
-  margin-right: 2px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
 .chip {
   background: var(--panel-2);
   border: 1px solid var(--border);
@@ -117,23 +86,6 @@
 .report {
   margin-top: 10px;
   font-size: 12px;
-}
-.reportHead {
-  padding: 6px 10px;
-  border-radius: 6px;
-  font-weight: 600;
-}
-.reportHead.ok {
-  background: color-mix(in srgb, var(--ok) 14%, transparent);
-  color: var(--ok);
-}
-.reportHead.warn {
-  background: color-mix(in srgb, var(--warn) 14%, transparent);
-  color: var(--warn);
-}
-.reportHead.err {
-  background: color-mix(in srgb, var(--err) 14%, transparent);
-  color: var(--err);
 }
 
 .roundList {
@@ -223,21 +175,6 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
-.guideBtn {
-  white-space: nowrap;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.guideBtn:hover {
-  background: var(--accent);
-  color: #fff;
-}
 .linkBtn {
   margin-top: 6px;
   padding: 0;
@@ -249,15 +186,6 @@
 }
 .linkBtn:hover {
   text-decoration: underline;
-}
-/* 메모 줄 안내 — 기호가 없는 동작을 적는 법이라 눈에 띄게 (문의 #70) */
-.memoHint {
-  color: var(--warn);
-  font-weight: 600;
-}
-.hint.memoHint code {
-  color: inherit;
-  background: color-mix(in srgb, var(--warn) 14%, transparent);
 }
 .memoChip {
   border-color: color-mix(in srgb, var(--warn) 55%, transparent);
@@ -276,74 +204,219 @@
   font-size: 10.5px;
 }
 
-/* «크게 쓰기» — 좁은 화면(한 줄 배치)에서는 숨김 */
-.wideBtn {
-  white-space: nowrap;
-  padding: 2px 8px;
-  border-radius: 999px;
+/* 제목 줄 아이콘 버튼 (⤢ 크게 쓰기 · 📖 작성법) — 이름은 말풍선으로 */
+.iconBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border-radius: 7px;
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 13px;
+  line-height: 1;
   cursor: pointer;
 }
-.wideBtn:hover {
+.iconBtn:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
+.guideIcon {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: var(--accent-soft);
+}
 @media (max-width: 900px) {
-  .wideBtn {
+  /* 크게 쓰기는 넓은 화면에서만 */
+  .iconBtn:not(.guideIcon) {
     display: none;
   }
 }
 
-.tipsToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
+/* 빈 도안 — 어떻게 시작할지 고르는 카드 */
+.starts {
+  margin-top: 10px;
+}
+.startsHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+}
+.startsHead span {
+  font-size: 11.5px;
   color: var(--muted);
-  font-size: 12px;
+}
+.startGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.startCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12.5px;
+  text-align: left;
   cursor: pointer;
 }
-.tipsToggle:hover {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.startCard small {
+  font-size: 11px;
+  color: var(--muted);
 }
-.tips {
-  margin-top: 4px;
-  padding: 8px 10px;
-  border-left: 3px solid var(--border);
-  border-radius: 0 6px 6px 0;
-  background: var(--panel-2);
-}
-.tips .hint:first-child {
-  margin-top: 0;
+.startCard:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
-/* 확인할 줄 — 누르면 그 줄로 */
-.badLines {
+/* 상태줄 — 콧수 검증 한 줄 */
+.status {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
   margin-top: 6px;
+  font-size: 12px;
+  min-width: 0;
 }
-.badLines button {
-  padding: 2px 8px;
+.stMuted {
+  color: var(--muted);
+}
+.stOk {
+  color: var(--ok);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stBad {
+  flex: none;
+  padding: 2px 9px;
   border-radius: 999px;
   border: 1px solid currentColor;
   background: color-mix(in srgb, currentColor 10%, transparent);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
 }
-.badLines .warn {
+.stBad.warn,
+.stMsg.warn {
   color: var(--warn);
 }
-.badLines .err {
+.stBad.err,
+.stMsg.err {
   color: var(--err);
+}
+.stMsg {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stCompact {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ok) 55%, transparent);
+  background: color-mix(in srgb, var(--ok) 8%, var(--panel));
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.stCompact:hover {
+  border-color: var(--ok);
+}
+
+/* 넣기 줄 — [+ 다음 단] [+ # 메모] … [넣기 ▾] */
+.insertRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+/* 휴대폰 자판 위 기호 줄 — 입력 중일 때만 */
+.symRow {
+  display: none;
+  gap: 4px;
+}
+.symKey {
+  min-width: 32px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  .insertRow[data-focus] .symRow {
+    display: inline-flex;
+  }
+  .insertRow[data-focus] .memoChip {
+    display: none;
+  }
+  .insertRow .chip {
+    padding: 5px 10px;
+    font-size: 12.5px;
+  }
+}
+
+/* 파츠 요약줄 — 모양 · 단 마무리 · 시작 방법, 누르면 설정 펼침 */
+.partSummary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.partSummary:hover,
+.partSummary[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+.partSummaryText {
+  min-width: 0;
+  line-height: 1.45;
+}
+.partStart {
+  display: block;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.partGear {
+  flex: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.partSettings:not([data-open]) {
+  display: none;
+}
+@media (max-width: 900px) {
+  .editor {
+    min-height: 240px;
+  }
+}
+.status[hidden] {
+  display: none;
 }

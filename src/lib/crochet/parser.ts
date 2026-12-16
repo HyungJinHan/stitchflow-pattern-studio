@@ -314,12 +314,12 @@ function resolveJoin(result: ParsedPattern, ctx: ParseContext, line: number): vo
   const infos = join.names.map((n) => ctx.partInfo(n));
   const missing = join.names.filter((_, i) => !infos[i]);
   if (missing.length) {
-    result.warnings.push({ line, msg: `이을 파트 "${missing.join('", "')}" 를 이 작품에서 찾지 못했습니다.` });
+    result.warnings.push({ line, msg: `이을 파츠 "${missing.join('", "')}" 를 이 작품에서 찾지 못했습니다.` });
     return;
   }
   const [a, b] = infos as { last: number; qty: number }[];
   if (join.names.length === 1) {
-    if (a.qty < 2) result.warnings.push({ line, msg: `"${join.names[0]}" 파트 수량이 ${a.qty}개입니다. 다리 잇기는 두 개를 잇습니다.` });
+    if (a.qty < 2) result.warnings.push({ line, msg: `"${join.names[0]}" 파츠 수량이 ${a.qty}개입니다. 다리 잇기는 두 개를 잇습니다.` });
     join.legs = [a.last, a.last];
   } else {
     join.legs = [a.last, b.last];

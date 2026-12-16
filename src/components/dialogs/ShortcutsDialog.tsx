@@ -4,12 +4,14 @@ import { useIsMac } from '@/hooks/useIsMac';
 import { keysOf, MOUSE_HINTS, SHORTCUTS } from '@/lib/client/shortcuts';
 import { Dialog } from './Dialog';
 import styles from './Dialog.module.css';
+import { useTranslations } from 'next-intl';
 
 /** ⌨ 단축키 창: 키보드 단축키 + 도안 위 마우스 조작 */
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useTranslations('shortcutsDialog');
   const mac = useIsMac();
   return (
-    <Dialog open={open} onClose={onClose} title="단축키">
+    <Dialog open={open} onClose={onClose} title={t('title')}>
       <table className={styles.keys}>
         <tbody>
           {SHORTCUTS.map((s) => (
@@ -42,7 +44,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
           ))}
         </tbody>
       </table>
-      <h3 className={styles.keysHead}>도안 위에서</h3>
+      <h3 className={styles.keysHead}>{t('onChart')}</h3>
       <table className={styles.keys}>
         <tbody>
           {MOUSE_HINTS.map((m) => (
@@ -53,7 +55,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
           ))}
         </tbody>
       </table>
-      <p className={styles.dim}>저장은 «저장» 버튼이나 단축키로만 합니다. 저장하지 않은 수정은 «되돌리기» 나 새로고침으로 버릴 수 있어요.</p>
+      <p className={styles.dim}>{t('saveNote')}</p>
     </Dialog>
   );
 }

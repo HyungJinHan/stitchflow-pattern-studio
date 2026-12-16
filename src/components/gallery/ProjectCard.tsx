@@ -6,7 +6,7 @@ import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import type { ProjectSummary } from '@/lib/client/api';
 import { computeLayout } from '@/lib/crochet/layout';
 import { parsePattern } from '@/lib/crochet/parser';
-import { SHAPE_LABEL } from '@/lib/crochet/presets';
+import { useLocale, useTranslations } from 'next-intl';
 import styles from './Gallery.module.css';
 
 const PARTS_SHOWN = 4;
@@ -14,21 +14,24 @@ export const nf = new Intl.NumberFormat('ko-KR');
 
 /** 작품 카드 한 장: 사진(또는 도안 미리보기) · 파츠 요약 · 삭제 */
 export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove: (item: ProjectSummary) => void }) {
+  const t = useTranslations('gallery');
+  const tc = useTranslations('common');
+  const locale = useLocale();
   return (
     <li className={styles.card}>
-      <Link href={`/projects/${item.id}`} className={styles.cardLink} aria-label={`${item.title} 열기`}>
+      <Link href={`/projects/${item.id}`} className={styles.cardLink} aria-label={t('open', { title: item.title })}>
         <Thumb item={item} />
         <div className={styles.body}>
           <div className={styles.titleRow}>
             <h2 className={styles.title}>{item.title}</h2>
             {item.digest.hasError && (
-              <span className={styles.warn} title="콧수가 맞지 않는 단이 있습니다">
-                ⚠ 확인 필요
+              <span className={styles.warn} data-tip={t('hasErrorTip')}>
+                {t('hasError')}
               </span>
             )}
           </div>
           <p className={styles.meta}>
-            파츠 {item.digest.kinds}종 · 조각 {item.digest.pieces}개 · 약 {nf.format(item.digest.totalStitches)}코
+            {t('meta', { kinds: item.digest.kinds, pieces: item.digest.pieces, stitches: nf.format(item.digest.totalStitches) })}
           </p>
           <ul className={styles.parts}>
             {item.digest.parts.slice(0, PARTS_SHOWN).map((x) => (
@@ -38,20 +41,20 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
                   {x.qty > 1 && <b> ×{x.qty}</b>}
                 </span>
                 <span className={styles.partInfo}>
-                  {SHAPE_LABEL[x.shape]} · {x.rounds}단 · 마지막 {x.lastStitches}코
+                  {t('partInfo', { shape: tc(`shape.${x.shape}`), rounds: x.rounds, last: x.lastStitches })}
                 </span>
               </li>
                     ))}
                     {item.digest.parts.length > PARTS_SHOWN && (
-                      <li className={styles.more}>외 {item.digest.parts.length - PARTS_SHOWN}개 파츠</li>
+                      <li className={styles.more}>{t('moreParts', { count: item.digest.parts.length - PARTS_SHOWN })}</li>
                     )}
                   </ul>
                   <time className={styles.date} dateTime={item.updatedAt}>
-                    {new Date(item.updatedAt).toLocaleDateString('ko-KR')} 수정
+                    {t('updated', { date: new Date(item.updatedAt).toLocaleDateString(locale) })}
                   </time>
                 </div>
               </Link>
-              <button className={styles.del} title="작품 삭제" aria-label={`${item.title} 삭제`} onClick={() => onRemove(item)}>
+              <button className={styles.del} data-tip={t('deleteTip')} aria-label={t('deleteLabel', { title: item.title })} onClick={() => onRemove(item)}>
                 ✕
               </button>
             </li>
@@ -60,6 +63,7 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
 
 /** 완성 사진이 있으면 사진, 없으면 첫 파츠의 기호 도안 미리보기 */
 function Thumb({ item }: { item: ProjectSummary }) {
+  const t = useTranslations('gallery');
   const layout = useMemo(() => {
     if (item.photoUrl || !item.preview) return null;
     try {
@@ -73,8 +77,8 @@ function Thumb({ item }: { item: ProjectSummary }) {
     return (
       <div className={styles.thumb}>
         {/* eslint-disable-next-line @next/next/no-img-element -- 로그인 쿠키가 필요한 비공개 사진이라 next/image 최적화를 쓰지 않는다 */}
-        <img src={item.thumbUrl ?? item.photoUrl} alt={`${item.title} 완성 사진`} loading="lazy" />
-        <span className={styles.thumbTag}>📷 완성 사진</span>
+        <img src={item.thumbUrl ?? item.photoUrl} alt={t('photoAlt', { title: item.title })} loading="lazy" />
+        <span className={styles.thumbTag}>{t('photoTag')}</span>
       </div>
     );
   }
@@ -83,9 +87,9 @@ function Thumb({ item }: { item: ProjectSummary }) {
       {layout && layout.rounds.length > 0 ? (
         <ChartCanvas layout={layout} colors={item.preview?.colors ?? {}} interactive={false} />
       ) : (
-        <span className={styles.noPreview}>도안 없음</span>
+        <span className={styles.noPreview}>{t('noPreview')}</span>
       )}
-      {item.digest.parts[0] && <span className={styles.thumbTag}>도안 · {item.digest.parts[0].name}</span>}
+      {item.digest.parts[0] && <span className={styles.thumbTag}>{t('previewTag', { name: item.digest.parts[0].name })}</span>}
     </div>
   );
 }

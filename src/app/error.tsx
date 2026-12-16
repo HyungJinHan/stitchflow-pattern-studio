@@ -4,9 +4,11 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { ErrorScreen } from '@/components/feedback/ErrorScreen';
+import { useTranslations } from 'next-intl';
 
 /** 500 — 화면을 그리다 생긴 오류 (루트 레이아웃 안) */
 export default function Error({ error, retry }: { error: unknown; retry: () => void }) {
+  const t = useTranslations('errors');
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -16,23 +18,25 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
   return (
     <ErrorScreen
       code="500"
+      codeLabel={t('code', { code: '500' })}
+      referenceLabel={t('reference')}
       art="tangled"
-      title="실이 엉켰어요"
+      title={t('render.title')}
       message={
         <p>
-          화면을 그리다가 문제가 생겼어요. 저장된 도안은 그대로 있어요.
+          {t('render.body1')}
           <br />
-          다시 떠 보고, 계속 안 되면 «GitHub 문의» 로 알려 주세요.
+          {t('render.body2')}
         </p>
       }
       reference={digest || undefined}
     >
       <Button type="button" onClick={() => retry()}>
-        ↻ 다시 떠 보기
+        {t('retry')}
       </Button>
       <Button asChild variant="outline">
 <Link href="/">
-        ← 전체 작품으로
+        {t('toGallery')}
       </Link>
 </Button>
     </ErrorScreen>

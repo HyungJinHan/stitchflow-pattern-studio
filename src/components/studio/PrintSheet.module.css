@@ -55,8 +55,9 @@
     border-radius: 6px;
     margin-bottom: 8px;
   }
+  /* 파츠 통째로 다음 장으로 넘기면 앞 장 아래가 비어 쓸데없는 장이 생긴다 —
+     제목 · 도식만 한 장에 붙여 두고, 글은 다음 장으로 이어지게 */
   .part {
-    break-inside: avoid;
     border-top: 1px solid #ccc;
     padding-top: 8px;
     margin-top: 8px;
@@ -64,6 +65,10 @@
   .part h2 {
     font-size: 15px;
     margin: 0 0 6px;
+    break-after: avoid;
+  }
+  .partHead {
+    break-inside: avoid;
   }
   .part h2 small {
     font-weight: 400;
@@ -76,12 +81,34 @@
     align-items: flex-start;
   }
   .chart {
-    flex: 0 0 55%;
+    break-inside: avoid;
   }
   .chart svg {
     width: 100% !important;
     height: auto !important;
     max-height: 120mm;
+  }
+  /* 나란히: 도식 왼쪽 · 글 오른쪽 */
+  .side .chart {
+    flex: 0 0 55%;
+  }
+  /* 위아래: 도식은 가운데 · 글은 아래에 쪽 너비 전체 */
+  .stack .chart {
+    margin: 0 auto 8px;
+  }
+  .stack .chart svg {
+    max-height: 105mm;
+  }
+  /* 글이 길어 두 단일 때는 도식을 조금 줄여 글이 한 장에 더 들어가게 */
+  .stack .longText .chart svg {
+    max-height: 80mm;
+  }
+  .stack .body {
+    display: block;
+  }
+  .twoCol {
+    column-count: 2;
+    column-gap: 8mm;
   }
   /* 줄마다 «1단:» 이 이미 있어 앞 번호는 빼고 (12-15 형진님), 줄 사이 간격만 둔다 */
   .text {
@@ -90,6 +117,13 @@
     margin: 0;
     line-height: 1.6;
     list-style: none;
+  }
+  .text li {
+    break-inside: avoid;
+  }
+  /* 글이 짧은 파츠는 통째로 한 장에 */
+  .keep {
+    break-inside: avoid;
   }
   .text li + li {
     margin-top: 1px;
