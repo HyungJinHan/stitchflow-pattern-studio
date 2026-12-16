@@ -45,11 +45,14 @@ interface Props {
   /** «크게 쓰기» — 화면 반은 글, 반은 도식 */
   wide?: boolean;
   onWide?: (v: boolean) => void;
+  /** «반복 줄여 쓰기» 로 바뀔 줄 수 — 0 이면 칩을 숨긴다 */
+  compactCount?: number;
+  onCompact?: () => void;
 }
 
 const TIPS_KEY = 'stitchflow:editorTips';
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact }: Props) {
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
   const setGuide = onGuide ?? setOwnGuide;
@@ -201,6 +204,16 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
               + {s.label}
             </button>
           ))}
+          {compactCount > 0 && onCompact && (
+            <button
+              type="button"
+              className={`${styles.chip} ${styles.compactChip}`}
+              onClick={onCompact}
+              title="누르면 바뀔 줄을 먼저 보여 드려요 — 풀어 쓴 반복을 ( … ) x 12 로 (코 순서는 그대로)"
+            >
+              ⇣ 반복 줄여 쓰기 · {compactCount}줄
+            </button>
+          )}
         </div>
       )}
       {view === 'text' && (

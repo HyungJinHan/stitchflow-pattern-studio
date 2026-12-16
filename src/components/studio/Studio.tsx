@@ -3,7 +3,7 @@
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { flushSync } from 'react-dom';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
 import { useInquiryBadge } from '@/hooks/useInquiryBadge';
@@ -26,6 +26,8 @@ import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
 import { chartInfo, chartLegend, lastStitches, startLabel } from '@/lib/crochet/chartMeta';
 import { joinedInto, partContext } from '@/lib/crochet/join';
+import { compactChanges, sameStitches } from '@/lib/crochet/compact';
+import { CompactDialog } from '@/components/dialogs/CompactDialog';
 import { computeLayout } from '@/lib/crochet/layout';
 import { memoLines, parsePattern } from '@/lib/crochet/parser';
 import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
@@ -86,6 +88,14 @@ export function Studio({ projectId }: { projectId: string }) {
 
   const parts = project?.data.parts;
   const parsed = useMemo(() => (part && parts ? parsePattern(part.text, partContext(parts, part.id)) : null), [part, parts]);
+  /** «반복 줄여 쓰기» 미리보기 — 입력을 따라가다 잠깐 멈췄을 때 계산 (글이 길어도 타자가 밀리지 않게) */
+  const deferredText = useDeferredValue(part?.text ?? '');
+  const compact = useMemo(
+    () => (part && parts ? compactChanges(deferredText, partContext(parts, part.id)) : { changes: [], keptRounds: [], memo: 0 }),
+    // 글 · 파츠가 바뀔 때만 (part 객체 전체가 아니라)
+    [deferredText, part?.id, parts],
+  );
+  const [compactOpen, setCompactOpen] = useState(false);
   /** 이 파트를 다리로 이어 시작하는 파트 (다리 파트에 안내를 붙인다) */
   const joinTargets = useMemo(() => (part && parts ? joinedInto(parts, part) : []), [part, parts]);
   /** 이 파트 도안에서 쓴 기호 (팔레트 맨 위) */
@@ -136,6 +146,23 @@ export function Studio({ projectId }: { projectId: string }) {
     window.addEventListener('afterprint', () => setPrintOpts((p) => ({ ...p, scope: 'all' })), { once: true });
     // 창이 닫히는 그림이 끝난 뒤에
     setTimeout(() => window.print(), 200);
+  };
+
+  /** 고른 줄만 반복으로 줄여 쓴다 — 실행 취소 기록에 한 단계로 (버튼으로 바꾼 글은 글칸의 글자 되돌리기가 모른다) */
+  const applyCompact = (indexes: number[]) => {
+    setCompactOpen(false);
+    if (!part || !parts) return;
+    const lines = part.text.split('\n');
+    const pick = new Set(indexes);
+    for (const c of compact.changes) if (pick.has(c.index) && lines[c.index] === c.before) lines[c.index] = c.after;
+    const next = lines.join('\n');
+    if (next === part.text) return;
+    if (!sameStitches(part.text, next, partContext(parts, part.id))) {
+      toast.error('바꾸면 코 순서가 달라져서 그대로 두었어요.');
+      return;
+    }
+    history.record(part.id, { text: next });
+    toast.success(`${indexes.length}줄을 반복으로 줄였어요`, { action: { label: '실행 취소', onClick: () => history.undo() } });
   };
 
   const save = async () => {
@@ -254,6 +281,8 @@ export function Studio({ projectId }: { projectId: string }) {
               onCursorRound={setFocusRound}
               wide={wide}
               onWide={setWide}
+              compactCount={deferredText === part.text ? compact.changes.length : 0}
+              onCompact={() => setCompactOpen(true)}
             />
           </aside>
 
@@ -299,6 +328,14 @@ export function Studio({ projectId }: { projectId: string }) {
       </div>
 
       <PrintSheet project={project} watermarkUrl={watermark.url} showSlip={showSlip} options={printOpts} />
+      <CompactDialog
+        open={compactOpen}
+        changes={compact.changes}
+        keptRounds={compact.keptRounds}
+        memo={compact.memo}
+        onClose={() => setCompactOpen(false)}
+        onApply={applyCompact}
+      />
       <PrintDialog
         open={printOpen}
         initial={printOpts}
