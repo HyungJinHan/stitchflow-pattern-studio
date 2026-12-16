@@ -131,6 +131,9 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
+.mirror[data-bad='error'] span {
+  text-decoration-color: var(--err);
+}
 
 .input {
   position: absolute;
@@ -184,6 +187,12 @@
 }
 .pop b {
   color: var(--warn);
+}
+.pop[data-status='error'] {
+  border-color: color-mix(in srgb, var(--err) 50%, var(--border));
+}
+.pop[data-status='error'] b {
+  color: var(--err);
 }
 .pop p {
   margin: 2px 0 0;

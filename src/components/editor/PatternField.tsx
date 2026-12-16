@@ -62,11 +62,11 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
               <div className={styles.gutter} data-status={m?.status}>
                 <Gutter mark={m} onOpen={() => setOpen(open === i ? null : i)} />
               </div>
-              <div className={styles.mirror} data-memo={m?.kind === 'memo' || undefined} data-bad={bad || undefined}>
+              <div className={styles.mirror} data-memo={m?.kind === 'memo' || undefined} data-bad={bad ? m.status : undefined}>
                 {line.length ? <span>{line}</span> : '​'}
               </div>
               {open === i && m && (
-                <div className={styles.pop} role="dialog" aria-label={`${m.label ?? `${i + 1}번째 줄`} 확인`}>
+                <div className={styles.pop} data-status={m.status} role="dialog" aria-label={`${m.label ?? `${i + 1}번째 줄`} 확인`}>
                   <b>{m.label ?? `${i + 1}번째 줄`}</b>
                   {m.messages.map((msg) => (
                     <p key={msg}>{msg}</p>
