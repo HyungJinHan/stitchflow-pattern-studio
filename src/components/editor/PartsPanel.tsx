@@ -31,18 +31,7 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
             + 파츠
           </Button>
         </div>
-        <div className={styles.tabs}>
-          {parts.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className={`${styles.tab} ${p.id === part.id ? styles.tabActive : ''}`}
-              onClick={() => onSelect(p.id)}
-            >
-              {p.name || '이름 없음'} <small>×{p.qty}</small>
-            </button>
-          ))}
-        </div>
+        <PartTabs parts={parts} activeId={part.id} onSelect={onSelect} />
         <div className={styles.row}>
           <Input
             className="h-7 flex-1 bg-secondary text-xs"
@@ -127,5 +116,24 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
         </div>
       </section>
     </>
+  );
+}
+
+/** 파츠 탭 — 작품 파츠 칸과 «크게 쓰기» 화면에서 같이 쓴다 */
+export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; activeId: string; onSelect: (id: string) => void; label?: string }) {
+  return (
+    <div className={styles.tabs} role="group" aria-label={label ?? '파츠 고르기'}>
+      {parts.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          className={`${styles.tab} ${p.id === activeId ? styles.tabActive : ''}`}
+          aria-pressed={p.id === activeId}
+          onClick={() => onSelect(p.id)}
+        >
+          {p.name || '이름 없음'} <small>×{p.qty}</small>
+        </button>
+      ))}
+    </div>
   );
 }

@@ -251,3 +251,11 @@
     display: none;
   }
 }
+
+/* 크게 쓰기 — 파츠 탭 한 줄 */
+.wideParts {
+  padding: 12px 14px 0;
+}
+.wideParts > div {
+  margin-bottom: 0;
+}
