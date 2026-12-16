@@ -2,6 +2,7 @@
   "name": "stitchflow-pattern-studio",
   "private": true,
   "version": "1.7.0",
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "next dev -p 4310",
     "build": "next build",
