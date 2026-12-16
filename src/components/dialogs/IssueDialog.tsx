@@ -213,11 +213,13 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
                 <div className={s.filters} role="group" aria-label="문의 거르기">
                   {INQUIRY_FILTERS.map((f) => {
                     const inGroup = issues.filter((i) => matchesFilter(i, f.value));
-                    const hasNew = inGroup.some((i) => hasNewReply(i, seen[i.number]));
+                    // 새 답변 점은 문의마다 한 번만 — 지금 목록에 보이는 문의는 그 줄에, 안 보이는 문의만 그 거르기에.
+                    // «전체» 는 다른 두 거르기를 합친 것이라 점을 달지 않는다
+                    const hasNew = f.value !== 'all' && inGroup.some((i) => hasNewReply(i, seen[i.number]) && !matchesFilter(i, filter));
                     return (
                       <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
                         {f.label} <span className={s.filterCount}>{inGroup.length}</span>
-                        {hasNew && filter !== f.value && <span className={s.dot} aria-label="새 답변 있음" />}
+                        {hasNew && <span className={s.dot} aria-label="새 답변 있음" />}
                       </button>
                     );
                   })}
