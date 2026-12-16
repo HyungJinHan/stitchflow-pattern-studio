@@ -229,3 +229,32 @@ describe('computeLayout - 사각 모티브 모서리', () => {
     expect(a.rounds[0].stitches.every((s) => Number.isFinite(s.x))).toBe(true);
   });
 });
+
+describe('computeLayout - 손볼 자리', () => {
+  it('사각 모티브: 모서리가 없는 단도 아래 단의 이음선 방향을 이어 간다 (이음선이 꺾이지 않는다)', () => {
+    const l = computeLayout(parsePattern('시작: 사슬 4코\n1단: *한길긴뜨기 3, 사슬 2* x 4 (12코)\n2단: 한길긴뜨기 20코 (21코)'), {
+      shape: 'square',
+      join: 'joined',
+    });
+    const angle = (r: number) => {
+      const c = l.rounds[r].turning.at(-1)!;
+      return Math.atan2(c.y, c.x);
+    };
+    expect(Math.abs(angle(1) - angle(0))).toBeLessThan(0.05);
+  });
+
+  it('단 번호가 코 기호와 겹치지 않는다 (코가 촘촘한 타원)', () => {
+    const l = computeLayout(parsePattern('시작: 사슬 6코\n1단: 짧은뜨기 5코, 3코 늘리기 1, 짧은뜨기 4코, 늘리기 1 (14코)'), {
+      shape: 'oval',
+      join: 'joined',
+    });
+    for (const r of l.rounds) {
+      const { x, y, text } = r.label;
+      const hw = text.length * 3 + 1;
+      for (const s of r.stitches) {
+        const overlap = Math.abs(s.x - (x - hw)) < hw + 5 && Math.abs(s.y - (y - 3.5)) < 9.5;
+        expect(overlap).toBe(false);
+      }
+    }
+  });
+});

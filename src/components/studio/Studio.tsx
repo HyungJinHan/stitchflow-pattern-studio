@@ -49,6 +49,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const [yarn, setYarn] = useState('#2563eb');
   const [useYarn, setUseYarn] = useState(false);
   const [zoom, setZoom] = useState(1.4);
+  const stageRef = useRef<HTMLDivElement>(null);
   const [issueOpen, setIssueOpen] = useState(false);
   const inquiryCount = useInquiryBadge();
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -95,6 +96,16 @@ export function Studio({ projectId }: { projectId: string }) {
   );
   /** 단마다 적힌 줄 번호 — 서술형 도안 줄 옆 단 표시 */
   const roundLines = useMemo(() => parsed?.rounds.map((r) => r.line) ?? [], [parsed]);
+
+  // 휴대폰처럼 좁은 화면: 파츠를 열거나 모양을 바꾸면 도식이 화면 너비에 맞게 배율을 고른다 (그 뒤 ± 는 그대로)
+  const fitKey = part ? `${part.id}:${part.shape}` : '';
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || !layout || el.clientWidth >= 640) return;
+    const fit = Math.floor(((el.clientWidth - 48) / layout.viewBox[2]) * 10) / 10;
+    setZoom(Math.min(1.4, Math.max(0.5, fit)));
+    // 파츠 · 모양이 바뀔 때만 맞춘다
+  }, [fitKey]);
 
   const onChartAction = useChartActions(part, updatePart, show, useYarn ? yarn : undefined);
   const { exporting, exportChart } = useChartExport(svgRef);
@@ -241,8 +252,8 @@ export function Studio({ projectId }: { projectId: string }) {
 
             <div className={styles.canvasBody}>
               <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} />
-              <div className={styles.stage}>
-                <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} highlight={focusRound} />
+              <div className={styles.stage} ref={stageRef}>
+                <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} highlight={focusRound} paint={useYarn ? yarn : null} />
               </div>
             </div>
 
@@ -251,7 +262,7 @@ export function Studio({ projectId }: { projectId: string }) {
                 <b>{part.name}</b> · {report.rounds.length}단 · 마지막 단 {lastStitches(report)}코
               </span>
               <span className={styles.legend}>
-                {part.join === 'spiral' && part.shape !== 'flat' ? (
+                {part.join === 'spiral' || part.shape === 'flat' ? (
                   chartLegend(part, showSlip)
                 ) : (
                   <>

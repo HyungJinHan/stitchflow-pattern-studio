@@ -26,7 +26,7 @@ export function ChartToolbar(p: Props) {
   return (
     <div className={styles.toolbar}>
       <div className={styles.group}>
-        <label className={styles.yarn} title="체크하면 수정한 코에 실 색상을 칠합니다">
+        <label className={styles.yarn} title="켜면 칠하기 모드 — 코를 누르면 기호는 그대로 두고 색만 칠합니다">
           <Checkbox checked={p.useYarn} onCheckedChange={(v) => p.onUseYarn(v === true)} />
           실 색상
           <input type="color" value={p.yarn} onChange={(e) => p.onYarn(e.target.value)} />
@@ -39,13 +39,15 @@ export function ChartToolbar(p: Props) {
           빼뜨기 표시
         </label>
         <span className={styles.sep} />
-        <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1)))} aria-label="축소">
-          −
-        </Button>
-        <span className={styles.zoom}>{Math.round(p.zoom * 100)}%</span>
-        <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label="확대">
-          +
-        </Button>
+        <span className={styles.zoomGroup}>
+          <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1)))} aria-label="축소">
+            −
+          </Button>
+          <span className={styles.zoom}>{Math.round(p.zoom * 100)}%</span>
+          <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label="확대">
+            +
+          </Button>
+        </span>
       </div>
       <div className={styles.help}>
         {p.tool ? (
@@ -54,6 +56,10 @@ export function ChartToolbar(p: Props) {
             <Button variant="ghost" size="sm" onClick={p.onClearTool}>
               선택 해제
             </Button>
+          </>
+        ) : p.useYarn ? (
+          <>
+            <b>🖌 칠하기</b> — 코를 누르거나 끌면 색칠 · 단 번호를 누르면 그 단 전체 · 같은 색을 다시 누르면 지우기
           </>
         ) : (
           <>기호를 끌어다 코 위(교체)·코 사이 +(끼워넣기)·바깥 점선(새 단)에 놓기 · 클릭: 기호 순환 · 우클릭: 삭제</>
