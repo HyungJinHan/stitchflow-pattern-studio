@@ -10,6 +10,7 @@ const DELAY = 200;
 const SKIP = 300;
 
 interface Tip {
+  key: number;
   text: string;
   rect: DOMRect;
 }
@@ -30,6 +31,7 @@ export function TipLayer() {
     let shownAt = 0;
     let hiddenAt = 0;
     let open = false;
+    let seq = 0;
 
     const hide = () => {
       window.clearTimeout(timer);
@@ -42,7 +44,7 @@ export function TipLayer() {
       if (!text) return;
       open = true;
       shownAt = Date.now();
-      setTip({ text, rect: el.getBoundingClientRect() });
+      setTip({ key: ++seq, text, rect: el.getBoundingClientRect() });
     };
     const target = (el: Element | null) => {
       if (el === cur) return;
@@ -120,11 +122,14 @@ export function TipLayer() {
 
   if (!tip) return null;
   return createPortal(
+    // transition-none: duration 만 주면 transition-property 기본값(all) 때문에 left/top 까지 움직여
+    // 화면 왼쪽 위에서 날아오는 것처럼 보였다. 말풍선마다 key 를 바꿔 나타나는 효과만 새로 준다.
     <div
+      key={tip.key}
       ref={box}
       role="tooltip"
       data-slot="tip-layer"
-      className="pointer-events-none fixed z-[100] w-max max-w-[min(22rem,calc(100vw-16px))] rounded-md bg-foreground px-3 py-1.5 text-xs leading-relaxed whitespace-pre-line text-background duration-100 animate-in fade-in-0 zoom-in-95"
+      className="pointer-events-none fixed z-[100] w-max max-w-[min(22rem,calc(100vw-16px))] rounded-md bg-foreground px-3 py-1.5 text-xs leading-relaxed whitespace-pre-line text-background transition-none animate-in fade-in-0 zoom-in-95"
       style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: 'hidden' }}
     >
       {tip.text}
