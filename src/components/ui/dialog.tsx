@@ -3,6 +3,7 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
@@ -70,6 +71,7 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const tc = useTranslations('common')
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -90,7 +92,7 @@ function DialogContent({
             className="absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]"
           >
             <XIcon />
-            <span className="sr-only">닫기</span>
+            <span className="sr-only">{tc('close')}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>

@@ -27,6 +27,7 @@ interface Props {
  */
 export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, startLabel }: Props) {
   const t = useTranslations('parts');
+  const tc = useTranslations('common');
   const confirm = useConfirm();
   const part = parts.find((p) => p.id === activeId) ?? parts[0];
   const [open, setOpen] = useState(false);
@@ -51,7 +52,7 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
       <PartTabs parts={parts} activeId={part.id} onSelect={onSelect} label={t('pick')} />
       <button type="button" className={styles.partSummary} aria-expanded={open} onClick={() => setOpen((v) => !v)} data-tip={t('settingsTip')} data-part-summary="">
         <span className={styles.partSummaryText}>
-          <b>{SHAPE_LABEL[part.shape]}</b>
+          <b>{tc(`shape.${part.shape}`)}</b>
           {finish && <> · {finish}</>}
           {startLabel !== SHAPE_LABEL[part.shape] && <span className={styles.partStart}>{startLabel}</span>}
         </span>
@@ -111,7 +112,7 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
               <SelectContent>
                 {(Object.keys(SHAPE_LABEL) as Shape[]).map((s) => (
                   <SelectItem key={s} value={s}>
-                    {SHAPE_LABEL[s]}
+                    {tc(`shape.${s}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -137,8 +138,9 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
 
 /** 파츠 탭 — 작품 파츠 칸과 «크게 쓰기» 화면에서 같이 쓴다 */
 export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; activeId: string; onSelect: (id: string) => void; label?: string }) {
+  const t = useTranslations('parts');
   return (
-    <div className={styles.tabs} role="group" aria-label={label ?? '파츠 고르기'}>
+    <div className={styles.tabs} role="group" aria-label={label ?? t('pick')}>
       {parts.map((p) => (
         <button
           key={p.id}
@@ -147,7 +149,7 @@ export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; 
           aria-pressed={p.id === activeId}
           onClick={() => onSelect(p.id)}
         >
-          {p.name || '이름 없음'} <small>×{p.qty}</small>
+          {p.name || t('unnamed')} <small>×{p.qty}</small>
         </button>
       ))}
     </div>

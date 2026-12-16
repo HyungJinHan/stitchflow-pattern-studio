@@ -8,6 +8,7 @@ import { STITCHES, STITCH_GROUPS, aliasesOf, glyphHeight } from '@/lib/crochet/s
 import type { StitchId } from '@/lib/crochet/types';
 import { Dialog } from './Dialog';
 import styles from './GuideDialog.module.css';
+import { useTranslations } from 'next-intl';
 
 export type GuideTopic = 'top' | 'warnings' | 'stitches';
 
@@ -36,6 +37,7 @@ function countNote(sym: StitchId): string {
 
 /** 서술형 도안 작성법 매뉴얼 — 노션 문서처럼: 왼쪽 목차(읽는 곳 표시) · 강조 상자 · 코드 블록 · 접는 목록 */
 export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
+  const tg = useTranslations('guideUi');
   const body = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(TOC[0].id);
   /** 목차를 눌러 움직이는 동안은 누른 곳을 그대로 표시 */
@@ -79,10 +81,10 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title="작성법 매뉴얼" wide fullOnMobile>
+    <Dialog open={open} onClose={onClose} title={tg('title')} wide fullOnMobile>
       <div className={styles.layout}>
-        <nav className={styles.toc} aria-label="목차">
-          <div className={styles.tocLabel}>목차</div>
+        <nav className={styles.toc} aria-label={tg('toc')}>
+          <div className={styles.tocLabel}>{tg('toc')}</div>
           <TocList active={active} onPick={jump} />
         </nav>
 
@@ -94,14 +96,14 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
             <b>{shortOf(active)}</b>
           </span>
           <button type="button" className={styles.mtoc} onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet}>
-            ☰ 목차
+            {tg('tocButton')}
           </button>
         </div>
         {sheet && (
           <div className={styles.sheetBack} onClick={() => setSheet(false)}>
-            <div className={styles.sheet} role="dialog" aria-label="목차" onClick={(e) => e.stopPropagation()}>
+            <div className={styles.sheet} role="dialog" aria-label={tg('toc')} onClick={(e) => e.stopPropagation()}>
               <div className={styles.grip} aria-hidden />
-              <div className={styles.sheetTitle}>목차</div>
+              <div className={styles.sheetTitle}>{tg('toc')}</div>
               <TocList
                 active={active}
                 onPick={(id, target) => {
@@ -176,6 +178,7 @@ function Callout({ icon, tone = 'info', children }: { icon: string; tone?: 'info
 }
 
 function Section({ sec, onInsert }: { sec: GuideSection; onInsert: (code: string) => void }) {
+  const tg = useTranslations('guideUi');
   return (
     <section id={`guide-${sec.id}`} className={styles.section}>
       <h3>{sec.title}</h3>
@@ -192,9 +195,9 @@ function Section({ sec, onInsert }: { sec: GuideSection; onInsert: (code: string
       {sec.examples.map((ex) => (
         <div key={ex.code} className={styles.code}>
           <div className={styles.codeBar}>
-            <span className={styles.note}>{ex.note ?? '예시'}</span>
-            <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} data-tip="도안 입력란의 지금 줄 아래에 넣습니다">
-              + 넣기
+            <span className={styles.note}>{ex.note ?? tg('example')}</span>
+            <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} data-tip={tg('insertTip')}>
+              {tg('insert')}
             </Button>
           </div>
           <pre>{ex.code}</pre>
@@ -205,6 +208,7 @@ function Section({ sec, onInsert }: { sec: GuideSection; onInsert: (code: string
 }
 
 function Stitches() {
+  const tg = useTranslations('guideUi');
   return (
     <section id="guide-stitches" className={styles.section}>
       <h3>코 이름</h3>
@@ -213,10 +217,10 @@ function Stitches() {
         <table className={styles.table}>
           <thead>
             <tr>
-              <th>기호</th>
-              <th>코</th>
-              <th>이렇게 적어도 됩니다</th>
-              <th>콧수</th>
+              <th>{tg('th.symbol')}</th>
+              <th>{tg('th.stitch')}</th>
+              <th>{tg('th.aliases')}</th>
+              <th>{tg('th.count')}</th>
             </tr>
           </thead>
           <tbody>
@@ -250,6 +254,7 @@ function Stitches() {
 }
 
 function Warnings() {
+  const tg = useTranslations('guideUi');
   return (
     <section id="guide-warnings" className={styles.section}>
       <h3>경고가 뜰 때</h3>
@@ -262,16 +267,16 @@ function Warnings() {
           <div className={styles.toggleBody}>
             <p>{w.why}</p>
             <p>
-              <b>고치는 법</b> {w.fix}
+              <b>{tg('fix')}</b> {w.fix}
             </p>
             {w.wrong && (
               <div className={styles.compare}>
                 <div>
-                  <span className={styles.bad}>틀린 예</span>
+                  <span className={styles.bad}>{tg('bad')}</span>
                   <pre>{w.wrong}</pre>
                 </div>
                 <div>
-                  <span className={styles.good}>고친 예</span>
+                  <span className={styles.good}>{tg('good')}</span>
                   <pre>{w.right}</pre>
                 </div>
               </div>

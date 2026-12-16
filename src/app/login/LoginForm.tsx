@@ -7,8 +7,10 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/client/api';
 import styles from './login.module.css';
+import { useTranslations } from 'next-intl';
 
 export function LoginForm() {
+  const t = useTranslations('login');
   const params = useSearchParams();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -37,10 +39,10 @@ export function LoginForm() {
           }
         }}
       >
-        <h1>🧶 뜨개노트</h1>
-        <p>내 뜨개 도안을 기호 도안으로 정리하고 기록하는 곳</p>
+        <h1>{t('title')}</h1>
+        <p>{t('lead')}</p>
         <label className={styles.label}>
-          아이디
+          {t('username')}
           <Input className="h-10 bg-secondary text-sm"
             autoFocus
             autoComplete="username"
@@ -51,12 +53,12 @@ export function LoginForm() {
           />
         </label>
         <label className={styles.label}>
-          비밀번호
+          {t('password')}
           <Input className="h-10 bg-secondary text-sm" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {err && <p className={styles.err}>{err}</p>}
         <Button disabled={busy || !username || !password}>
-          {busy ? '확인 중…' : '로그인'}
+          {busy ? t('checking') : t('submit')}
         </Button>
       </form>
       <Copyright className="pb-0" />

@@ -5,6 +5,7 @@ import type { ChartAction } from '@/components/chart/ChartCanvas';
 import { addRound, cycleStitch, deleteStitch, insertStitch, replaceStitch, type EditState } from '@/lib/crochet/edit';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { Part } from '@/lib/crochet/types';
+import { useTranslations } from 'next-intl';
 
 /** 도안 위 동작(클릭 · 끌어 놓기 · 삭제 · 새 단)을 파츠 도안 글에 반영한다 */
 export function useChartActions(
@@ -14,6 +15,7 @@ export function useChartActions(
   /** 실 색상을 켰을 때만 색 — 코를 누르면 칠하기, 기호를 놓으면 바꾸며 칠하기 */
   color: string | undefined,
 ) {
+  const t = useTranslations('studio');
   const applyEdit = useCallback(
     (fn: (s: EditState) => EditState, msg?: string) => {
       if (!part) return;
@@ -39,23 +41,23 @@ export function useChartActions(
             else colors[k] = color;
           }
           updatePart(part.id, { colors });
-          if (a.what || a.keys.length > 1) show(`${a.what ? `${a.what} ` : ''}${a.keys.length}코 ${a.erase ? '색 지움' : '칠함'}`);
+          if (a.what || a.keys.length > 1) show(a.what ? t(a.erase ? 'eraseWhat' : 'paintWhat', { what: a.what, count: a.keys.length }) : t(a.erase ? 'eraseCount' : 'paintCount', { count: a.keys.length }));
           break;
         }
         case 'drop':
-          applyEdit((s) => replaceStitch(s, a.r, a.s, a.sym, color), `${a.r + 1}단 ${a.s + 1}번째 → ${STITCHES[a.sym].name}`);
+          applyEdit((s) => replaceStitch(s, a.r, a.s, a.sym, color), t('editDrop', { r: a.r + 1, s: a.s + 1, name: STITCHES[a.sym].name }));
           break;
         case 'insert':
-          applyEdit((s) => insertStitch(s, a.r, a.after, a.sym), `${a.r + 1}단에 ${STITCHES[a.sym].name} 끼워넣기`);
+          applyEdit((s) => insertStitch(s, a.r, a.after, a.sym), t('editInsert', { r: a.r + 1, name: STITCHES[a.sym].name }));
           break;
         case 'delete':
-          applyEdit((s) => deleteStitch(s, a.r, a.s), `${a.r + 1}단 ${a.s + 1}번째 코 삭제`);
+          applyEdit((s) => deleteStitch(s, a.r, a.s), t('editDelete', { r: a.r + 1, s: a.s + 1 }));
           break;
         case 'addRound':
-          applyEdit((s) => addRound(s, a.sym), `새 단 추가 (${STITCHES[a.sym].name})`);
+          applyEdit((s) => addRound(s, a.sym), t('editAddRound', { name: STITCHES[a.sym].name }));
           break;
       }
     },
-    [applyEdit, color, part, updatePart, show],
+    [applyEdit, color, part, updatePart, show, t],
   );
 }

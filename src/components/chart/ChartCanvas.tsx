@@ -6,6 +6,7 @@ import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { StitchGlyph } from './StitchGlyph';
 import styles from './ChartCanvas.module.css';
+import { useTranslations } from 'next-intl';
 
 export type ChartAction =
   | { type: 'drop'; r: number; s: number; sym: StitchId }
@@ -44,6 +45,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
   { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true, highlight = null, paint = null },
   ref,
 ) {
+  const t = useTranslations('chart');
   const [over, setOver] = useState<string | null>(null);
   const painting = !!paint && !tool && interactive;
   // 끌어서 칠하기 — 누르는 동안 지나간 코를 모았다가 손을 떼면 한 번에 (되돌리기도 한 번)
@@ -78,7 +80,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
     let what: string;
     if (e.altKey) {
       keys = all.filter((x) => x.sym === st.sym).map(keyOf);
-      what = `${STITCHES[st.sym].name} 전체`;
+      what = t('allOf', { name: STITCHES[st.sym].name });
     } else {
       const from = all.findIndex((x) => keyOf(x) === anchorRef.current);
       if (from < 0) return false; // 시작 코가 없으면 그냥 한 코 칠하기
@@ -95,7 +97,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
     if (!round || !paint) return;
     const keys = round.stitches.map((st) => `${st.r}-${st.s}`);
     const erase = keys.every((k) => colors[k] === paint);
-    onAction?.({ type: 'paint', keys, erase, what: `${round.number}단` });
+    onAction?.({ type: 'paint', keys, erase, what: t('roundWhat', { n: round.number }) });
   };
   const [vx, vy, vw, vh] = layout.viewBox;
   const dropProps = (key: string, onDrop: (sym: StitchId) => void) =>
@@ -125,7 +127,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
       height={vh * zoom}
       xmlns="http://www.w3.org/2000/svg"
       role="img"
-      aria-label="코바늘 기호 도안"
+      aria-label={t('label')}
     >
       <g className={styles.guides}>
         {layout.rounds.map((r) => (
@@ -276,7 +278,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
         >
           <path d={layout.newRound.path} />
           <text x={layout.newRound.x} y={layout.newRound.y}>
-            + 새 단 추가
+            {t('newRound')}
           </text>
         </g>
       )}
@@ -298,6 +300,7 @@ function PaintLabel({
   number: number;
   onClick: () => void;
 }) {
+  const t = useTranslations('chart');
   const num = String(number);
   const half = (num.length * DIGIT_W) / 2;
   const arrowRight = label.text.endsWith('→');
@@ -307,7 +310,7 @@ function PaintLabel({
   else if (label.anchor === 'start') cx = label.x + (arrowLeft ? ARROW_GAP : 0) + half;
   const cy = label.y - 3.5;
   return (
-    <g className={styles.labelPaint} onClick={onClick} data-tip={`${number}단 전체 칠하기`}>
+    <g className={styles.labelPaint} onClick={onClick} data-tip={t('paintRound', { n: number })}>
       <circle cx={cx} cy={cy} r={Math.max(9, half + 4)} />
       <text className={styles.label} x={cx} y={label.y} textAnchor="middle">
         {num}

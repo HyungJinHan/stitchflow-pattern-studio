@@ -7,6 +7,7 @@ import { patternTextFocused, requestInsertStitch } from '@/lib/client/patternIns
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, glyphHeight } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './SymbolPalette.module.css';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   tool: StitchId | null;
@@ -30,6 +31,7 @@ const DEFAULT_OPEN: Record<string, boolean> = { used: true, basic: true, incdec:
  *  - 좁은 화면(휴대폰)은 이모지 키보드처럼 위에 분류 탭, 아래에 고른 분류의 기호 한 줄 (12-14 형진님 권장안)
  */
 export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
+  const t = useTranslations('editor');
   const [open, setOpen] = useState(DEFAULT_OPEN);
   /** null = 아직 고른 적 없음 → «이 도안»(없으면 «기본») */
   const [tab, setTab] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
   };
 
   const usedSyms = ALL_SYMS.filter((s) => used.includes(s));
-  const groups = [...(usedSyms.length ? [{ id: 'used', title: '이 도안', syms: usedSyms }] : []), ...STITCH_GROUPS];
+  const groups = [...(usedSyms.length ? [{ id: 'used', title: t('paletteUsed'), syms: usedSyms }] : []), ...STITCH_GROUPS];
   const current = groups.find((g) => g.id === tab) ?? groups[0];
 
   const item = (sym: StitchId) => (
@@ -88,7 +90,7 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
         if (requestInsertStitch(sym)) return;
         onToolChange(tool === sym ? null : sym);
       }}
-      data-tip={`${STITCHES[sym].name}: 끌어서 놓거나 눌러서 고르세요. 서술형 도안에 커서가 있으면 글에 들어가요`}
+      data-tip={t('paletteTip', { name: STITCHES[sym].name })}
     >
       <svg width="30" height="30" viewBox="-15 -15 30 30" aria-hidden>
         <StitchGlyph sym={sym} h={glyphHeight(sym)} spread={12} />
@@ -101,7 +103,7 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
     <>
       {/* 좁은 화면: 분류 탭 + 기호 한 줄 */}
       <div className={styles.mobile}>
-        <div className={styles.tabs} role="tablist" aria-label="기호 분류">
+        <div className={styles.tabs} role="tablist" aria-label={t('paletteGroups')}>
           {groups.map((g) => (
             <button
               key={g.id}
@@ -122,7 +124,7 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
       </div>
       {/* 넓은 화면: 세로 팔레트, 분류를 접고 펼친다 */}
       <div className={styles.palette}>
-        <div className={styles.title}>기호</div>
+        <div className={styles.title}>{t('paletteTitle')}</div>
         {groups.map((g) => (
           <section key={g.id} className={styles.group}>
             <button type="button" className={styles.groupHead} aria-expanded={!!open[g.id]} onClick={() => toggle(g.id)}>

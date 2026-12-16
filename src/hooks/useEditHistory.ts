@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import type { Part } from '@/lib/crochet/types';
+import { useTranslations } from 'next-intl';
 
 type Patch = Partial<Part>;
 interface Step {
@@ -37,6 +38,7 @@ export function useEditHistory(
   /** 되돌리는 변경이 다른 파츠 것이면 그 파츠를 연다 (안 보이는 곳이 바뀌지 않게) */
   select: (id: string) => void,
 ) {
+  const t = useTranslations('studio');
   const undoRef = useRef<Step[]>([]);
   const redoRef = useRef<Step[]>([]);
   // 버튼 상태를 다시 그리기 위한 값
@@ -65,7 +67,7 @@ export function useEditHistory(
       const dst = from === 'undo' ? redoRef : undoRef;
       const step = src.current.at(-1);
       if (!step) {
-        show(from === 'undo' ? '실행 취소할 변경이 없어요' : '다시 실행할 변경이 없어요');
+        show(from === 'undo' ? t('nothingUndo') : t('nothingRedo'));
         return;
       }
       const part = partsRef.current?.find((p) => p.id === step.id);
@@ -74,7 +76,7 @@ export function useEditHistory(
         undoRef.current = [];
         redoRef.current = [];
         bump();
-        show('그사이 도안 글이 바뀌어서 도식 변경을 되돌릴 수 없어요');
+        show(t('historyBroken'));
         return;
       }
       src.current = src.current.slice(0, -1);
@@ -82,9 +84,9 @@ export function useEditHistory(
       bump();
       select(step.id);
       updatePart(step.id, from === 'undo' ? step.before : step.after);
-      show(from === 'undo' ? `실행 취소 · ${part.name}` : `다시 실행 · ${part.name}`);
+      show(from === 'undo' ? t('undone', { name: part.name }) : t('redone', { name: part.name }));
     },
-    [updatePart, show, select],
+    [updatePart, show, select, t],
   );
 
   const clear = useCallback(() => {

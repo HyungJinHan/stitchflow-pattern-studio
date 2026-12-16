@@ -2,6 +2,7 @@
 
 import { useConfirm } from '@/components/ui/confirm';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { useOnline } from '@/hooks/useOnline';
 import { api, type AppConfig, type Me, type ProjectSummary } from '@/lib/client/api';
@@ -11,6 +12,8 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** 작품 목록 화면의 데이터: 목록 · 설정 · 로그인 정보, 새 작품 · 삭제 */
 export function useGallery() {
   const router = useRouter();
+  const t = useTranslations('gallery');
+  const tc = useTranslations('common');
   const confirm = useConfirm();
   const online = useOnline();
   const [items, setItems] = useState<ProjectSummary[] | null>(null);
@@ -41,7 +44,7 @@ export function useGallery() {
   const create = async () => {
     setBusy(true);
     try {
-      const p = await api.createProject('새 작품');
+      const p = await api.createProject(t('newTitle'));
       router.push(`/projects/${p.id}`);
     } catch (e) {
       setError(message(e));
@@ -51,9 +54,9 @@ export function useGallery() {
 
   const remove = async (p: ProjectSummary) => {
     const ok = await confirm({
-      title: `'${p.title}' 작품을 삭제할까요?`,
-      description: '사진도 함께 지워지며 되돌릴 수 없습니다.',
-      action: '삭제',
+      title: t('deleteTitle', { title: p.title }),
+      description: t('deleteDesc'),
+      action: tc('delete'),
       destructive: true,
     });
     if (!ok) return;

@@ -7,8 +7,10 @@ import { useEffect, useState } from 'react';
 import { api, type Me } from '@/lib/client/api';
 import { PASSWORD_MIN } from '@/lib/auth/rules';
 import styles from '../../login/login.module.css';
+import { useTranslations } from 'next-intl';
 
 export function PasswordForm() {
+  const t = useTranslations('password');
   const [me, setMe] = useState<Me | null>(null);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -43,40 +45,40 @@ export function PasswordForm() {
           }
         }}
       >
-        <h1>비밀번호 변경</h1>
-        {me?.username && <p>아이디: {me.username}</p>}
+        <h1>{t('title')}</h1>
+        {me?.username && <p>{t('username', { name: me.username })}</p>}
         {me?.mustChangePassword && (
           <p className={styles.notice}>
-            처음 발급된 임시 비밀번호로 로그인했습니다.
+            {t('temp1')}
             <br />
-            새 비밀번호를 정해야 스튜디오를 쓸 수 있습니다.
+            {t('temp2')}
           </p>
         )}
         <label className={styles.label}>
-          지금 비밀번호{me?.mustChangePassword ? ' (임시 비밀번호)' : ''}
+          {me?.mustChangePassword ? t('currentTemp') : t('current')}
           <Input className="h-10 bg-secondary text-sm" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />
         </label>
         <label className={styles.label}>
-          새 비밀번호
+          {t('next')}
           <Input className="h-10 bg-secondary text-sm" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
         </label>
         <label className={styles.label}>
-          새 비밀번호 확인
+          {t('confirm')}
           <Input className="h-10 bg-secondary text-sm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </label>
         <ul className={styles.rules}>
-          <li className={next.length >= PASSWORD_MIN ? styles.ok : ''}>{PASSWORD_MIN}자 이상</li>
-          <li>지금 비밀번호 · 아이디와 다르게</li>
-          <li className={confirm && !mismatch ? styles.ok : ''}>두 번 똑같이 입력</li>
+          <li className={next.length >= PASSWORD_MIN ? styles.ok : ''}>{t('ruleMin', { min: PASSWORD_MIN })}</li>
+          <li>{t('ruleDiff')}</li>
+          <li className={confirm && !mismatch ? styles.ok : ''}>{t('ruleTwice')}</li>
         </ul>
-        {mismatch && <p className={styles.err}>새 비밀번호와 확인이 다릅니다.</p>}
+        {mismatch && <p className={styles.err}>{t('mismatch')}</p>}
         {err && <p className={styles.err}>{err}</p>}
         <Button disabled={busy || !current || next.length < PASSWORD_MIN || next !== confirm}>
-          {busy ? '바꾸는 중…' : '비밀번호 변경'}
+          {busy ? t('saving') : t('submit')}
         </Button>
         {me && !me.mustChangePassword && (
           <a className={styles.back} href="/">
-            ← 스튜디오로 돌아가기
+            {t('back')}
           </a>
         )}
       </form>

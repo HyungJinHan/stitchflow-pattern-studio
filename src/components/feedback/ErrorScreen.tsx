@@ -12,19 +12,22 @@ interface Props {
   children?: React.ReactNode;
   /** 문의할 때 알려줄 오류 번호 */
   reference?: string;
+  /** 코드 · 오류 번호 앞 말 — 번역 공급자 밖(global-error)에서도 쓰므로 글자로 받는다 */
+  codeLabel?: string;
+  referenceLabel?: string;
   /** 화면 전체가 아니라 다른 화면 안의 한 칸으로 (작품 목록 자리 등) */
   compact?: boolean;
 }
 
 /** 오류 화면 — 뜨개 도안 그림(놓친 코 / 엉킨 실)과 함께 무엇이 잘못됐고 어떻게 하면 되는지 */
-export function ErrorScreen({ code, title, message, art, children, reference, compact }: Props) {
+export function ErrorScreen({ code, title, message, art, children, reference, compact, codeLabel, referenceLabel = '오류 번호' }: Props) {
   const Wrap = compact ? 'section' : 'main';
   return (
     <Wrap className={compact ? styles.compact : styles.screen} role={compact ? 'alert' : undefined}>
       <div className={styles.card}>
         <div className={styles.art}>{art === 'dropped' ? <DroppedStitch /> : <TangledYarn />}</div>
         {code && (
-          <p className={styles.code} aria-label={`오류 ${code}`}>
+          <p className={styles.code} aria-label={codeLabel ?? `오류 ${code}`}>
             {code.split('').map((c, i) =>
               c === '0' ? (
                 <svg key={i} className={styles.chain} viewBox="-12 -18 24 36" aria-hidden>
@@ -41,7 +44,7 @@ export function ErrorScreen({ code, title, message, art, children, reference, co
         <h1 className={styles.title}>{title}</h1>
         <div className={styles.message}>{message}</div>
         {children && <div className={styles.actions}>{children}</div>}
-        {reference && <p className={styles.reference}>오류 번호 {reference}</p>}
+        {reference && <p className={styles.reference}>{referenceLabel} {reference}</p>}
       </div>
     </Wrap>
   );
