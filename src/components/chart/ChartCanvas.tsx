@@ -65,6 +65,31 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
     if (stroke?.keys.includes(key)) return stroke.erase ? undefined : (paint ?? undefined);
     return colors[key];
   };
+  /** Shift+클릭 범위의 시작 코 — 마지막으로 그냥 누른 코 */
+  const anchorRef = useRef<string | null>(null);
+  /** 키를 누른 채 클릭: Alt(⌥) = 같은 기호 모두 · Shift = 마지막으로 누른 코부터 여기까지. 처리했으면 true */
+  const paintWithKeys = (e: React.PointerEvent, r: number, s: number): boolean => {
+    if (!paint || (!e.altKey && !e.shiftKey)) return false;
+    const all = layout.rounds.flatMap((rd) => rd.stitches);
+    const st = all.find((x) => x.r === r && x.s === s);
+    if (!st) return false;
+    const keyOf = (x: { r: number; s: number }) => `${x.r}-${x.s}`;
+    let keys: string[];
+    let what: string;
+    if (e.altKey) {
+      keys = all.filter((x) => x.sym === st.sym).map(keyOf);
+      what = `${STITCHES[st.sym].name} 전체`;
+    } else {
+      const from = all.findIndex((x) => keyOf(x) === anchorRef.current);
+      if (from < 0) return false; // 시작 코가 없으면 그냥 한 코 칠하기
+      const to = all.indexOf(st);
+      keys = all.slice(Math.min(from, to), Math.max(from, to) + 1).map(keyOf);
+      what = '';
+    }
+    const erase = keys.every((k) => colors[k] === paint);
+    onAction?.({ type: 'paint', keys, erase, ...(what ? { what } : {}) });
+    return true;
+  };
   const paintRound = (r: number) => {
     const round = layout.rounds.find((x) => x.r === r);
     if (!round || !paint) return;
@@ -167,6 +192,8 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                     ? (e) => {
                         if (e.button !== 0) return;
                         e.preventDefault();
+                        if (paintWithKeys(e, st.r, st.s)) return;
+                        anchorRef.current = key;
                         setStroke({ keys: [key], erase: colors[key] === paint });
                       }
                     : undefined
