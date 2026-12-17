@@ -4,7 +4,7 @@ import type { PatternStart, StitchToken } from './types';
 
 // 구조화된 도안 → 서술형 텍스트 (parsePattern 과 왕복 가능해야 한다)
 
-const tokenKey = (t: StitchToken) => `${t.sym}${t.loop ? ':' + t.loop : ''}`;
+const tokenKey = (t: StitchToken) => `${t.sym}${t.loop ? ':' + t.loop : ''}${t.space ? '@' : ''}`;
 
 /** 서술형 도안에서 흔히 쓰는 짧은 표기 */
 const TEXT_NAME: Partial<Record<StitchToken['sym'], string>> = { inc: '늘리기', dec: '줄이기', inc3: '3코 늘리기' };
@@ -44,6 +44,14 @@ function unitsOf(tokens: StitchToken[]): Unit[] {
 }
 
 function unitText(u: Unit, n: number, bare: boolean): string {
+  if (u.toks[0].space) {
+    // «사슬 구멍에 짧은뜨기 3» · «사슬 구멍에 (한길긴뜨기 2, 사슬 2, 한길긴뜨기 2)»
+    const toks = u.toks.map(plain);
+    const one = toks.every((t) => tokenKey(t) === tokenKey(toks[0]));
+    const inner = one ? `${stitchWord(toks[0])} ${toks.length}${bare ? '' : unitFor(toks[0])}` : `(${runLength(toks, true)})`;
+    const text = `사슬 구멍에 ${inner}`;
+    return n > 1 ? `(${text}) x ${n}` : text;
+  }
   if (u.toks.length === 1) {
     const t = u.toks[0];
     return bare ? `${stitchWord(t)} ${n}` : `${stitchWord(t)} ${n}${unitFor(t)}`;

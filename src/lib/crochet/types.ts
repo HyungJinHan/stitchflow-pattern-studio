@@ -19,6 +19,8 @@ export interface StitchToken {
    * 늘리기 단의 «기둥포함»: 첫 늘리기 = 기둥 + 같은 자리 1코 (문의 #75, 12-15 답)
    */
   same?: boolean;
+  /** 앞 단 사슬 아래 빈 곳(사슬 구멍)에 떠 넣는 첫 코 — 앞 단 코를 쓰지 않는다 (consume 0). 같은 구멍의 나머지 코는 same */
+  space?: boolean;
 }
 
 export interface Round {

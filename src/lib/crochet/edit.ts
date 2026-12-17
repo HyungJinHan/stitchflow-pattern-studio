@@ -117,6 +117,7 @@ export function replaceStitch(state: EditState, r: number, s: number, sym: Stitc
         if (t.standing && rounds[r].tokens[s + 1]?.same) delete rounds[r].tokens[s + 1].same;
         delete t.standing;
         if (t.same && !SAME_SPOT_WHOLE[sym]) delete t.same;
+        if (t.space && !STITCHES[sym].counted) delete t.space;
       }
       t.sym = sym;
       if (!STITCHES[sym].counted) delete t.loop;

@@ -193,7 +193,7 @@ function escapeRe(c: string): string {
 
 /** 이전 단에서 쓰는 자리 수 — 기둥과 같은 자리에 뜨는 코(same)는 0 */
 export function consumeOf(t: StitchToken): number {
-  return t.same ? 0 : STITCHES[t.sym].consume;
+  return t.same || t.space ? 0 : STITCHES[t.sym].consume;
 }
 
 /**
