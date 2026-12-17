@@ -157,7 +157,16 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
       inserts,
       label: { x: edgeX + 6, y: yMid + 4, text: `← ${num}`, anchor: 'start' },
       guide: `M${-4},${yTop.toFixed(1)} L${(W + 4).toFixed(1)},${yTop.toFixed(1)}`,
-      seamHandle: { x: seamX, y0: yTop, y1: yBase, from: fromNow, own: round.from != null, line: round.line },
+      seamHandle: {
+        x: seamX,
+        y0: yTop,
+        y1: yBase,
+        from: fromNow,
+        own: round.from != null,
+        line: round.line,
+        // 빼뜨기로 옮긴 단: 끌면 «빼뜨기 N코로 이동» 의 N 을 고친다 (이전 단 시작 자리부터 센다)
+        ...(moveN && round.from == null ? { move: { prevFrom: clamp(Math.round(frac(v0 - moveN / baseN) * baseN) + 1, 1, baseN) } } : {}),
+      },
     });
 
     parents = nextParents;
