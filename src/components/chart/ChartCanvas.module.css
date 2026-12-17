@@ -211,14 +211,21 @@
 .seamBadge {
   cursor: pointer;
 }
+.seamBadge rect {
+  fill: var(--panel, #fff);
+  stroke: var(--border, #d1d5db);
+  stroke-width: 1;
+}
 .seamBadge text {
   font-size: 9px;
-  font-weight: 700;
-  fill: var(--seam);
+  font-weight: 600;
+  fill: var(--text, #374151);
+  pointer-events: none;
 }
-.seamBadge:hover text,
-.seamBadge:focus-visible text {
-  text-decoration: underline;
+.seamBadge:hover rect,
+.seamBadge:focus-visible rect {
+  fill: var(--panel-2, #f8fafc);
+  stroke: var(--muted);
 }
 .seamBadge:focus-visible {
   outline: none;

@@ -129,7 +129,8 @@ export function layoutAround(parsed: ParsedPattern): ChartLayout {
   const yNew = yBase - 26;
   const pad = 70;
   return {
-    viewBox: [-pad, yNew - 24, W + pad * 2 + 50, -yNew + 24 + 30],
+    // 단별로 정한 단이 있으면 단 번호 옆 «↺ 기본 자리로» 단추 자리를 둔다
+    viewBox: [-pad, yNew - 24, W + pad * 2 + (rounds.some((r) => r.from != null) ? 140 : 0), -yNew + 24 + 30],
     magicRing: null,
     foundation,
     rounds: out,

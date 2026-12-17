@@ -346,9 +346,19 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                       }
                     }}
                   >
-                    <text x={round.label.x + round.label.text.length * 6.5 + 8} y={round.label.y}>
-                      {t('seamBadge', { k: h.from })}
-                    </text>
+                    {(() => {
+                      const text = t('seamBadge', { k: around!.from });
+                      const x = round.label.x + textWidth(round.label.text, 10) + 8;
+                      const w = textWidth(text, 9) + 10;
+                      return (
+                        <>
+                          <rect x={x} y={round.label.y - 10} width={w} height={14} rx={3} />
+                          <text x={x + 5} y={round.label.y}>
+                            {text}
+                          </text>
+                        </>
+                      );
+                    })()}
                   </g>
                 )}
               </>
@@ -391,6 +401,13 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
     </svg>
   );
 });
+
+/** SVG 글자 너비 어림 — 한글은 글자 크기만큼, 나머지는 그 0.6배 */
+function textWidth(text: string, size: number): number {
+  let w = 0;
+  for (const ch of text) w += /[\u3131-\uD79D]/.test(ch) ? size * 0.92 : size * 0.6;
+  return w;
+}
 
 /** 칠하기 모드의 단 번호 — 동그라미와 숫자를 같은 점을 가운데로 그린다.
  *  원래 글자는 끝(end)이나 시작(start)에 맞춰 놓여서, 그 점을 그대로 쓰면 동그라미가 숫자 옆으로 밀린다.
