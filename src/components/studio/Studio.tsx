@@ -2,8 +2,7 @@
 
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
-import { flushSync } from 'react-dom';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
@@ -25,21 +24,24 @@ import { useShortcutKeys } from '@/hooks/useShortcutKeys';
 import { useEditHistory } from '@/hooks/useEditHistory';
 import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
+import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { useFitZoom } from '@/hooks/useFitZoom';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
+import { usePartAnalysis } from '@/hooks/usePartAnalysis';
+import { usePrint } from '@/hooks/usePrint';
+import { useViewportHeight } from '@/hooks/useViewportHeight';
 import { chartInfo, chartLegend, lastStitches, startLabel } from '@/lib/crochet/chartMeta';
-import { joinedInto, partContext } from '@/lib/crochet/join';
-import { compactChanges, sameStitches } from '@/lib/crochet/compact';
+import { partContext } from '@/lib/crochet/join';
+import { sameStitches } from '@/lib/crochet/compact';
 import { CompactDialog } from '@/components/dialogs/CompactDialog';
-import { layoutPart } from '@/lib/crochet/layout';
-import { memoLines, parsePattern } from '@/lib/crochet/parser';
+import { memoLines } from '@/lib/crochet/parser';
 import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { StitchId } from '@/lib/crochet/types';
-import { validatePattern } from '@/lib/crochet/validate';
 import { useWatermark } from '@/lib/client/watermark';
 import { ChartToolbar } from './ChartToolbar';
 import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
 import { PrintDialog } from '@/components/dialogs/PrintDialog';
-import { DEFAULT_PRINT, loadPrintOptions, savePrintOptions, type PrintOptions } from '@/lib/client/printOptions';
 import { StudioError } from './StudioError';
 import { StudioSkeleton } from './StudioSkeleton';
 import { WorkCard } from './WorkCard';
@@ -56,7 +58,6 @@ export function Studio({ projectId }: { projectId: string }) {
   const [tool, setTool] = useState<StitchId | null>(null);
   const [yarn, setYarn] = useState('#2563eb');
   const [useYarn, setUseYarn] = useState(false);
-  const [zoom, setZoom] = useState(1.4);
   const stageRef = useRef<HTMLDivElement>(null);
   const [issueOpen, setIssueOpen] = useState(false);
   const inquiryCount = useInquiryBadge();
@@ -68,31 +69,12 @@ export function Studio({ projectId }: { projectId: string }) {
   const [wide, setWide] = useState(false);
   /** 휴대폰 아래 탭 (넓은 화면에서는 쓰지 않는다) */
   const [mobileTab, setMobileTab] = useState<'text' | 'chart' | 'work'>('text');
-  const ts = useTranslations('studio');
-  // 휴대폰 자판이 올라오면 보이는 높이만큼 화면을 줄인다 (입력 줄 · 기호 줄이 자판 위에 남게)
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const set = () => document.documentElement.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
-    set();
-    vv.addEventListener('resize', set);
-    return () => vv.removeEventListener('resize', set);
-  }, []);
+  useViewportHeight();
   /** 서술형 도안 커서가 있는 단 — 도식에서 강조 */
   const [focusRound, setFocusRound] = useState<number | null>(null);
-  useEffect(() => {
-    if (!wide) return;
-    const onKey = (e: KeyboardEvent) => {
-      // 열린 창(작성법 등)이 있으면 그 창이 Esc 를 받는다
-      if (e.key !== 'Escape' || document.querySelector('[role="dialog"]')) return;
-      setWide(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [wide]);
-  /** 저장 안 된 채로 떠나려 할 때, 묻고 나서 할 일 */
-  const [leave, setLeave] = useState<{ action: () => void | Promise<void> } | null>(null);
-  const [leaving, setLeaving] = useState(false);
+  useEscapeKey(wide, () => setWide(false));
+  const leave = useLeaveGuard(store);
+  const { guard } = leave;
   const watermark = useWatermark();
   const [showSlip, setShowSlip] = useShowSlip();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -101,70 +83,16 @@ export function Studio({ projectId }: { projectId: string }) {
   const part = project ? (project.data.parts.find((p) => p.id === project.data.activePartId) ?? project.data.parts[0]) : null;
 
   const parts = project?.data.parts;
-  const parsed = useMemo(() => (part && parts ? parsePattern(part.text, partContext(parts, part.id)) : null), [part, parts]);
-  /** «반복 줄여 쓰기» 미리보기 — 입력을 따라가다 잠깐 멈췄을 때 계산 (글이 길어도 타자가 밀리지 않게) */
-  const deferredText = useDeferredValue(part?.text ?? '');
-  const compact = useMemo(
-    () => (part && parts ? compactChanges(deferredText, partContext(parts, part.id)) : { changes: [], keptRounds: [], memo: 0 }),
-    // 글 · 파츠가 바뀔 때만 (part 객체 전체가 아니라)
-    [deferredText, part?.id, parts],
-  );
+  const { parsed, layout, report, roundLines, usedSyms, joinTargets, compact, compactFresh } = usePartAnalysis(part, parts);
   const [compactOpen, setCompactOpen] = useState(false);
-  /** 이 파트를 다리로 이어 시작하는 파트 (다리 파트에 안내를 붙인다) */
-  const joinTargets = useMemo(() => (part && parts ? joinedInto(parts, part) : []), [part, parts]);
-  /** 이 파트 도안에서 쓴 기호 (팔레트 맨 위) */
-  const usedSyms = useMemo(() => [...new Set(parsed?.rounds.flatMap((r) => r.tokens.map((t) => t.sym)) ?? [])], [parsed]);
-  const layout = useMemo(
-    () => (part && parsed ? layoutPart(parsed, part) : null),
-    [part, parsed],
-  );
-  const report = useMemo(
-    () => (part && parsed ? validatePattern(parsed, { shape: part.shape, join: part.join }) : null),
-    [part, parsed],
-  );
-  /** 단마다 적힌 줄 번호 — 서술형 도안 줄 옆 단 표시 */
-  const roundLines = useMemo(() => parsed?.rounds.map((r) => r.line) ?? [], [parsed]);
-
-  // 휴대폰처럼 좁은 화면: 파츠를 열거나 모양을 바꾸면 도식이 화면 너비에 맞게 배율을 고른다 (그 뒤 ± 는 그대로)
-  //  «도식» 탭이 가려져 있으면(너비 0) 탭을 열 때 맞춘다
-  const fitKey = part ? `${part.id}:${part.shape}` : '';
-  const fitDone = useRef('');
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el || !layout || fitDone.current === fitKey || el.clientWidth === 0) return;
-    fitDone.current = fitKey;
-    if (el.clientWidth >= 640) return;
-    const fit = Math.floor(((el.clientWidth - 48) / layout.viewBox[2]) * 10) / 10;
-    setZoom(Math.min(1.4, Math.max(0.5, fit)));
-    // 파츠 · 모양이 바뀔 때, 가려진 도식 탭을 처음 열 때만 맞춘다
-  }, [fitKey, mobileTab]);
+  const [zoom, setZoom] = useFitZoom(stageRef, layout, part ? `${part.id}:${part.shape}` : '', mobileTab);
 
   /** 도식 변경의 실행 취소 · 다시 실행 (Ctrl/⌘+Z · Ctrl/⌘+Shift+Z) */
   const history = useEditHistory(parts, updatePart, show, (id) => setData((d) => (d.activePartId === id ? d : { ...d, activePartId: id })));
   const onChartAction = useChartActions(part, history.record, show, useYarn ? yarn : undefined);
   const { exporting, exportChart } = useChartExport(svgRef);
 
-  /** 저장 안 된 내용이 있으면 먼저 묻고 action 을 한다 */
-  const guard = (action: () => void | Promise<void>) => {
-    if (store.isDirty()) setLeave({ action });
-    else void action();
-  };
-
-  /** 인쇄 설정 — 마지막에 고른 배치 · 글 · 사진을 기억한다 (범위는 늘 «모든 파츠» 에서 시작) */
-  const [printOpts, setPrintOpts] = useState<PrintOptions>(DEFAULT_PRINT);
-  const [printOpen, setPrintOpen] = useState(false);
-  useEffect(() => setPrintOpts(loadPrintOptions()), []);
-  const printWith = (o: PrintOptions) => {
-    savePrintOptions(o);
-    flushSync(() => {
-      setPrintOpts(o);
-      setPrintOpen(false);
-    });
-    // 브라우저 메뉴로 인쇄할 때는 다시 모든 파츠
-    window.addEventListener('afterprint', () => setPrintOpts((p) => ({ ...p, scope: 'all' })), { once: true });
-    // 창이 닫히는 그림이 끝난 뒤에
-    setTimeout(() => window.print(), 200);
-  };
+  const print = usePrint();
 
   /** 고른 줄만 반복으로 줄여 쓴다 — 실행 취소 기록에 한 단계로 (버튼으로 바꾼 글은 글칸의 글자 되돌리기가 모른다) */
   const applyCompact = (indexes: number[]) => {
@@ -205,7 +133,7 @@ export function Studio({ projectId }: { projectId: string }) {
     show(t('reverted'));
   };
 
-  useShortcutKeys({ save: () => void save(), print: () => setPrintOpen(true), undo: history.undo, redo: history.redo, revert: () => void revert(), help: () => setKeysOpen(true) });
+  useShortcutKeys({ save: () => void save(), print: () => print.setOpen(true), undo: history.undo, redo: history.redo, revert: () => void revert(), help: () => setKeysOpen(true) });
 
   /** 프리셋으로 도안 시작 (빈 도안의 시작 카드) — 쓴 글이 있으면 먼저 묻는다 */
   const applyPreset = async (key: string) => {
@@ -251,7 +179,7 @@ export function Studio({ projectId }: { projectId: string }) {
           onToggleTheme={toggleTheme}
           exporting={exporting}
           onExport={onExport}
-          onPrint={() => setPrintOpen(true)}
+          onPrint={() => print.setOpen(true)}
           onIssue={() => setIssueOpen(true)}
           onWhatsNew={news.show}
           newsDot={news.unseen}
@@ -315,7 +243,7 @@ export function Studio({ projectId }: { projectId: string }) {
               onCursorRound={setFocusRound}
               wide={wide}
               onWide={setWide}
-              compactCount={deferredText === part.text ? compact.changes.length : 0}
+              compactCount={compactFresh ? compact.changes.length : 0}
               onCompact={() => setCompactOpen(true)}
               showStart={wide}
               used={usedSyms}
@@ -371,17 +299,17 @@ export function Studio({ projectId }: { projectId: string }) {
           </main>
         </div>
         {/* 휴대폰 — 글 · 도식 · 작품을 아래 탭으로 나눠 본다 (한 화면에 다 쌓으면 도식이 맨 아래로 밀린다) */}
-        <nav className={styles.mobileNav} aria-label={ts('tabGroup')}>
+        <nav className={styles.mobileNav} aria-label={t('tabGroup')}>
           {(['text', 'chart', 'work'] as const).map((k) => (
             <button key={k} type="button" aria-pressed={mobileTab === k} onClick={() => setMobileTab(k)}>
               <span aria-hidden>{k === 'text' ? '✏️' : k === 'chart' ? '🧶' : '📁'}</span>
-              {ts(k === 'text' ? 'tabText' : k === 'chart' ? 'tabChart' : 'tabWork')}
+              {t(k === 'text' ? 'tabText' : k === 'chart' ? 'tabChart' : 'tabWork')}
             </button>
           ))}
         </nav>
       </div>
 
-      <PrintSheet project={project} watermarkUrl={watermark.url} showSlip={showSlip} options={printOpts} />
+      <PrintSheet project={project} watermarkUrl={watermark.url} showSlip={showSlip} options={print.options} />
       <CompactDialog
         open={compactOpen}
         changes={compact.changes}
@@ -391,13 +319,13 @@ export function Studio({ projectId }: { projectId: string }) {
         onApply={applyCompact}
       />
       <PrintDialog
-        open={printOpen}
-        initial={printOpts}
+        open={print.open}
+        initial={print.options}
         partName={part.name}
         partCount={project.data.parts.length}
         hasPhoto={!!project.photoUrl}
-        onClose={() => setPrintOpen(false)}
-        onPrint={printWith}
+        onClose={() => print.setOpen(false)}
+        onPrint={print.printWith}
       />
 
       <IssueDialog
@@ -418,30 +346,7 @@ export function Studio({ projectId }: { projectId: string }) {
 
       <ShortcutsDialog open={keysOpen} onClose={() => setKeysOpen(false)} />
       <WhatsNewDialog open={news.open} onClose={news.close} />
-      <LeaveDialog
-        open={!!leave}
-        busy={leaving}
-        onStay={() => setLeave(null)}
-        onDiscardAndGo={() => {
-          const action = leave?.action;
-          store.revert();
-          setLeave(null);
-          void action?.();
-        }}
-        onSaveAndGo={async () => {
-          const action = leave?.action;
-          setLeaving(true);
-          const ok = await store.save();
-          setLeaving(false);
-          if (!ok) {
-            setLeave(null);
-            toast.error(navigator.onLine ? t('leaveFailed') : t('leaveOffline'));
-            return;
-          }
-          setLeave(null);
-          void action?.();
-        }}
-      />
+      <LeaveDialog open={leave.open} busy={leave.busy} onStay={leave.stay} onDiscardAndGo={leave.discardAndGo} onSaveAndGo={leave.saveAndGo} />
 
     </>
   );
