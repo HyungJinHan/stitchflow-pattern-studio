@@ -4,6 +4,7 @@ import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { DEFAULT_PRINT, type PrintOptions } from '@/lib/client/printOptions';
 import { compactLines } from '@/lib/crochet/compact';
 import { computeLayout } from '@/lib/crochet/layout';
+import { flatDirLabel } from '@/lib/crochet/chartMeta';
 import { partContext } from '@/lib/crochet/join';
 import { isMemoLine, parsePattern } from '@/lib/crochet/parser';
 import { SHAPE_LABEL } from '@/lib/crochet/presets';
@@ -57,7 +58,7 @@ export function PrintSheet({
         const ctx = partContext(project.data.parts, part.id);
         const parsed = parsePattern(part.text, ctx);
         parsed.rounds.forEach((r) => r.tokens.forEach((t) => used.add(t.sym)));
-        const layout = computeLayout(parsed, { shape: part.shape, join: part.join });
+        const layout = computeLayout(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir });
         const report = validatePattern(parsed, { shape: part.shape, join: part.join });
         const lines = (options.text === 'compact' ? compactLines(part.text, ctx) : part.text.split('\n')).filter((l) => l.trim());
         // 글이 짧은 파츠는 제목 · 도식 · 글을 한 장에 통째로 (긴 파츠만 글이 다음 장으로 이어진다)
@@ -70,7 +71,7 @@ export function PrintSheet({
               <h2>
                 {part.name}{' '}
                 <small>
-                  × {part.qty}개 · {SHAPE_LABEL[part.shape]} · {part.shape === 'flat' ? '왕복뜨기' : part.join === 'joined' ? '빼뜨기로 닫기' : '나선뜨기'}
+                  × {part.qty}개 · {SHAPE_LABEL[part.shape]} · {part.shape === 'flat' ? flatDirLabel(part) : part.join === 'joined' ? '빼뜨기로 닫기' : '나선뜨기'}
                 </small>
               </h2>
               {options.layout === 'stack' && (

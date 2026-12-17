@@ -1,9 +1,11 @@
-import type { JoinMode, Part, ProjectData, Shape } from './types';
+import type { FlatDir, JoinMode, Part, ProjectData, Shape } from './types';
 
 export interface Preset {
   label: string;
   shape: Shape;
   join: JoinMode;
+  /** 평면일 때 뜨는 방향 (없으면 왕복) */
+  flatDir?: FlatDir;
   text: string;
 }
 
@@ -60,6 +62,14 @@ export const PRESETS: Record<string, Preset> = {
     join: 'joined',
     text: ['시작: 사슬 10코', '1~3단: 짧은뜨기 10코 (10코)', '4단: 한길긴뜨기 10코 (10코)'].join('\n'),
   },
+  flatOneway: {
+    label: '평면 편도뜨기',
+    shape: 'flat',
+    join: 'joined',
+    flatDir: 'oneway',
+    // 시작 · 끝 단과 반복 구간만 — 범위 줄은 도식에서 한 단으로 접힌다 (문의 #127)
+    text: ['시작: 사슬 10코', '1단: 짧은뜨기 10코 (10코)', '2~20단: 한길긴뜨기 10코 (10코)', '21단: 짧은뜨기 10코 (10코)'].join('\n'),
+  },
 };
 
 export const SHAPE_LABEL: Record<Shape, string> = {
@@ -75,7 +85,7 @@ export function newId(prefix = 'p'): string {
 
 export function newPart(name: string, presetKey = 'circle'): Part {
   const p = PRESETS[presetKey];
-  return { id: newId(), name, qty: 1, shape: p.shape, join: p.join, text: p.text, colors: {} };
+  return { id: newId(), name, qty: 1, shape: p.shape, join: p.join, ...(p.flatDir ? { flatDir: p.flatDir } : {}), text: p.text, colors: {} };
 }
 
 export function defaultProjectData(): ProjectData {

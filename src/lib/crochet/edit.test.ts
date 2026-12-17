@@ -81,3 +81,30 @@ describe('edit', () => {
     });
   });
 });
+
+describe('edit - 접어 그린 범위 단 (#127)', () => {
+  const flat = { text: '시작: 사슬 4코\n1단: 짧은뜨기 4코\n2~5단: 짧은뜨기 4코\n6단: 짧은뜨기 4코', colors: {} };
+
+  it('range 로 고치면 범위 줄을 지킨 채 모든 단이 바뀐다', () => {
+    const s = replaceStitch(flat, 1, 0, 'hdc', undefined, true);
+    const lines = s.text.split('\n');
+    expect(lines[2]).toMatch(/^2~5단: /);
+    expect(lines[2]).toContain('긴뜨기');
+    expect(lines).toHaveLength(4);
+    const p = parsePattern(s.text);
+    for (const r of [1, 2, 3, 4]) expect(p.rounds[r].tokens[0].sym).toBe('hdc');
+    expect(p.rounds[5].tokens[0].sym).toBe('sc');
+  });
+
+  it('range 끼워넣기 · 지우기도 범위 전체에', () => {
+    const ins = insertStitch(flat, 1, 1, 'sc', true);
+    expect(ins.text.split('\n')[2]).toMatch(/^2~5단: 짧은뜨기 5코/);
+    const del = deleteStitch(flat, 1, 0, true);
+    expect(del.text.split('\n')[2]).toMatch(/^2~5단: 짧은뜨기 3코/);
+  });
+
+  it('range 없이 고치면 예전처럼 그 단만 나눠 쓴다', () => {
+    const s = replaceStitch(flat, 1, 0, 'hdc');
+    expect(s.text.split('\n')[2]).toMatch(/^2단: /);
+  });
+});

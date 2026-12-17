@@ -1,6 +1,6 @@
 import { STITCHES, consumeOf } from './stitches';
 import { RoundedRectTrack, ScaledSquareTrack, rotationFor, type Track } from './track';
-import type { JoinMode, LoopMod, ParsedPattern, RepeatInfo, Shape, StitchId, StitchToken } from './types';
+import type { FlatDir, JoinMode, LoopMod, ParsedPattern, RepeatInfo, Shape, StitchId, StitchToken } from './types';
 
 // 도안 기호 배치 계산 (렌더러와 분리된 순수 함수)
 //
@@ -14,6 +14,8 @@ import type { JoinMode, LoopMod, ParsedPattern, RepeatInfo, Shape, StitchId, Sti
 //     한 바퀴마다 단 두께만큼 바깥으로 벌어지고, 단이 바뀌는 12시 자리에 눈금 + 단 번호, 처음에 시작 표시,
 //     마지막 코 뒤에 마무리 빼뜨기(●) 하나를 둔다. 사각 모티브는 예전처럼 동심 고리로 그린다.
 //  4. 평면 왕복뜨기는 홀수 단 ← (기둥 사슬 오른쪽), 짝수 단 → (기둥 사슬 왼쪽).
+//     편도뜨기는 모든 단 ← (단마다 오른쪽에서 새로 시작, 기둥 사슬 오른쪽).
+//     범위 줄(«5~28단»)은 한 단으로 접어 그리고 «5~28» 로 적는다 (문의 #127).
 //  5. 사각 모티브는 단 안의 사슬 묶음(모서리 공간)을 꼭짓점에 맞춘다 (12-14 형진님 권장안 확정).
 //     «( … ) x 4» 반복이 있으면 한 묶음 = 한 변이고 묶음 안 가장 긴 사슬 묶음이 모서리,
 //     반복이 없으면 사슬 묶음이 정확히 4개일 때 그 넷을 모서리로 본다. 그 밖에는 손대지 않는다.
@@ -52,6 +54,8 @@ export interface InsertSlot {
 export interface RoundLayout {
   r: number;
   number: number;
+  /** 평면 도식에서 범위 줄(«5~28단»)을 한 단으로 접어 그렸을 때 — 범위 마지막 단의 순번 · 단 번호 */
+  last?: { r: number; number: number };
   stitches: PlacedStitch[];
   turning: PlacedChain[];
   /** 단 마무리 빼뜨기(●) — 기둥 사슬 꼭대기 바로 옆, 12시 이음선에 붙여 그린다 */
@@ -79,6 +83,8 @@ export interface ChartLayout {
 export interface LayoutOptions {
   shape: Shape;
   join: JoinMode;
+  /** 평면 뜨는 방향 (없으면 왕복) */
+  flatDir?: FlatDir;
 }
 
 interface Span {
@@ -347,7 +353,7 @@ function childSpans(tokens: StitchToken[], spans: Span[]): Span[] {
 }
 
 export function computeLayout(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
-  return opts.shape === 'flat' ? layoutFlat(parsed) : layoutRound(parsed, opts);
+  return opts.shape === 'flat' ? layoutFlat(parsed, opts.flatDir === 'oneway') : layoutRound(parsed, opts);
 }
 
 // ───────────────────────── 원형 / 타원형 / 사각 ─────────────────────────
@@ -603,9 +609,9 @@ function spiralPath(point: (u: number) => { x: number; y: number }): string {
   return d;
 }
 
-// ───────────────────────── 평면 왕복뜨기 ─────────────────────────
+// ───────────────────────── 평면 (왕복 · 편도) ─────────────────────────
 
-function layoutFlat(parsed: ParsedPattern): ChartLayout {
+function layoutFlat(parsed: ParsedPattern, oneway = false): ChartLayout {
   const { rounds } = parsed;
   const colGap = 19;
   const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
@@ -632,13 +638,19 @@ function layoutFlat(parsed: ParsedPattern): ChartLayout {
   let yBase = -8;
   rounds.forEach((round, r) => {
     const tokens = round.tokens;
+    // 범위 줄의 둘째 단부터는 그리지 않는다 (코 자리만 이어 받는다)
+    const hidden = r > 0 && rounds[r - 1].line === round.line;
+    let lastR = r;
+    while (lastR + 1 < rounds.length && rounds[lastR + 1].line === round.line) lastR++;
     const thick = thicknessFor(tokens, round.turningChains, 'joined');
     const yTop = yBase - thick;
     const yMid = (yBase + yTop) / 2;
-    const rightToLeft = r % 2 === 0; // 1단(홀수 단)은 ← 방향
+    // 1단(홀수 단)은 ← 방향, 편도는 모든 단 ←
+    const rightToLeft = oneway || r % 2 === 0;
 
-    // 이전 단의 마지막 코부터 되돌아 뜨므로 부모 순서를 뒤집는다
-    const ordered = [...parents].reverse();
+    // 왕복: 이전 단의 마지막 코부터 되돌아 뜨므로 부모 순서를 뒤집는다
+    // 편도: 이전 단과 같은 쪽(오른쪽)부터 새로 뜨므로 순서 그대로 (기초 사슬은 왼쪽부터 만들어 뒤집는다)
+    const ordered = oneway && r > 0 ? [...parents] : [...parents].reverse();
     let spans: Span[];
     if (ordered.length) {
       const lo = Math.min(...ordered.map((p) => Math.min(p.a, p.b)));
@@ -669,6 +681,12 @@ function layoutFlat(parsed: ParsedPattern): ChartLayout {
       };
     });
 
+    if (hidden) {
+      parents = childSpans(tokens, spans.map((s) => ({ a: s.a, b: s.b })));
+      return;
+    }
+    const num = lastR > r ? `${round.number}~${rounds[lastR].number}` : `${round.number}`;
+
     const edgeX = rightToLeft ? W + colGap * 0.9 : -colGap * 0.9;
     const turning: PlacedChain[] = [];
     for (let c = 0; c < round.turningChains; c++) {
@@ -683,6 +701,7 @@ function layoutFlat(parsed: ParsedPattern): ChartLayout {
     out.push({
       r,
       number: round.number,
+      ...(lastR > r ? { last: { r: lastR, number: rounds[lastR].number } } : {}),
       stitches,
       turning,
       slip: null,
@@ -691,7 +710,7 @@ function layoutFlat(parsed: ParsedPattern): ChartLayout {
       label: {
         x: rightToLeft ? edgeX + 14 : edgeX - 14,
         y: yMid + 4,
-        text: rightToLeft ? `← ${round.number}` : `${round.number} →`,
+        text: rightToLeft ? `← ${num}` : `${num} →`,
         anchor: rightToLeft ? 'start' : 'end',
       },
       guide: `M${-4},${yTop.toFixed(1)} L${(W + 4).toFixed(1)},${yTop.toFixed(1)}`,

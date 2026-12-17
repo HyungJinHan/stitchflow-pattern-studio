@@ -20,8 +20,9 @@ const same = (a: StitchToken[], b: StitchToken[]) => JSON.stringify(a) === JSON.
 /**
  * 도식에서 고친 내용을 글에 반영한다 — 바뀐 단의 줄만 다시 쓰고 나머지 줄(«#» 메모 · 반복 묶음 · 시작 줄)은 그대로 둔다.
  *  범위 줄(«6~7단») 중 한 단만 바뀌면 그 줄을 단마다 나눠 쓴다. 단이 지워지면 뒤 단 번호를 당긴다.
+ *  range=true 면(접어 그린 범위 단을 고칠 때) 바뀐 단을 같은 줄의 모든 단에 똑같이 넣어 범위 줄을 지킨다.
  */
-function apply(state: EditState, fn: (rounds: Rounds) => void, colors = state.colors): EditState {
+function apply(state: EditState, fn: (rounds: Rounds) => void, colors = state.colors, range = false): EditState {
   const parsed = parsePattern(state.text);
   if (parsed.rounds.length === 0) {
     const rounds: Rounds = [];
@@ -31,6 +32,7 @@ function apply(state: EditState, fn: (rounds: Rounds) => void, colors = state.co
   const before = parsed.rounds.map((r) => r.tokens);
   const rounds: Rounds = parsed.rounds.map((r) => ({ tokens: r.tokens.map((t) => ({ ...t })) }));
   fn(rounds);
+  if (range) spreadRange(parsed.rounds, before, rounds);
 
   // 단마다 새 번호 (지워진 단은 null)
   let n = 0;
@@ -81,6 +83,18 @@ function apply(state: EditState, fn: (rounds: Rounds) => void, colors = state.co
   return { text: out.join('\n'), colors };
 }
 
+/** 범위 줄 안에서 바뀐 단(첫 번째)을 그 줄의 모든 단에 복사한다 */
+function spreadRange(src: { line: number }[], before: StitchToken[][], rounds: Rounds) {
+  const byLine = new Map<number, number[]>();
+  src.forEach((r, i) => byLine.set(r.line, [...(byLine.get(r.line) ?? []), i]));
+  for (const idx of byLine.values()) {
+    if (idx.length < 2) continue;
+    const changed = idx.find((i) => !same(before[i], rounds[i].tokens));
+    if (changed == null) continue;
+    for (const i of idx) if (i !== changed) rounds[i].tokens = rounds[changed].tokens.map((t) => ({ ...t }));
+  }
+}
+
 /** 같은 단에서 index 이후 색상을 delta 만큼 민다 */
 function shiftColors(colors: Record<string, string>, r: number, from: number, delta: number) {
   const next: Record<string, string> = {};
@@ -94,7 +108,7 @@ function shiftColors(colors: Record<string, string>, r: number, from: number, de
   return next;
 }
 
-export function replaceStitch(state: EditState, r: number, s: number, sym: StitchId, color?: string): EditState {
+export function replaceStitch(state: EditState, r: number, s: number, sym: StitchId, color?: string, range = false): EditState {
   const colors = color ? { ...state.colors, [`${r}-${s}`]: color } : state.colors;
   return apply(state, (rounds) => {
     const t = rounds[r]?.tokens[s];
@@ -109,27 +123,28 @@ export function replaceStitch(state: EditState, r: number, s: number, sym: Stitc
       t.sym = sym;
       if (!STITCHES[sym].counted) delete t.loop;
     }
-  }, colors);
+  }, colors, range);
 }
 
-export function cycleStitch(state: EditState, r: number, s: number, color?: string): EditState {
+export function cycleStitch(state: EditState, r: number, s: number, color?: string, range = false): EditState {
   const parsed = parsePattern(state.text);
   const cur = parsed.rounds[r]?.tokens[s]?.sym;
   if (!cur) return state;
   const next = nextStitch(cur);
-  return replaceStitch(state, r, s, next, color);
+  return replaceStitch(state, r, s, next, color, range);
 }
 
-export function insertStitch(state: EditState, r: number, after: number, sym: StitchId): EditState {
+export function insertStitch(state: EditState, r: number, after: number, sym: StitchId, range = false): EditState {
   return apply(
     state,
     (rounds) => rounds[r]?.tokens.splice(after + 1, 0, { sym }),
     shiftColors(state.colors, r, after + 1, 1),
+    range,
   );
 }
 
-export function deleteStitch(state: EditState, r: number, s: number): EditState {
-  return apply(state, (rounds) => rounds[r]?.tokens.splice(s, 1), shiftColors(state.colors, r, s, -1));
+export function deleteStitch(state: EditState, r: number, s: number, range = false): EditState {
+  return apply(state, (rounds) => rounds[r]?.tokens.splice(s, 1), shiftColors(state.colors, r, s, -1), range);
 }
 
 /** 바깥쪽(또는 위쪽)에 새 단 추가: 이전 단 콧수만큼 같은 기호로 채운다 */
