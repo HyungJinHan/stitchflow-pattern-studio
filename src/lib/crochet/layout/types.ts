@@ -43,6 +43,8 @@ export interface RoundLayout {
   /** 단 마무리 빼뜨기(●) — 기둥 사슬 꼭대기 바로 옆, 12시 이음선에 붙여 그린다 */
   slip: { x: number; y: number } | null;
   marker: PlacedChain | null;
+  /** 단 앞 빼뜨기로 자리 옮기기 «빼뜨기 2코로 이동»: 이전 단 코 머리에 뜬 빼뜨기(●) 자리 */
+  moves?: PlacedChain[];
   /** 나선뜨기: 단이 바뀌는 자리 눈금 (12시) */
   tick?: { x1: number; y1: number; x2: number; y2: number };
   inserts: InsertSlot[];

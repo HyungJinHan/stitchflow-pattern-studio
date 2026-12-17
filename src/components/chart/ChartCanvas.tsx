@@ -258,6 +258,12 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
         const num = round.last ? `${round.number}~${round.last.number}` : `${round.number}`;
         return (
         <g key={`r${round.r}`}>
+          {/* 단 앞 빼뜨기로 자리 옮기기: 이전 단 코 머리의 빼뜨기(●) */}
+          {round.moves?.map((c, i) => (
+            <g key={`mv${i}`} transform={`translate(${c.x.toFixed(2)},${c.y.toFixed(2)})`} className={styles.move}>
+              <StitchGlyph sym="sl" />
+            </g>
+          ))}
           {/* 단 시작 기둥 사슬 */}
           <g className={styles.turning}>
             {round.turning.map((c, i) => (

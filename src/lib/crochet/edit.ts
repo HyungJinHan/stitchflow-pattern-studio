@@ -11,7 +11,7 @@ export interface EditState {
   colors: Record<string, string>;
 }
 
-type Rounds = { tokens: StitchToken[]; from?: number }[];
+type Rounds = { tokens: StitchToken[]; from?: number; moveBy?: number }[];
 
 const same = (a: StitchToken[], b: StitchToken[]) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -28,7 +28,7 @@ function apply(state: EditState, fn: (rounds: Rounds) => void, colors = state.co
     return { text: serializePattern(parsed.start, rounds.filter((r) => r.tokens.length > 0)), colors };
   }
   const before = parsed.rounds.map((r) => r.tokens);
-  const rounds: Rounds = parsed.rounds.map((r) => ({ tokens: r.tokens.map((t) => ({ ...t })), ...(r.from != null ? { from: r.from } : {}) }));
+  const rounds: Rounds = parsed.rounds.map((r) => ({ tokens: r.tokens.map((t) => ({ ...t })), ...(r.from != null ? { from: r.from } : {}), ...(r.moveBy ? { moveBy: r.moveBy } : {}) }));
   fn(rounds);
   if (range) spreadRange(parsed.rounds, before, rounds);
 

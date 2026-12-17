@@ -119,6 +119,8 @@ export interface SerializableRound {
   tokens: StitchToken[];
   /** 둘레뜨기에서 이 단만 정한 시작 자리 — «2단 (5코째부터): …» */
   from?: number;
+  /** 단 앞 빼뜨기로 옮긴 코 수 — «3단: 빼뜨기 2코로 이동, …» */
+  moveBy?: number;
 }
 
 /** 시작 줄의 기본 단 시작 자리 «, 오른쪽에서 9코째부터» (1 = 오른쪽 끝이면 적지 않는다) */
@@ -154,9 +156,10 @@ export function serializeRounds(rounds: SerializableRound[], first: number): str
     const desc = describeRound(rounds[i].tokens);
     const at = rounds[i].from;
     let j = i;
-    while (j + 1 < rounds.length && rounds[j + 1].from === at && describeRound(rounds[j + 1].tokens) === desc) j++;
+    const mv = rounds[i].moveBy;
+    while (j + 1 < rounds.length && rounds[j + 1].from === at && rounds[j + 1].moveBy === mv && describeRound(rounds[j + 1].tokens) === desc) j++;
     const label = (j > i ? `${first + i}~${first + j}단` : `${first + i}단`) + (at != null ? ` (${at}코째부터)` : '');
-    lines.push(`${label}: ${desc} (${stitchCount(rounds[i].tokens)}코)`);
+    lines.push(`${label}: ${mv ? `빼뜨기 ${mv}코로 이동, ` : ''}${desc} (${stitchCount(rounds[i].tokens)}코)`);
     i = j + 1;
   }
   return lines;
