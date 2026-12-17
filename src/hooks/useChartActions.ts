@@ -30,7 +30,7 @@ export function useChartActions(
     (a: ChartAction) => {
       switch (a.type) {
         case 'click':
-          applyEdit((s) => cycleStitch(s, a.r, a.s));
+          applyEdit((s) => cycleStitch(s, a.r, a.s, undefined, a.range));
           break;
         case 'paint': {
           // 칠하기 모드 — 기호는 그대로 두고 색만 (끌어서 · 단 전체). 되돌리기는 한 번에
@@ -45,13 +45,13 @@ export function useChartActions(
           break;
         }
         case 'drop':
-          applyEdit((s) => replaceStitch(s, a.r, a.s, a.sym, color), t('editDrop', { r: a.r + 1, s: a.s + 1, name: STITCHES[a.sym].name }));
+          applyEdit((s) => replaceStitch(s, a.r, a.s, a.sym, color, a.range), t('editDrop', { r: a.r + 1, s: a.s + 1, name: STITCHES[a.sym].name }));
           break;
         case 'insert':
-          applyEdit((s) => insertStitch(s, a.r, a.after, a.sym), t('editInsert', { r: a.r + 1, name: STITCHES[a.sym].name }));
+          applyEdit((s) => insertStitch(s, a.r, a.after, a.sym, a.range), t('editInsert', { r: a.r + 1, name: STITCHES[a.sym].name }));
           break;
         case 'delete':
-          applyEdit((s) => deleteStitch(s, a.r, a.s), t('editDelete', { r: a.r + 1, s: a.s + 1 }));
+          applyEdit((s) => deleteStitch(s, a.r, a.s, a.range), t('editDelete', { r: a.r + 1, s: a.s + 1 }));
           break;
         case 'addRound':
           applyEdit((s) => addRound(s, a.sym), t('editAddRound', { name: STITCHES[a.sym].name }));

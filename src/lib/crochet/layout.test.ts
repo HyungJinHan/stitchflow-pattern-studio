@@ -154,6 +154,27 @@ describe('computeLayout - 평면 편도뜨기', () => {
   });
 });
 
+describe('computeLayout - 평면 범위 줄 접기 (#127)', () => {
+  const text = '시작: 사슬 6코\n1단: 짧은뜨기 6코\n2~9단: 짧은뜨기 6코\n10단: 한길긴뜨기 6코';
+  for (const flatDir of ['oneway', 'turn'] as const) {
+    const l = computeLayout(parsePattern(text), { shape: 'flat', join: 'joined', flatDir });
+    it(`${flatDir}: 범위 줄은 한 단으로 그리고 «2~9» 로 적는다`, () => {
+      expect(l.rounds.map((r) => r.number)).toEqual([1, 2, 10]);
+      expect(l.rounds[1].last).toEqual({ r: 8, number: 9 });
+      expect(l.rounds[1].label.text).toMatch(/2~9/);
+      expect(l.rounds[0].last).toBeUndefined();
+      // 접은 단 바로 위에 다음 단
+      expect(l.rounds[2].stitches[0].y).toBeLessThan(l.rounds[1].stitches[0].y);
+      expect(l.rounds[1].stitches[0].y - l.rounds[2].stitches[0].y).toBeLessThan(60);
+    });
+  }
+  it('왕복: 짝수 개 범위(2~9단) 다음 10단은 2단과 반대 방향인 짝수 단 규칙 그대로', () => {
+    const l = computeLayout(parsePattern(text), { shape: 'flat', join: 'joined' });
+    expect(l.rounds[1].label.text).toBe('2~9 →');
+    expect(l.rounds[2].label.text).toBe('10 →');
+  });
+});
+
 describe('computeLayout - 타원형', () => {
   it('기초 사슬을 가로로 놓고 그 둘레를 돈다', () => {
     const l = computeLayout(

@@ -8,11 +8,12 @@ import { StitchGlyph } from './StitchGlyph';
 import styles from './ChartCanvas.module.css';
 import { useTranslations } from 'next-intl';
 
+/** range: 범위 줄을 한 단으로 접어 그린 단 — 고치면 범위 전체에 */
 export type ChartAction =
-  | { type: 'drop'; r: number; s: number; sym: StitchId }
-  | { type: 'click'; r: number; s: number }
-  | { type: 'insert'; r: number; after: number; sym: StitchId }
-  | { type: 'delete'; r: number; s: number }
+  | { type: 'drop'; r: number; s: number; sym: StitchId; range?: boolean }
+  | { type: 'click'; r: number; s: number; range?: boolean }
+  | { type: 'insert'; r: number; after: number; sym: StitchId; range?: boolean }
+  | { type: 'delete'; r: number; s: number; range?: boolean }
   /** 칠하기 모드 — 여러 코를 한 번에 칠하거나(erase=false) 지운다 (끌어서 칠하기 · 단 번호 누르기) */
   | { type: 'paint'; keys: string[]; erase: boolean; what?: string }
   | { type: 'addRound'; sym: StitchId };
@@ -100,6 +101,8 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
     onAction?.({ type: 'paint', keys, erase, what: t('roundWhat', { n: round.number }) });
   };
   const [vx, vy, vw, vh] = layout.viewBox;
+  // 강조할 단 — 접어 그린 범위 단이면 그 범위 안의 단도 같은 단으로
+  const focused = highlight == null ? null : layout.rounds.find((rd) => rd.r <= highlight && highlight <= (rd.last?.r ?? rd.r));
   const dropProps = (key: string, onDrop: (sym: StitchId) => void) =>
     interactive
       ? {
@@ -161,15 +164,18 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
       </g>
 
       {/* 서술형 도안에서 커서가 있는 단 — 코 뒤에 옅은 바탕 */}
-      {highlight != null && layout.rounds[highlight] && (
+      {focused && (
         <g className={styles.focus} aria-hidden>
-          {layout.rounds[highlight].stitches.map((st) => (
+          {focused.stitches.map((st) => (
             <circle key={st.s} cx={st.x.toFixed(2)} cy={st.y.toFixed(2)} r={Math.max(7, st.h / 2 + 3)} />
           ))}
         </g>
       )}
 
-      {layout.rounds.map((round) => (
+      {layout.rounds.map((round) => {
+        const range = round.last ? true : undefined;
+        const num = round.last ? `${round.number}~${round.last.number}` : `${round.number}`;
+        return (
         <g key={`r${round.r}`}>
           {/* 단 시작 기둥 사슬 */}
           <g className={styles.turning}>
@@ -190,10 +196,10 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                 transform={`translate(${st.x.toFixed(2)},${st.y.toFixed(2)}) rotate(${st.rot.toFixed(1)})`}
                 data-tip={
                   interactive
-                    ? `${round.number}단 ${st.s + 1}번째: ${st.standing ? `기둥 사슬 ${st.standing}코 (${STITCHES[st.sym].name} 1코로 셈)` : st.same ? `${STITCHES[st.sym].name} (${st.s === 1 && round.stitches[0]?.standing ? '기둥' : '앞 코'}과 같은 자리)` : STITCHES[st.sym].name}`
+                    ? `${num}단 ${st.s + 1}번째: ${st.standing ? `기둥 사슬 ${st.standing}코 (${STITCHES[st.sym].name} 1코로 셈)` : st.same ? `${STITCHES[st.sym].name} (${st.s === 1 && round.stitches[0]?.standing ? '기둥' : '앞 코'}과 같은 자리)` : STITCHES[st.sym].name}`
                     : undefined
                 }
-                onClick={interactive && !painting ? () => (tool ? onAction?.({ type: 'drop', r: st.r, s: st.s, sym: tool }) : onAction?.({ type: 'click', r: st.r, s: st.s })) : undefined}
+                onClick={interactive && !painting ? () => (tool ? onAction?.({ type: 'drop', r: st.r, s: st.s, sym: tool, range }) : onAction?.({ type: 'click', r: st.r, s: st.s, range })) : undefined}
                 onPointerDown={
                   painting
                     ? (e) => {
@@ -210,11 +216,11 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                   interactive
                     ? (e) => {
                         e.preventDefault();
-                        onAction?.({ type: 'delete', r: st.r, s: st.s });
+                        onAction?.({ type: 'delete', r: st.r, s: st.s, range });
                       }
                     : undefined
                 }
-                {...dropProps(`s${key}`, (sym) => onAction?.({ type: 'drop', r: st.r, s: st.s, sym }))}
+                {...dropProps(`s${key}`, (sym) => onAction?.({ type: 'drop', r: st.r, s: st.s, sym, range }))}
               >
                 {interactive && <circle className={styles.hit} r={Math.max(8, Math.min(13, st.h / 2 + 2))} />}
                 <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} color={colorOf(key) ?? 'var(--ink)'} />
@@ -243,7 +249,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
 
           {painting ? (
             // 칠하기 모드 — 단 번호를 누르면 그 단 전체를 칠한다 (모두 이 색이면 지운다)
-            <PaintLabel label={round.label} number={round.number} onClick={() => paintRound(round.r)} />
+            <PaintLabel label={round.label} number={num} onClick={() => paintRound(round.r)} />
           ) : (
             <text className={styles.label} x={round.label.x} y={round.label.y} textAnchor={round.label.anchor}>
               {round.label.text}
@@ -259,8 +265,8 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                   key={key}
                   className={`${styles.insert} ${over === key ? styles.over : ''}`}
                   transform={`translate(${ins.x.toFixed(2)},${ins.y.toFixed(2)})`}
-                  onClick={tool ? () => onAction?.({ type: 'insert', r: ins.r, after: ins.after, sym: tool }) : undefined}
-                  {...dropProps(key, (sym) => onAction?.({ type: 'insert', r: ins.r, after: ins.after, sym }))}
+                  onClick={tool ? () => onAction?.({ type: 'insert', r: ins.r, after: ins.after, sym: tool, range }) : undefined}
+                  {...dropProps(key, (sym) => onAction?.({ type: 'insert', r: ins.r, after: ins.after, sym, range }))}
                 >
                   <circle r={5} />
                   <text y={3}>+</text>
@@ -268,7 +274,8 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
               );
             })}
         </g>
-      ))}
+        );
+      })}
 
       {interactive && (
         <g
@@ -297,11 +304,11 @@ function PaintLabel({
   onClick,
 }: {
   label: { x: number; y: number; text: string; anchor: 'start' | 'middle' | 'end' };
-  number: number;
+  number: string;
   onClick: () => void;
 }) {
   const t = useTranslations('chart');
-  const num = String(number);
+  const num = number;
   const half = (num.length * DIGIT_W) / 2;
   const arrowRight = label.text.endsWith('→');
   const arrowLeft = label.text.startsWith('←');
