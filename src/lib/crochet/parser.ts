@@ -129,7 +129,7 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
   const result: ParsedPattern = { start: { type: 'none', chains: 0 }, rounds: [], warnings: [] };
 
   let autoIdx = 0;
-  lines.forEach((raw, lineNo) => {
+  const readLine = (raw: string, lineNo: number) => {
     const line = raw.trim();
     if (!line || line.startsWith('#') || line.startsWith('//')) return;
 
@@ -184,7 +184,7 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
         // 다리 잇기 1단: 이음 한 바퀴(두 다리 둘레 + 사슬 양쪽)의 모든 코에 1코씩
         const sym = tokens[0]?.sym ?? 'sc';
         const loop = tokens[0]?.loop;
-        tokens = Array.from({ length: Math.floor(ring / Math.max(1, STITCHES[sym].consume)) }, () => (loop ? { sym, loop } : { sym }));
+        tokens = Array.from({ length: Math.min(MAX_ROUND_TOKENS, Math.floor(ring / Math.max(1, STITCHES[sym].consume))) }, () => (loop ? { sym, loop } : { sym }));
         repeat = undefined;
       } else if (!prev) {
         result.warnings.push({ line: lineNo + 1, msg: `"${each[0].trim()}" 은 이전 단이 있어야 쓸 수 있습니다.` });
@@ -192,12 +192,15 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
         const sym = tokens[0]?.sym ?? baseStitchOf(prev.tokens);
         const n = Math.floor(stitchCount(prev.tokens) / Math.max(1, STITCHES[sym].consume));
         const loop = tokens[0]?.loop;
-        tokens = Array.from({ length: n }, () => (loop ? { sym, loop } : { sym }));
+        tokens = Array.from({ length: Math.min(MAX_ROUND_TOKENS, n) }, () => (loop ? { sym, loop } : { sym }));
         repeat = undefined;
       }
     }
     if (unknown.length) {
       result.warnings.push({ line: lineNo + 1, msg: `해석하지 못한 부분: "${unknown.join('", "')}"` });
+    }
+    if (parsedSeq.capped) {
+      result.warnings.push({ line: lineNo + 1, msg: `한 단이 ${MAX_ROUND_TOKENS}코를 넘어 ${MAX_ROUND_TOKENS}코까지만 그립니다. 반복 횟수를 확인해 주세요.` });
     }
 
     // 첫 줄 앞머리의 사슬 = 기초 사슬 (예: "1단: 사슬 8코, 짧은뜨기 7코" 또는 "1단: 사슬 8코 (8코)")
@@ -261,6 +264,14 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
         turningChains: 1,
         ...(repeat ? { repeat: { ...repeat } } : {}),
       });
+    }
+  };
+  lines.forEach((raw, lineNo) => {
+    // 예상 못 한 글로 파서가 멈춰도 화면은 그대로 두고 그 줄만 경고한다 (편집 중인 글을 잃지 않게)
+    try {
+      readLine(raw, lineNo);
+    } catch {
+      result.warnings.push({ line: lineNo + 1, msg: '이 줄을 읽지 못했습니다. 괄호 · 반복 표기를 확인해 주세요.' });
     }
   });
 
@@ -327,14 +338,24 @@ function resolveJoin(result: ParsedPattern, ctx: ParseContext, line: number): vo
   }
 }
 
+/**
+ * 한 단에 펼칠 수 있는 코(기호) 수의 상한. 반복을 겹치면(«((…) x 200) x 200») 수십만 코가 되어
+ * 화면이 멈추므로 여기서 자르고 경고한다. 실제 도안의 한 단은 수백 코 안쪽이다.
+ */
+export const MAX_ROUND_TOKENS = 2000;
+
+/** 상한에 걸려 잘랐는지 */
+type Over = { hit: boolean };
+
 // 재귀 하강 파서: 괄호 그룹과 반복을 펼쳐서 평평한 토큰 배열로 만든다.
-export function parseSequence(str: string): { tokens: StitchToken[]; unknown: string[]; repeat?: RepeatInfo } {
+export function parseSequence(str: string): { tokens: StitchToken[]; unknown: string[]; repeat?: RepeatInfo; capped?: true } {
   const unknown: string[] = [];
   const repeats: RepeatInfo[] = [];
-  const tokens = parseSeq(markSameSpot(str), 0, null, unknown, repeats).tokens;
+  const over: Over = { hit: false };
+  const tokens = parseSeq(markSameSpot(str), 0, null, unknown, over, repeats).tokens;
   // 맨 바깥 반복 중 펼친 길이가 가장 긴 것 (같으면 앞의 것)
   const repeat = repeats.reduce<RepeatInfo | undefined>((best, r) => (!best || r.len * r.times > best.len * best.times ? r : best), undefined);
-  return repeat ? { tokens, unknown, repeat } : { tokens, unknown };
+  return { tokens, unknown, ...(repeat ? { repeat } : {}), ...(over.hit ? { capped: true as const } : {}) };
 }
 
 const OPEN: Record<string, string> = { '(': ')', '[': ']', '{': '}', '*': '*', '（': '）' };
@@ -344,6 +365,7 @@ function parseSeq(
   pos: number,
   closer: string | null,
   unknown: string[],
+  over: Over,
   /** 맨 바깥(closer === null) 반복만 모은다 */
   repeats?: RepeatInfo[],
 ): { tokens: StitchToken[]; pos: number; same?: boolean } {
@@ -380,7 +402,7 @@ function parseSeq(
 
     if (OPEN[ch] && !(ch === '*' && closer === '*')) {
       flushJunk();
-      const inner = parseSeq(str, pos + 1, OPEN[ch], unknown);
+      const inner = parseSeq(str, pos + 1, OPEN[ch], unknown, over);
       pos = inner.pos;
       if (inner.same || pendingSame) {
         // 묶음의 첫 코만 자리를 쓰고 나머지는 같은 자리에
@@ -397,6 +419,13 @@ function parseSeq(
       if (rm) {
         times = Math.min(parseInt(rm[1] ?? rm[2], 10), 200);
         pos += rm[0].length;
+      }
+      if (inner.tokens.length) {
+        const fit = Math.floor((MAX_ROUND_TOKENS - tokens.length) / inner.tokens.length);
+        if (times > fit) {
+          times = Math.max(0, fit);
+          over.hit = true;
+        }
       }
       if (repeats && times > 1 && inner.tokens.length) repeats.push({ start: tokens.length, len: inner.tokens.length, times });
       for (let t = 0; t < times; t++) tokens.push(...inner.tokens.map((x) => ({ ...x })));
@@ -416,7 +445,7 @@ function parseSeq(
         n = parseInt(na[1], 10);
         pos += na[0].length;
       }
-      pushN(tokens, 'sc', n, 'back');
+      pushN(tokens, over, 'sc', n, 'back');
       continue;
     }
 
@@ -430,7 +459,7 @@ function parseSeq(
         n = parseInt(na[1], 10);
         pos += na[0].length;
       }
-      pushN(tokens, sm.sym, n, sm.loop);
+      pushN(tokens, over, sm.sym, n, sm.loop);
       continue;
     }
 
@@ -442,7 +471,7 @@ function parseSeq(
         flushJunk();
         const sym = lookupAlias(after[2]);
         const n = parseInt(nb[1], 10);
-        pushN(tokens, sym, n, loopOf(after[1]));
+        pushN(tokens, over, sym, n, loopOf(after[1]));
         pos += nb[0].length + after[0].length;
         continue;
       }
@@ -460,9 +489,11 @@ function loopOf(mod: string | undefined): LoopMod | undefined {
   return mod.startsWith('뒷') ? 'back' : 'front';
 }
 
-function pushN(tokens: StitchToken[], sym: StitchId | null, n: number, loop?: LoopMod): void {
+function pushN(tokens: StitchToken[], over: Over, sym: StitchId | null, n: number, loop?: LoopMod): void {
   if (!sym || !STITCHES[sym]) return;
-  const cap = Math.min(n, 500);
+  const room = MAX_ROUND_TOKENS - tokens.length;
+  if (n > room) over.hit = true;
+  const cap = Math.max(0, Math.min(n, 500, room));
   for (let i = 0; i < cap; i++) tokens.push(loop ? { sym, loop } : { sym });
 }
 
