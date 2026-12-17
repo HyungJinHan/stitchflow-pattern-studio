@@ -172,3 +172,60 @@ describe('parsePattern - 한 단 코 수 상한', () => {
     expect(p.warnings).toEqual([]);
   });
 });
+
+describe('parsePattern - 기둥 사슬을 직접 적은 단', () => {
+  const round = (line: string, start = '시작: 사슬 12코') => {
+    const p = parsePattern(`${start}\n${line}`);
+    const r = p.rounds[0];
+    return { p, r, stitches: r.tokens.filter((t) => !t.same).length, standing: !!r.tokens[0]?.standing };
+  };
+
+  it('«기둥 사슬 3코, 한길긴뜨기 11코 (12코)» — 기둥을 1코로 센다 (기둥포함과 같다)', () => {
+    const { p, r, standing } = round('1단: 기둥 사슬 3코, 한길긴뜨기 11코 (12코)');
+    expect(p.warnings).toEqual([]);
+    expect(standing).toBe(true);
+    expect(r.tokens).toHaveLength(12);
+    expect(r.turningChains).toBe(0);
+    expect(validatePattern(p, { shape: 'flat', join: 'joined' }).rounds[0].stitches).toBe(12);
+  });
+
+  it('«기둥 사슬 1코, 짧은뜨기 12코 (12코)» — 적힌 콧수가 기둥 없이 맞으면 세지 않고 기둥만 그린다', () => {
+    const { p, r, standing } = round('1단: 기둥 사슬 1코, 짧은뜨기 12코 (12코)');
+    expect(p.warnings).toEqual([]);
+    expect(standing).toBe(false);
+    expect(r.tokens).toHaveLength(12);
+    expect(r.turningChains).toBe(1);
+  });
+
+  it('콧수가 없으면 관례대로: 한길긴뜨기 이상은 1코로 세고, 짧은뜨기는 세지 않는다', () => {
+    expect(round('1단: 기둥 사슬 3코, 한길긴뜨기 11코').standing).toBe(true);
+    const sc = round('1단: 기둥 사슬 1코, 짧은뜨기 12코');
+    expect(sc.standing).toBe(false);
+    expect(sc.r.tokens).toHaveLength(12);
+  });
+
+  it('적은 사슬 수만큼 기둥을 그린다 (세지 않을 때)', () => {
+    expect(round('1단: 기둥 사슬 2코, 짧은뜨기 12코 (12코)').r.turningChains).toBe(2);
+  });
+
+  it('«기둥 3코» · «사슬 3코(기둥)» 처럼 적어도 같다', () => {
+    for (const line of ['1단: 기둥 3코, 한길긴뜨기 11코 (12코)', '1단: 사슬 3코(기둥), 한길긴뜨기 11코 (12코)', '1단: 기둥사슬 3, 한길긴뜨기 11코 (12코)']) {
+      const { p, standing, r } = round(line);
+      expect(p.warnings, line).toEqual([]);
+      expect(standing, line).toBe(true);
+      expect(r.tokens, line).toHaveLength(12);
+    }
+  });
+
+  it('원형 단에서도 같다 — 기둥 + 한길긴뜨기 11코 = 12코', () => {
+    const p = parsePattern('시작: 원형뜨기\n1단: 기둥 사슬 3코, 한길긴뜨기 11코 (12코)');
+    expect(p.warnings).toEqual([]);
+    expect(validatePattern(p, { shape: 'circle', join: 'joined' }).rounds[0].stitches).toBe(12);
+  });
+
+  it('단 중간의 사슬은 그대로 사슬이다 (기둥이 아니다)', () => {
+    const { r, standing } = round('1단: 짧은뜨기 4코, 사슬 3코, 짧은뜨기 8코');
+    expect(standing).toBe(false);
+    expect(r.tokens.filter((t) => t.sym === 'ch')).toHaveLength(3);
+  });
+});
