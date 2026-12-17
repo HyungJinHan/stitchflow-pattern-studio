@@ -1,0 +1,30 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import s from './Inquiry.module.css';
+
+/** 문의 글의 코드 블록 — 오른쪽 위 «복사» 로 안의 글(도안)을 그대로 복사한다 */
+export function CopyPre({ text, children }: { text?: string; children?: React.ReactNode }) {
+  const t = useTranslations('inquiry');
+  const ref = useRef<HTMLPreElement>(null);
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    const value = (text ?? ref.current?.innerText ?? '').replace(/\n$/, '');
+    try {
+      await navigator.clipboard.writeText(value);
+      setDone(true);
+      window.setTimeout(() => setDone(false), 1500);
+    } catch {
+      /* 복사가 막힌 브라우저: 글을 직접 골라 복사 */
+    }
+  };
+  return (
+    <div className={s.preWrap}>
+      <pre ref={ref}>{children ?? text}</pre>
+      <button type="button" className={s.copy} onClick={copy} aria-label={t('copyTip')} data-tip={t('copyTip')}>
+        {done ? t('copied') : t('copy')}
+      </button>
+    </div>
+  );
+}

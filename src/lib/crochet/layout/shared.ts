@@ -35,6 +35,11 @@ export function evenSpans(tokens: StitchToken[], lo: number, hi: number): Span[]
 }
 
 /** 부모(이전 단에서 생긴 코) 구간을 따라 이번 단 토큰 구간을 잡는다 */
+/** 이 단이 부모 자리를 몇 개 쓰는지 (inheritSpans 와 같은 셈: 사슬 · 마무리 빼뜨기는 빼고) */
+export function parentNeed(tokens: StitchToken[]): number {
+  return tokens.reduce((n, t, i) => n + (t.sym === 'ch' || isLastSlip(tokens, i) ? 0 : consumeOf(t)), 0);
+}
+
 export function inheritSpans(tokens: StitchToken[], parents: Span[], lo: number, hi: number): Span[] {
   const consume = tokens.map((t, i) => (t.sym === 'ch' || isLastSlip(tokens, i) ? 0 : consumeOf(t)));
   const need = consume.reduce((a, b) => a + b, 0);

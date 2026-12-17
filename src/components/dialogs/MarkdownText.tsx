@@ -3,6 +3,7 @@
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
+import { CopyPre } from './CopyPre';
 import s from './Inquiry.module.css';
 
 /**
@@ -14,7 +15,10 @@ export function MarkdownText({ text }: { text: string }) {
     <div className={s.md}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks]}
-        components={{ a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer" /> }}
+        components={{
+          a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
+          pre: ({ node: _node, children }) => <CopyPre>{children}</CopyPre>,
+        }}
       >
         {text}
       </ReactMarkdown>

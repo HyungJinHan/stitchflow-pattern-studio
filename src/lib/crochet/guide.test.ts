@@ -63,6 +63,19 @@ describe('작성법 매뉴얼 예시', () => {
   });
 });
 
+describe('작성법 ✗ · ✓ 비교', () => {
+  const pre = '시작: 사슬 10코\n1단: 짧은뜨기 10코 (10코)\n';
+  for (const sec of GUIDE_SECTIONS) {
+    for (const c of sec.compare ?? []) {
+      it(`${sec.title}: ${c.right}`, () => {
+        // 틀린 글은 읽지 못해 주의가 뜨고, 고친 글은 그대로 읽힌다
+        expect(parsePattern(pre + c.wrong).warnings.length, c.wrong).toBeGreaterThan(0);
+        expect(parsePattern(pre + c.right).warnings, c.right).toEqual([]);
+      });
+    }
+  }
+});
+
 describe('작성법 목차', () => {
   it('모든 섹션이 대목차 하나에 꼭 한 번 들어간다', () => {
     const ids = GUIDE_CHAPTERS.flatMap((c) => c.sections);

@@ -121,6 +121,7 @@ export interface SerializableRound {
   from?: number;
   /** 단 앞 빼뜨기로 옮긴 코 수 — «3단: 빼뜨기 2코로 이동, …» */
   moveBy?: number;
+  leave?: number;
 }
 
 /** 시작 줄의 기본 단 시작 자리 «, 오른쪽에서 9코째부터» (1 = 오른쪽 끝이면 적지 않는다) */
@@ -157,9 +158,9 @@ export function serializeRounds(rounds: SerializableRound[], first: number): str
     const at = rounds[i].from;
     let j = i;
     const mv = rounds[i].moveBy;
-    while (j + 1 < rounds.length && rounds[j + 1].from === at && rounds[j + 1].moveBy === mv && describeRound(rounds[j + 1].tokens) === desc) j++;
+    while (j + 1 < rounds.length && rounds[j + 1].from === at && rounds[j + 1].moveBy === mv && rounds[j + 1].leave === rounds[i].leave && describeRound(rounds[j + 1].tokens) === desc) j++;
     const label = (j > i ? `${first + i}~${first + j}단` : `${first + i}단`) + (at != null ? ` (${at}코째부터)` : '');
-    lines.push(`${label}: ${mv ? `빼뜨기 ${mv}코로 이동, ` : ''}${desc} (${stitchCount(rounds[i].tokens)}코)`);
+    lines.push(`${label}: ${mv ? `빼뜨기 ${mv}코로 이동, ` : ''}${desc}${rounds[i].leave ? `, ${rounds[i].leave}코 남기고 돌아서기` : ''} (${stitchCount(rounds[i].tokens)}코)`);
     i = j + 1;
   }
   return lines;

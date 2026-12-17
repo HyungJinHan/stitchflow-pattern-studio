@@ -7,6 +7,7 @@ import { api, type IssueSummary, type IssueThread, type ThreadPost } from '@/lib
 import { useLocale, useTranslations } from 'next-intl';
 import styles from './Dialog.module.css';
 import s from './Inquiry.module.css';
+import { CopyPre } from './CopyPre';
 import { MarkdownEditor } from './MarkdownEditor';
 import { MarkdownText } from './MarkdownText';
 
@@ -41,7 +42,7 @@ function Post({ post, first }: { post: ThreadPost; first?: boolean }) {
         {post.attachments.map((a, i) => (
           <details key={i} className={s.attach}>
             <summary>{a.summary}</summary>
-            <pre>{a.code}</pre>
+            <CopyPre text={a.code} />
           </details>
         ))}
       </div>
