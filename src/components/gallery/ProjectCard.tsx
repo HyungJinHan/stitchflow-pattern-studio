@@ -25,9 +25,14 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
         <div className={styles.body}>
           <div className={styles.titleRow}>
             <h2 className={styles.title}>{item.title}</h2>
-            {item.digest.hasError && (
-              <span className={styles.warn} data-tip={t('hasErrorTip')}>
-                {t('hasError')}
+            {item.digest.errors > 0 && (
+              <span className={styles.err} data-tip={t('errorTip')}>
+                {t('errorCount', { count: item.digest.errors })}
+              </span>
+            )}
+            {item.digest.warns > 0 && (
+              <span className={styles.warn} data-tip={t('warnTip')}>
+                {t('warnCount', { count: item.digest.warns })}
               </span>
             )}
           </div>
@@ -36,7 +41,7 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
           </p>
           <ul className={styles.parts}>
             {item.digest.parts.slice(0, PARTS_SHOWN).map((x) => (
-              <li key={x.id} className={x.hasError ? styles.partErr : undefined}>
+              <li key={x.id} className={x.errors > 0 ? styles.partErr : x.warns > 0 ? styles.partWarn : undefined}>
                 <span className={styles.partName}>
                   {x.name}
                   {x.qty > 1 && <b> ×{x.qty}</b>}
