@@ -229,3 +229,59 @@ describe('parsePattern - 기둥 사슬을 직접 적은 단', () => {
     expect(r.tokens.filter((t) => t.sym === 'ch')).toHaveLength(3);
   });
 });
+
+describe('parsePattern - 사슬 구멍에 떠 넣기', () => {
+  const NET = '시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: (짧은뜨기 1, 사슬 3) x 6';
+  const last = (text: string) => {
+    const p = parsePattern(text);
+    return { p, r: p.rounds[p.rounds.length - 1], v: validatePattern(p, { shape: 'circle', join: 'spiral' }) };
+  };
+  const marks = (text: string) => last(text).r.tokens.map((t) => `${t.sym}${t.space ? '@' : ''}${t.same ? '=' : ''}`).join(' ');
+
+  it('«사슬» 을 사슬뜨기로 읽지 않고, 코를 구멍 하나에 모은다', () => {
+    const { p, r, v } = last(`${NET}\n3단: (사슬 구멍에 짧은뜨기 3코) x 6 (18코)`);
+    expect(p.warnings).toEqual([]);
+    expect(r.tokens.filter((t) => t.sym === 'ch')).toHaveLength(0);
+    expect(r.tokens.filter((t) => t.space)).toHaveLength(6);
+    expect(v.rounds[2]).toMatchObject({ stitches: 18, status: 'ok' });
+  });
+
+  it('여러 말투를 같게 읽는다', () => {
+    for (const how of ['사슬 구멍에', '사슬 3코 구멍에', '사슬 공간에', '사슬 고리 안에', '구멍마다', '앞 단 사슬 구멍에']) {
+      const line = `${NET}\n3단: (${how} 짧은뜨기 3코) x 6 (18코)`;
+      expect(last(line).p.warnings, how).toEqual([]);
+      expect(marks(line).startsWith('sc@ sc= sc= sc@'), how).toBe(true);
+    }
+  });
+
+  it('괄호 묶음을 한 구멍에 — 묶음 안 사슬도 같은 구멍', () => {
+    expect(marks(`${NET}\n3단: 사슬 구멍에 (한길긴뜨기 2, 사슬 2, 한길긴뜨기 2)`)).toBe('dc@ dc= ch= ch= dc= dc=');
+  });
+
+  it('구멍 뒤 사슬은 구멍 묶음이 아니다', () => {
+    expect(marks(`${NET}\n3단: (사슬 구멍에 짧은뜨기 1, 사슬 3) x 2`)).toBe('sc@ ch ch ch sc@ ch ch ch');
+  });
+
+  it('묶음 끝에 붙여도 같다 — «(짧은뜨기 3코 사슬 구멍에)»', () => {
+    expect(marks(`${NET}\n3단: (짧은뜨기 3코 사슬 구멍에) x 2`)).toBe('sc@ sc= sc= sc@ sc= sc=');
+  });
+
+  it('이전 단에 사슬이 없으면 알려 준다', () => {
+    const { v } = last('시작: 매직링\n1단: 짧은뜨기 6코\n2단: (사슬 구멍에 짧은뜨기 2코) x 6');
+    expect(v.rounds[1].status).toBe('warn');
+    expect(v.rounds[1].messages[0]).toContain('사슬 구멍이 없습니다');
+  });
+
+  it('«매직링 고리 안에» 는 사슬 구멍이 아니다', () => {
+    const p = parsePattern('시작: 매직링\n1단: 매직링 고리 안에 짧은뜨기 6코 (6코)');
+    expect(p.warnings).toEqual([]);
+    expect(p.rounds[0].tokens.some((t) => t.space)).toBe(false);
+  });
+
+  it('글로 되돌려도 같은 단이 된다', () => {
+    const text = `${NET}\n3단: (사슬 구멍에 (한길긴뜨기 2, 사슬 2, 한길긴뜨기 2)) x 6\n4단: (사슬 구멍에 짧은뜨기 5코) x 6`;
+    const p = parsePattern(text);
+    const again = parsePattern(serializePattern(p.start, p.rounds));
+    expect(again.rounds.map((r) => r.tokens)).toEqual(p.rounds.map((r) => r.tokens));
+  });
+});

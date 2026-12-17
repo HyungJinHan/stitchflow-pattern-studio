@@ -100,6 +100,9 @@ export function validatePattern(
       const prevHasSpaces = chainCount(prev.tokens) > 0;
       if (prevHasSpaces) {
         // 사슬 공간에 떠 넣는 단은 코 단위로 정확히 맞출 수 없으므로 참고만 한다
+      } else if (r.tokens.some((t) => t.space)) {
+        bump('warn');
+        messages.push('이전 단에 사슬이 없어 떠 넣을 사슬 구멍이 없습니다. 이전 단에 사슬을 적었는지 확인해 주세요.');
       } else if (consumed < avail) {
         bump('warn');
         messages.push(`이전 단 ${avail}코 중 ${consumed}코만 떴습니다 (${avail - consumed}코 남음).`);
