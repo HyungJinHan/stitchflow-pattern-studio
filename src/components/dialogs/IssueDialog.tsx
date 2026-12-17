@@ -15,6 +15,7 @@ import { StitchLoader } from '@/components/feedback/StitchLoader';
 import styles from './Dialog.module.css';
 import s from './Inquiry.module.css';
 import { useLocale, useTranslations } from 'next-intl';
+import { readStored, writeStored } from '@/lib/client/storage';
 
 interface Props {
   open: boolean;
@@ -32,12 +33,8 @@ type List = { repo: string | null; api: boolean; issues: IssueSummary[]; error: 
 /** 고른 거르기는 문의 창을 닫았다 열어도 유지한다 */
 const FILTER_KEY = 'stitchflow:inquiryFilter';
 function readFilter(): InquiryFilter {
-  try {
-    const v = localStorage.getItem(FILTER_KEY);
-    return isInquiryFilter(v) ? v : 'active';
-  } catch {
-    return 'active';
-  }
+  const v = readStored(FILTER_KEY);
+  return isInquiryFilter(v) ? v : 'active';
 }
 
 export const shortDate = (iso: string, locale = 'ko') => new Date(iso).toLocaleDateString(locale, { month: 'long', day: 'numeric' });
@@ -64,11 +61,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
   const [filter, setFilterState] = useState<InquiryFilter>('active');
   const setFilter = (f: InquiryFilter) => {
     setFilterState(f);
-    try {
-      localStorage.setItem(FILTER_KEY, f);
-    } catch {
-      /* 저장 못 해도 이번 창에서는 동작 */
-    }
+    writeStored(FILTER_KEY, f);
   };
 
   const [loading, setLoading] = useState(false);

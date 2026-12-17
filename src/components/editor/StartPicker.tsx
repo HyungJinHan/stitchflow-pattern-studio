@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Shape } from '@/lib/crochet/types';
 import styles from './Panel.module.css';
+import { readStoredJson, writeStoredJson } from '@/lib/client/storage';
 
 /** 빈 도안의 시작 고르기 — 모양별 섹션 (key 는 PRESETS 키, join 은 다리 잇기 시작 줄) */
 const START_GROUPS = [
@@ -23,18 +24,14 @@ export function StartPicker({ shape, onPick }: { shape: Shape; onPick: (key: Sta
   const t = useTranslations('editor');
   const [saved, setSaved] = useState<GroupKey[] | null>(null);
   useEffect(() => {
-    try {
-      const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-      if (Array.isArray(v)) setSaved(v.filter((k): k is GroupKey => START_GROUPS.some((g) => g.key === k)));
-    } catch {
-      // 망가진 값은 무시
-    }
+    const v = readStoredJson(KEY);
+    if (Array.isArray(v)) setSaved(v.filter((k): k is GroupKey => START_GROUPS.some((g) => g.key === k)));
   }, []);
   const open = saved ?? [groupOf(shape)];
   const toggle = (k: GroupKey) => {
     const next = open.includes(k) ? open.filter((x) => x !== k) : [...open, k];
     setSaved(next);
-    localStorage.setItem(KEY, JSON.stringify(next));
+    writeStoredJson(KEY, next);
   };
   // 글칸 포커스를 그대로 둔다 — 휴대폰에서 포커스가 풀리며 칸이 움직여 누른 단추가 빗나가지 않게
   const keepFocus = (e: React.PointerEvent) => e.preventDefault();
