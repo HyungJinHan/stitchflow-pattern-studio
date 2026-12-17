@@ -77,3 +77,12 @@ describe('둘레뜨기 가운데 생략', () => {
     expect(l.fold).toBeUndefined();
   });
 });
+
+describe('둘레뜨기 시작 예시', () => {
+  it('«둘레뜨기 옆면» 은 처음부터 가운데 생략으로 보인다', async () => {
+    const { PRESETS } = await import('./presets');
+    const l = lay(PRESETS.flatRound.text);
+    expect(l.around?.view).toBe('fold');
+    expect(l.fold?.gaps.map((g) => g.count)).toEqual([34]);
+  });
+});
