@@ -72,6 +72,15 @@ const STANDING_PAREN_RE = new RegExp(`[(（\\[]\\s*${STANDING_WORD}\\s*[)）\\]]
 const STANDING_RE = new RegExp(STANDING_WORD, 'g');
 
 /**
+ * 단 앞에 기둥 사슬을 직접 적은 도안 — «기둥 사슬 3코, 한길긴뜨기 11코 (12코)» · «기둥 3코, …» · «사슬 3코(기둥), …»
+ * 기둥을 1코로 세는지는 적힌 콧수로 가린다(맞는 쪽). 콧수가 없으면 흔한 관례대로
+ * 한길긴뜨기 이상은 1코로 세고(«기둥포함» 과 같다), 짧은뜨기 · 긴뜨기는 세지 않는다(적힌 사슬 수만큼 기둥만 그린다).
+ */
+const LEAD_STANDING_RE = /^\s*(?:기둥\s*(?:사슬|코)?\s*(\d+)\s*(?:코|개)?|사슬\s*(\d+)\s*(?:코|개)?\s*[(（]\s*기둥(?:\s*사슬)?\s*[)）])\s*[,，]?\s*/;
+/** 콧수가 안 적혔을 때 기둥을 1코로 세는 첫 코 높이 (한길긴뜨기 = 3) */
+const STANDING_COUNTS_FROM = 3;
+
+/**
  * 한 자리에 서로 다른 코를 함께 뜨기 — «(한길긴뜨기 1, 앞걸어뜨기 1 한 코에) x 12» · «한 코에 (한길긴뜨기 1, 앞걸어뜨기 1)»
  * 묶음 안 첫 코만 이전 단 자리를 쓰고, 나머지는 같은 자리(same)에 뜬다.
  * «한 코에 하나씩» 과 섞이지 않게, 괄호 바로 안쪽 끝이나 여는 괄호 바로 앞에 올 때만 표시(⁂)로 바꿔 둔다.
@@ -129,6 +138,8 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
   const result: ParsedPattern = { start: { type: 'none', chains: 0 }, rounds: [], warnings: [] };
 
   let autoIdx = 0;
+  /** 기둥 사슬을 직접 적었는데 1코로 세지 않는 단 — 적힌 사슬 수만큼 기둥을 그린다 */
+  const ownTurning = new Map<object, number>();
   const readLine = (raw: string, lineNo: number) => {
     const line = raw.trim();
     if (!line || line.startsWith('#') || line.startsWith('//')) return;
@@ -161,6 +172,13 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
     if (body.search(STANDING_RE) >= 0) {
       standing = true;
       body = body.replace(STANDING_PAREN_RE, ' ').replace(STANDING_RE, ' ').replace(/\s+/g, ' ').trim();
+    }
+    /** 단 앞에 직접 적은 기둥 사슬 수 */
+    let leadChains: number | null = null;
+    const lm = standing ? null : body.match(LEAD_STANDING_RE);
+    if (lm) {
+      leadChains = parseInt(lm[1] ?? lm[2], 10);
+      body = body.slice(lm[0].length).trim();
     }
 
     const isFirst = result.rounds.length === 0;
@@ -225,6 +243,16 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
       return;
     }
 
+    let ownChains: number | null = null;
+    if (leadChains != null) {
+      const n = stitchCount(work);
+      const main = work.find((t) => STITCHES[t.sym].counted);
+      const byHabit = !!main && STITCHES[main.sym].height >= STANDING_COUNTS_FROM;
+      const counts = expected != null && n + 1 === expected ? true : expected != null && n === expected ? false : byHabit;
+      if (counts) standing = true;
+      else ownChains = leadChains;
+    }
+
     if (standing) {
       // 적힌 콧수와 이미 같거나 «한 코에 하나씩» 으로 이전 단만큼 펼쳤으면 첫 코가 기둥, 아니면 기둥 1코를 더한다
       const mode = (each && tokens.length > 1) || (expected != null && stitchCount(work) === expected) ? 'replace' : 'add';
@@ -256,14 +284,16 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
     }
     for (let k = 0; k < count; k++) {
       autoIdx = from != null ? from + k : autoIdx + 1;
-      result.rounds.push({
+      const round = {
         number: autoIdx,
         tokens: work.map((t) => ({ ...t })),
         expected,
         line: lineNo + 1,
         turningChains: 1,
         ...(repeat ? { repeat: { ...repeat } } : {}),
-      });
+      };
+      result.rounds.push(round);
+      if (ownChains != null) ownTurning.set(round, ownChains);
     }
   };
   lines.forEach((raw, lineNo) => {
@@ -276,7 +306,7 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
   });
 
   result.rounds.forEach((r) => {
-    r.turningChains = r.tokens[0]?.standing ? 0 : turningChainsFor(r.tokens);
+    r.turningChains = ownTurning.get(r) ?? (r.tokens[0]?.standing ? 0 : turningChainsFor(r.tokens));
   });
   return result;
 }
