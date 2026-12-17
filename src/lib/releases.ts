@@ -40,6 +40,22 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.10.1',
+    date: '2026-12-17',
+    title: '둘레뜨기 시작 예시',
+    sections: [
+      {
+        kind: 'ui',
+        items: [
+          {
+            title: '둘레뜨기 옆면 예시',
+            text: '빈 도안의 «어떻게 시작할까요?» → «둘레뜨기 옆면» 예시를 한 바퀴 40코로 늘렸어요. 누르면 바로 기둥 양옆만 그리고 가운데를 접은 «가운데 생략» 으로 보여요. 가방 바탕의 옆면은 바닥에 맞춰 22코 그대로예요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.10.0',
     date: '2026-12-17',
     title: '둘레뜨기 펼친 그림과 단 시작 자리',
