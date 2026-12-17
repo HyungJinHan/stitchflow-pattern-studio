@@ -1,4 +1,4 @@
-import { newId, PRESETS } from './presets';
+import { JOIN_START_LINE, newId, PRESETS } from './presets';
 import type { FlatDir, JoinMode, Part, ProjectData, Shape } from './types';
 
 // 새 작품의 첫 도안 바탕 — 파츠 묶음째로 시작한다 (이름 · 수량 · 모양 · 도안)
@@ -32,7 +32,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
         shape: 'circle',
         join: 'spiral',
         text: [
-          '시작: 다리 잇기 (다리, 사슬 3)',
+          JOIN_START_LINE,
           '1단: 짧은뜨기 30코 (30코)',
           '2~4단: 짧은뜨기 30코 (30코)',
           '5단: (짧은뜨기 3, 줄이기 1) x 6 (24코)',

@@ -1,6 +1,6 @@
 import { partContext } from './join';
 import { parsePattern } from './parser';
-import type { JoinMode, Part, Project, ProjectData, Shape } from './types';
+import type { JoinMode, ParseContext, Part, Project, ProjectData, Shape } from './types';
 import { validatePattern } from './validate';
 
 /** 종합 정리 화면(작품 목록)에 보여 줄 파츠 한 줄 요약 */
@@ -66,7 +66,33 @@ export interface ProjectSummary {
   thumbUrl: string | null;
   digest: ProjectDigest;
   /** 사진이 없을 때 카드에 그릴 대표 파츠(첫 파츠) 도안 */
-  preview: Pick<Part, 'shape' | 'join' | 'flatDir' | 'text' | 'colors'> | null;
+  preview: PartPreview | null;
+}
+
+/** 카드 미리보기 파츠. 다리 잇기로 시작하면 이을 파츠의 마지막 단 콧수 · 수량을 같이 싣는다 */
+export type PartPreview = Pick<Part, 'shape' | 'join' | 'flatDir' | 'text' | 'colors'> & {
+  joinInfo?: Record<string, { last: number; qty: number }>;
+};
+
+const nameKey = (name: string) => name.replace(/\s+/g, '');
+
+/** 미리보기 파츠의 다리 잇기 정보로 파서 문맥을 만든다 */
+export function previewContext(preview: PartPreview): ParseContext {
+  return { partInfo: (name) => preview.joinInfo?.[nameKey(name)] ?? null };
+}
+
+function toPreview(parts: Part[], first: Part): PartPreview {
+  const preview: PartPreview = { shape: first.shape, join: first.join, flatDir: first.flatDir, text: first.text, colors: first.colors };
+  const names = parsePattern(first.text).start.join?.names;
+  if (names) {
+    const ctx = partContext(parts, first.id);
+    const info = Object.fromEntries(names.flatMap((n) => {
+      const i = ctx.partInfo(n);
+      return i ? [[nameKey(n), i]] : [];
+    }));
+    if (Object.keys(info).length) preview.joinInfo = info;
+  }
+  return preview;
 }
 
 export function toProjectSummary(p: Project): ProjectSummary {
@@ -78,6 +104,6 @@ export function toProjectSummary(p: Project): ProjectSummary {
     photoUrl: p.photoUrl,
     thumbUrl: p.thumbUrl ?? p.photoUrl,
     digest: summarizeProject(p.data),
-    preview: first ? { shape: first.shape, join: first.join, flatDir: first.flatDir, text: first.text, colors: first.colors } : null,
+    preview: first ? toPreview(p.data.parts, first) : null,
   };
 }

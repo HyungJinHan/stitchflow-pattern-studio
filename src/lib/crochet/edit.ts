@@ -1,4 +1,4 @@
-import { parsePattern } from './parser';
+import { parsePattern, ROUND_PREFIX_RE, START_RE } from './parser';
 import { serializePattern, serializeRounds } from './serialize';
 import { nextStitch, SAME_SPOT_WHOLE, STITCHES } from './stitches';
 import type { StitchId, StitchToken } from './types';
@@ -13,8 +13,6 @@ export interface EditState {
 
 type Rounds = { tokens: StitchToken[] }[];
 
-const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
-const START_LINE_RE = /^\s*시작\s*[:：]/;
 const same = (a: StitchToken[], b: StitchToken[]) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
@@ -76,7 +74,7 @@ function apply(state: EditState, fn: (rounds: Rounds) => void, colors = state.co
     out.push(...serializeRounds(added, n + 1));
   }
   // 시작 줄 없이 1단에 시작코가 섞여 있던 글은 다시 쓴 1단 앞에 시작 줄을 둔다 (예전처럼)
-  if (!lines.some((l) => START_LINE_RE.test(l))) {
+  if (!lines.some((l) => START_RE.test(l))) {
     const head = serializePattern(parsed.start, []);
     if (head) out.unshift(head);
   }

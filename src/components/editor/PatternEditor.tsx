@@ -10,6 +10,7 @@ import type { TextMeta } from '@/hooks/useEditHistory';
 import { stitchWord } from '@/lib/crochet/serialize';
 import { lineAt, lineMarks, nextRoundLine } from '@/lib/crochet/lineMarks';
 import { lastStitches } from '@/lib/crochet/chartMeta';
+import { JOIN_START_LINE } from '@/lib/crochet/presets';
 import type { Shape, StitchId } from '@/lib/crochet/types';
 import { useTranslations } from 'next-intl';
 import { InsertPanel } from './InsertPanel';
@@ -212,7 +213,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
       {view === 'text' && empty && onPreset && (
         <StartPicker
           shape={shape}
-          onPick={(key) => (key === 'join' ? onChange('시작: 다리 잇기 (다리, 사슬 3)\n', { label: t('undoLabel.start') }) : onPreset(key))}
+          onPick={(key) => (key === 'join' ? onChange(`${JOIN_START_LINE}\n`, { label: t('undoLabel.start') }) : onPreset(key))}
         />
       )}
 

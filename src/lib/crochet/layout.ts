@@ -352,6 +352,11 @@ function childSpans(tokens: StitchToken[], spans: Span[]): Span[] {
   return out;
 }
 
+/** 파츠 설정(모양 · 마무리 · 뜨는 방향)대로 배치한다. 화면 · 출력 · 카드 · 새 작품 미리보기가 같이 쓴다 */
+export function layoutPart(parsed: ParsedPattern, part: Pick<LayoutOptions, 'shape' | 'join' | 'flatDir'>): ChartLayout {
+  return computeLayout(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir });
+}
+
 export function computeLayout(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   return opts.shape === 'flat' ? layoutFlat(parsed, opts.flatDir === 'oneway') : layoutRound(parsed, opts);
 }

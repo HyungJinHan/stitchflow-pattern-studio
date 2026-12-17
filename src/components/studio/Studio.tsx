@@ -29,7 +29,7 @@ import { chartInfo, chartLegend, lastStitches, startLabel } from '@/lib/crochet/
 import { joinedInto, partContext } from '@/lib/crochet/join';
 import { compactChanges, sameStitches } from '@/lib/crochet/compact';
 import { CompactDialog } from '@/components/dialogs/CompactDialog';
-import { computeLayout } from '@/lib/crochet/layout';
+import { layoutPart } from '@/lib/crochet/layout';
 import { memoLines, parsePattern } from '@/lib/crochet/parser';
 import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { StitchId } from '@/lib/crochet/types';
@@ -115,7 +115,7 @@ export function Studio({ projectId }: { projectId: string }) {
   /** 이 파트 도안에서 쓴 기호 (팔레트 맨 위) */
   const usedSyms = useMemo(() => [...new Set(parsed?.rounds.flatMap((r) => r.tokens.map((t) => t.sym)) ?? [])], [parsed]);
   const layout = useMemo(
-    () => (part && parsed ? computeLayout(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir }) : null),
+    () => (part && parsed ? layoutPart(parsed, part) : null),
     [part, parsed],
   );
   const report = useMemo(

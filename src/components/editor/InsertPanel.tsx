@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { JOIN_START_LINE } from '@/lib/crochet/presets';
 import { stitchWord } from '@/lib/crochet/serialize';
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './InsertPanel.module.css';
 
 /** 시작 줄 — 도안 첫 줄 */
-const START = ['시작: 매직링', '시작: 원형뜨기', '시작: 사슬 10코', '시작: 다리 잇기 (다리, 사슬 3)'];
+const START = ['시작: 매직링', '시작: 원형뜨기', '시작: 사슬 10코', JOIN_START_LINE];
 /** 자주 쓰는 표현 (칩 이름 · 넣을 글) */
 const PHRASES: [string, string][] = [
   ['반복 ( ) x', '(짧은뜨기 1, 늘리기 1) x 6'],

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { Dialog } from '@/components/dialogs/Dialog';
 import { partContext } from '@/lib/crochet/join';
-import { computeLayout } from '@/lib/crochet/layout';
+import { layoutPart } from '@/lib/crochet/layout';
 import { parsePattern } from '@/lib/crochet/parser';
 import { PROJECT_TEMPLATES, projectFromTemplate, type ProjectTemplate } from '@/lib/crochet/templates';
 import styles from './NewProjectDialog.module.css';
@@ -43,7 +43,7 @@ function Preview({ tplKey }: { tplKey: Key }) {
     const data = projectFromTemplate(tplKey);
     const part = data.parts[0];
     if (!part.text) return null;
-    return computeLayout(parsePattern(part.text, partContext(data.parts, part.id)), { shape: part.shape, join: part.join, flatDir: part.flatDir });
+    return layoutPart(parsePattern(part.text, partContext(data.parts, part.id)), part);
   }, [tplKey]);
   return (
     <span className={styles.thumb} aria-hidden>
