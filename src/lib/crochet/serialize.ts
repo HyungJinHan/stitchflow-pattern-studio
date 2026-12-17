@@ -4,7 +4,7 @@ import type { PatternStart, StitchToken } from './types';
 
 // 구조화된 도안 → 서술형 텍스트 (parsePattern 과 왕복 가능해야 한다)
 
-const tokenKey = (t: StitchToken) => `${t.sym}${t.loop ? ':' + t.loop : ''}`;
+const tokenKey = (t: StitchToken) => `${t.sym}${t.loop ? ':' + t.loop : ''}${t.space ? '@' : ''}`;
 
 /** 서술형 도안에서 흔히 쓰는 짧은 표기 */
 const TEXT_NAME: Partial<Record<StitchToken['sym'], string>> = { inc: '늘리기', dec: '줄이기', inc3: '3코 늘리기' };
@@ -44,6 +44,14 @@ function unitsOf(tokens: StitchToken[]): Unit[] {
 }
 
 function unitText(u: Unit, n: number, bare: boolean): string {
+  if (u.toks[0].space) {
+    // «사슬 구멍에 짧은뜨기 3» · «사슬 구멍에 (한길긴뜨기 2, 사슬 2, 한길긴뜨기 2)»
+    const toks = u.toks.map(plain);
+    const one = toks.every((t) => tokenKey(t) === tokenKey(toks[0]));
+    const inner = one ? `${stitchWord(toks[0])} ${toks.length}${bare ? '' : unitFor(toks[0])}` : `(${runLength(toks, true)})`;
+    const text = `사슬 구멍에 ${inner}`;
+    return n > 1 ? `(${text}) x ${n}` : text;
+  }
   if (u.toks.length === 1) {
     const t = u.toks[0];
     return bare ? `${stitchWord(t)} ${n}` : `${stitchWord(t)} ${n}${unitFor(t)}`;
@@ -109,16 +117,30 @@ function describeRound(tokens: StitchToken[]): string {
 
 export interface SerializableRound {
   tokens: StitchToken[];
+  /** 둘레뜨기에서 이 단만 정한 시작 자리 — «2단 (5코째부터): …» */
+  from?: number;
+}
+
+/** 시작 줄의 기본 단 시작 자리 «, 오른쪽에서 9코째부터» (1 = 오른쪽 끝이면 적지 않는다) */
+export function startFromText(from: number | undefined): string {
+  return from != null && from > 1 ? `, 오른쪽에서 ${from}코째부터` : '';
+}
+
+/** 시작 줄 — «시작: 사슬 12코 원형코, 오른쪽에서 9코째부터» 처럼 */
+export function startLine(start: PatternStart): string {
+  if (start.type === 'magic') return start.ring === 'joined' ? '시작: 원형뜨기' : '시작: 매직링';
+  if (start.type === 'chain') return `시작: 사슬 ${start.chains}코${start.closed ? ' 원형코' : ''}${startFromText(start.from)}`;
+  if (start.type === 'join') {
+    const names = (start.join?.names ?? ['다리']).join(' + ');
+    return `시작: 다리 잇기 (${names}${start.chains ? `, 사슬 ${start.chains}` : ''})`;
+  }
+  return '';
 }
 
 export function serializePattern(start: PatternStart, rounds: SerializableRound[]): string {
   const lines: string[] = [];
-  if (start.type === 'magic') lines.push(start.ring === 'joined' ? '시작: 원형뜨기' : '시작: 매직링');
-  else if (start.type === 'chain') lines.push(`시작: 사슬 ${start.chains}코`);
-  else if (start.type === 'join') {
-    const names = (start.join?.names ?? ['다리']).join(' + ');
-    lines.push(`시작: 다리 잇기 (${names}${start.chains ? `, 사슬 ${start.chains}` : ''})`);
-  }
+  const head = startLine(start);
+  if (head) lines.push(head);
 
   lines.push(...serializeRounds(rounds, 1));
   return lines.join('\n');
@@ -130,9 +152,10 @@ export function serializeRounds(rounds: SerializableRound[], first: number): str
   let i = 0;
   while (i < rounds.length) {
     const desc = describeRound(rounds[i].tokens);
+    const at = rounds[i].from;
     let j = i;
-    while (j + 1 < rounds.length && describeRound(rounds[j + 1].tokens) === desc) j++;
-    const label = j > i ? `${first + i}~${first + j}단` : `${first + i}단`;
+    while (j + 1 < rounds.length && rounds[j + 1].from === at && describeRound(rounds[j + 1].tokens) === desc) j++;
+    const label = (j > i ? `${first + i}~${first + j}단` : `${first + i}단`) + (at != null ? ` (${at}코째부터)` : '');
     lines.push(`${label}: ${desc} (${stitchCount(rounds[i].tokens)}코)`);
     i = j + 1;
   }

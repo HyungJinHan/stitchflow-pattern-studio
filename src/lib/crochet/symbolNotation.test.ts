@@ -71,3 +71,10 @@ describe('메모 줄 (문의 #70)', () => {
     expect(memoLines('1단: 짧은뜨기 6')).toEqual([]);
   });
 });
+
+describe('symbolSegments - 사슬 구멍', () => {
+  it('«사슬 구멍에» 의 사슬은 기호로 바꾸지 않는다', () => {
+    const segs = symbolSegments('3단: (사슬 구멍에 짧은뜨기 3코) x 6');
+    expect(segs.filter((s) => s.kind === 'sym').map((s) => (s.kind === 'sym' ? s.sym : ''))).toEqual(['sc']);
+  });
+});

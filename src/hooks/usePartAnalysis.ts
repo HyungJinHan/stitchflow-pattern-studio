@@ -15,7 +15,7 @@ import { validatePattern } from '@/lib/crochet/validate';
 export function usePartAnalysis(part: Part | null, parts: Part[] | undefined) {
   const parsed = useMemo(() => (part && parts ? parsePattern(part.text, partContext(parts, part.id)) : null), [part, parts]);
   const layout = useMemo(() => (part && parsed ? layoutPart(parsed, part) : null), [part, parsed]);
-  const report = useMemo(() => (part && parsed ? validatePattern(parsed, { shape: part.shape, join: part.join }) : null), [part, parsed]);
+  const report = useMemo(() => (part && parsed ? validatePattern(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir }) : null), [part, parsed]);
   /** 단마다 적힌 줄 번호 — 서술형 도안 줄 옆 단 표시 */
   const roundLines = useMemo(() => parsed?.rounds.map((r) => r.line) ?? [], [parsed]);
   /** 이 파트 도안에서 쓴 기호 (팔레트 맨 위) */

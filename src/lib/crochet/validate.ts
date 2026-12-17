@@ -1,5 +1,5 @@
 import { STITCHES, consumeOf } from './stitches';
-import { joinRingCount, type JoinMode, type ParsedPattern, type Round, type Shape, type StitchToken } from './types';
+import { joinRingCount, type FlatDir, type JoinMode, type ParsedPattern, type Round, type Shape, type StitchToken } from './types';
 
 export type RoundStatus = 'ok' | 'warn' | 'error';
 
@@ -75,8 +75,11 @@ export function chainSuggestion(legs: [number, number], chains: number, consumed
 
 export function validatePattern(
   parsed: ParsedPattern,
-  opts: { shape: Shape; join: JoinMode },
+  opts: { shape: Shape; join: JoinMode; flatDir?: FlatDir },
 ): PatternReport {
+  /** 단 시작 자리(«…코째부터»)는 평면 · 둘레뜨기(펼친 그림)에서만 그린다 — 다른 방식이면 알려 준다 */
+  const aroundOff = !(opts.shape === 'flat' && opts.flatDir === 'round');
+  const aroundHint = '시작 자리(«…코째부터»)는 평면의 «둘레뜨기(펼친 그림)» 에서만 그림에 나옵니다. 파츠 설정에서 뜨는 방향을 둘레뜨기로 바꿔 주세요.';
   const reports: RoundReport[] = [];
   let prev: Round | null = null;
 
@@ -100,6 +103,9 @@ export function validatePattern(
       const prevHasSpaces = chainCount(prev.tokens) > 0;
       if (prevHasSpaces) {
         // 사슬 공간에 떠 넣는 단은 코 단위로 정확히 맞출 수 없으므로 참고만 한다
+      } else if (r.tokens.some((t) => t.space)) {
+        bump('warn');
+        messages.push('이전 단에 사슬이 없어 떠 넣을 사슬 구멍이 없습니다. 이전 단에 사슬을 적었는지 확인해 주세요.');
       } else if (consumed < avail) {
         bump('warn');
         messages.push(`이전 단 ${avail}코 중 ${consumed}코만 떴습니다 (${avail - consumed}코 남음).`);
@@ -133,6 +139,11 @@ export function validatePattern(
     } else if (parsed.start.type === 'none' && opts.shape !== 'flat') {
       bump('warn');
       messages.push('시작 방법이 없습니다. "시작: 매직링"(나선뜨기), "시작: 원형뜨기"(빼뜨기 마무리) 또는 "시작: 사슬 N코"를 적어 주세요.');
+    }
+
+    if (aroundOff && (r.from != null || (!prev && parsed.start.from != null))) {
+      bump('warn');
+      messages.push(aroundHint);
     }
 
     reports.push({ number: r.number, stitches, chainSpaces, consumed, expected: r.expected, status, messages });

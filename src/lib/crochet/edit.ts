@@ -11,7 +11,7 @@ export interface EditState {
   colors: Record<string, string>;
 }
 
-type Rounds = { tokens: StitchToken[] }[];
+type Rounds = { tokens: StitchToken[]; from?: number }[];
 
 const same = (a: StitchToken[], b: StitchToken[]) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -28,7 +28,7 @@ function apply(state: EditState, fn: (rounds: Rounds) => void, colors = state.co
     return { text: serializePattern(parsed.start, rounds.filter((r) => r.tokens.length > 0)), colors };
   }
   const before = parsed.rounds.map((r) => r.tokens);
-  const rounds: Rounds = parsed.rounds.map((r) => ({ tokens: r.tokens.map((t) => ({ ...t })) }));
+  const rounds: Rounds = parsed.rounds.map((r) => ({ tokens: r.tokens.map((t) => ({ ...t })), ...(r.from != null ? { from: r.from } : {}) }));
   fn(rounds);
   if (range) spreadRange(parsed.rounds, before, rounds);
 
@@ -64,7 +64,7 @@ function apply(state: EditState, fn: (rounds: Rounds) => void, colors = state.co
     const oldA = Number(m?.[1]);
     const oldB = Number(m?.[2] ?? m?.[1]);
     if (!m || (oldA === a && oldB === b)) return void out.push(text);
-    out.push(`${a === b ? `${a}단` : `${a}~${b}단`}: ${text.slice(m[0].length)}`);
+    out.push(`${a === b ? `${a}단` : `${a}~${b}단`}${m[3] ?? ''}: ${text.slice(m[0].length)}`);
   });
 
   // 새로 생긴 단은 맨 끝에
@@ -117,6 +117,7 @@ export function replaceStitch(state: EditState, r: number, s: number, sym: Stitc
         if (t.standing && rounds[r].tokens[s + 1]?.same) delete rounds[r].tokens[s + 1].same;
         delete t.standing;
         if (t.same && !SAME_SPOT_WHOLE[sym]) delete t.same;
+        if (t.space && !STITCHES[sym].counted) delete t.space;
       }
       t.sym = sym;
       if (!STITCHES[sym].counted) delete t.loop;

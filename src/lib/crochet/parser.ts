@@ -57,7 +57,8 @@ const NUM_AFTER_RE = /^\s*(?:[x×X*]\s*)?(\d+)\s*(?:코|번|회|개|st|sts)?/;
 const NUM_BEFORE_RE = /^(\d+)\s*(?:코\s*)?(?=\S)/;
 const REPEAT_RE = /^\s*(?:(?:[x×X*]\s*(\d+)\s*(?:회|번)?)|(?:(\d+)\s*(?:회|번)))\s*(?:반복)?/;
 /** 단 번호 머리 («3단:» · «5~28단:» · «R3:») — 도식 편집(edit.ts)도 같이 쓴다 */
-export const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
+/** 단 번호 머리 «3단:» · «4~8단:» — 셋째 묶음은 둘레뜨기의 단별 시작 자리 «2단 (5코째부터):» 의 괄호 */
+export const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?(\s*[(（]\s*(?:오른쪽\s*(?:끝)?\s*에서\s*)?\d+\s*(?:코\s*째|번\s*째\s*코)[^)）]*[)）])?\s*[:：.)]\s*/;
 export const START_RE = /^\s*(시작|기초코|기초\s*사슬|시작코)\s*[:：]\s*(.*)$/;
 const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|→|->)\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?)\s*$/;
 
@@ -72,6 +73,15 @@ const STANDING_PAREN_RE = new RegExp(`[(（\\[]\\s*${STANDING_WORD}\\s*[)）\\]]
 const STANDING_RE = new RegExp(STANDING_WORD, 'g');
 
 /**
+ * 단 앞에 기둥 사슬을 직접 적은 도안 — «기둥 사슬 3코, 한길긴뜨기 11코 (12코)» · «기둥 3코, …» · «사슬 3코(기둥), …»
+ * 기둥을 1코로 세는지는 적힌 콧수로 가린다(맞는 쪽). 콧수가 없으면 흔한 관례대로
+ * 한길긴뜨기 이상은 1코로 세고(«기둥포함» 과 같다), 짧은뜨기 · 긴뜨기는 세지 않는다(적힌 사슬 수만큼 기둥만 그린다).
+ */
+const LEAD_STANDING_RE = /^\s*(?:기둥\s*(?:사슬|코)?\s*(\d+)\s*(?:코|개)?|사슬\s*(\d+)\s*(?:코|개)?\s*[(（]\s*기둥(?:\s*사슬)?\s*[)）])\s*[,，]?\s*/;
+/** 콧수가 안 적혔을 때 기둥을 1코로 세는 첫 코 높이 (한길긴뜨기 = 3) */
+const STANDING_COUNTS_FROM = 3;
+
+/**
  * 한 자리에 서로 다른 코를 함께 뜨기 — «(한길긴뜨기 1, 앞걸어뜨기 1 한 코에) x 12» · «한 코에 (한길긴뜨기 1, 앞걸어뜨기 1)»
  * 묶음 안 첫 코만 이전 단 자리를 쓰고, 나머지는 같은 자리(same)에 뜬다.
  * «한 코에 하나씩» 과 섞이지 않게, 괄호 바로 안쪽 끝이나 여는 괄호 바로 앞에 올 때만 표시(⁂)로 바꿔 둔다.
@@ -80,8 +90,28 @@ const SAME_MARK = '⁂';
 const SAME_WORD = '(?:한|1|같은)\\s*코에\\s*(?:함께|같이|모두|다)?\\s*(?:떠\\s*넣기|뜨기)?';
 const SAME_INSIDE_RE = new RegExp(`[,，]?\\s*${SAME_WORD}\\s*(?=[)\\]}）])`, 'g');
 const SAME_BEFORE_RE = new RegExp(`${SAME_WORD}\\s*(?=[(\\[{（])`, 'g');
+/**
+ * 사슬 구멍에 떠 넣기 — «(사슬 구멍에 짧은뜨기 3코, 사슬 3) x 6» · «사슬 3코 구멍에 (한길긴뜨기 2, 사슬 2, 한길긴뜨기 2)»
+ * 뒤에 오는 코(또는 괄호 묶음)를 앞 단 사슬 아래 빈 곳 하나에 모두 떠 넣는다: 첫 코가 그 구멍(space)을 쓰고 나머지는 같은 자리(same).
+ * «사슬» 을 사슬뜨기로 읽지 않게 말 전체를 표시(⁑)로 바꿔 둔다. «고리» 는 매직링 고리와 헷갈려 «사슬 고리» 일 때만.
+ */
+const SPACE_MARK = '⁑';
+const SPACE_RE =
+  /(?:(?:앞\s*단\s*(?:의\s*)?)?사슬\s*(?:\d+\s*(?:코|개)?\s*)?(?:의\s*)?(?:구멍|공간|고리|아치)|(?:앞\s*단\s*(?:의\s*)?)?(?:사슬\s*)?(?:구멍|공간))\s*(?:안\s*)?(?:에|마다)(?:\s*(?:떠\s*넣기|뜨기))?/g;
 function markSameSpot(body: string): string {
-  return body.replace(SAME_INSIDE_RE, ` ${SAME_MARK}`).replace(SAME_BEFORE_RE, `${SAME_MARK} `);
+  return body
+    .replace(SPACE_RE, ` ${SPACE_MARK} `)
+    .replace(SAME_INSIDE_RE, ` ${SAME_MARK}`)
+    .replace(SAME_BEFORE_RE, `${SAME_MARK} `);
+}
+
+/** tokens[from..] 을 사슬 구멍 하나에 떠 넣은 묶음으로 표시한다 (첫 코 space, 그 뒤 코 · 사슬은 same) */
+function intoSpace(tokens: StitchToken[], from: number): void {
+  const first = tokens.findIndex((t, i) => i >= from && STITCHES[t.sym].counted);
+  if (first < 0) return;
+  tokens[first].space = true;
+  delete tokens[first].same;
+  for (let i = first + 1; i < tokens.length; i++) tokens[i].same = true;
 }
 
 /** 기둥포함 단: 첫 코 자리에 기둥(높이에 맞는 기본 코)을 둔다 — 덧붙이거나(add) 첫 코를 기둥으로 바꾼다(replace) */
@@ -122,13 +152,15 @@ function baseStitchOf(tokens: StitchToken[]): StitchId {
 }
 
 // 해석 대상이 아닌 연결어 (경고하지 않고 넘어간다)
-const FILLER_RE = /(?:(?:하나|한\s*개|1\s*개)\s*씩|매직링에|매직링|원형코에|원형코|에|코에|코마다|각\s*코에|다음\s*코에|같은\s*코에|첫\s*코에|둘째\s*코부터|두\s*번째\s*코부터|기둥코|그대로|변화\s*없이|반복|까지|부터|하고|후|및|그리고|then|in|each|st|sts|ring|mr|[,、;/·+&:]|\s)/i;
+const FILLER_RE = /(?:(?:하나|한\s*개|1\s*개)\s*씩|(?:매직링\s*)?고리\s*안에|매직링에|매직링|원형코에|원형코|에|코에|코마다|각\s*코에|다음\s*코에|같은\s*코에|첫\s*코에|둘째\s*코부터|두\s*번째\s*코부터|기둥코|그대로|변화\s*없이|반복|까지|부터|하고|후|및|그리고|then|in|each|st|sts|ring|mr|[,、;/·+&:]|\s)/i;
 
 export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
   const lines = (text || '').split('\n');
   const result: ParsedPattern = { start: { type: 'none', chains: 0 }, rounds: [], warnings: [] };
 
   let autoIdx = 0;
+  /** 기둥 사슬을 직접 적었는데 1코로 세지 않는 단 — 적힌 사슬 수만큼 기둥을 그린다 */
+  const ownTurning = new Map<object, number>();
   const readLine = (raw: string, lineNo: number) => {
     const line = raw.trim();
     if (!line || line.startsWith('#') || line.startsWith('//')) return;
@@ -141,6 +173,13 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
     }
 
     let body = line;
+    /** 이 단만 정한 시작 자리 «2단 (5코째부터): …» */
+    let startAt: number | undefined;
+    const rf = body.match(ROW_FROM_PAREN_RE);
+    if (rf) {
+      startAt = parseInt(rf[1], 10);
+      body = body.replace(ROW_FROM_PAREN_RE, '');
+    }
     let from: number | null = null;
     let to: number | null = null;
     const pm = body.match(ROUND_PREFIX_RE);
@@ -148,6 +187,11 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
       from = parseInt(pm[1], 10);
       to = pm[2] ? parseInt(pm[2], 10) : from;
       body = body.slice(pm[0].length);
+    }
+    const rl = startAt == null ? body.match(ROW_FROM_LEAD_RE) : null;
+    if (rl) {
+      startAt = parseInt(rl[1], 10);
+      body = body.slice(rl[0].length);
     }
 
     let expected: number | null = null;
@@ -161,6 +205,13 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
     if (body.search(STANDING_RE) >= 0) {
       standing = true;
       body = body.replace(STANDING_PAREN_RE, ' ').replace(STANDING_RE, ' ').replace(/\s+/g, ' ').trim();
+    }
+    /** 단 앞에 직접 적은 기둥 사슬 수 */
+    let leadChains: number | null = null;
+    const lm = standing ? null : body.match(LEAD_STANDING_RE);
+    if (lm) {
+      leadChains = parseInt(lm[1] ?? lm[2], 10);
+      body = body.slice(lm[0].length).trim();
     }
 
     const isFirst = result.rounds.length === 0;
@@ -225,6 +276,16 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
       return;
     }
 
+    let ownChains: number | null = null;
+    if (leadChains != null) {
+      const n = stitchCount(work);
+      const main = work.find((t) => STITCHES[t.sym].counted);
+      const byHabit = !!main && STITCHES[main.sym].height >= STANDING_COUNTS_FROM;
+      const counts = expected != null && n + 1 === expected ? true : expected != null && n === expected ? false : byHabit;
+      if (counts) standing = true;
+      else ownChains = leadChains;
+    }
+
     if (standing) {
       // 적힌 콧수와 이미 같거나 «한 코에 하나씩» 으로 이전 단만큼 펼쳤으면 첫 코가 기둥, 아니면 기둥 1코를 더한다
       const mode = (each && tokens.length > 1) || (expected != null && stitchCount(work) === expected) ? 'replace' : 'add';
@@ -256,14 +317,17 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
     }
     for (let k = 0; k < count; k++) {
       autoIdx = from != null ? from + k : autoIdx + 1;
-      result.rounds.push({
+      const round = {
         number: autoIdx,
         tokens: work.map((t) => ({ ...t })),
         expected,
         line: lineNo + 1,
         turningChains: 1,
+        ...(startAt != null ? { from: startAt } : {}),
         ...(repeat ? { repeat: { ...repeat } } : {}),
-      });
+      };
+      result.rounds.push(round);
+      if (ownChains != null) ownTurning.set(round, ownChains);
     }
   };
   lines.forEach((raw, lineNo) => {
@@ -276,13 +340,25 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
   });
 
   result.rounds.forEach((r) => {
-    r.turningChains = r.tokens[0]?.standing ? 0 : turningChainsFor(r.tokens);
+    r.turningChains = ownTurning.get(r) ?? (r.tokens[0]?.standing ? 0 : turningChainsFor(r.tokens));
   });
   return result;
 }
 
 const JOIN_RE = /잇기|이어/;
 const RING_RE = /매직링|원형코|원형\s*뜨기|magic/i;
+/** 사슬을 고리로 잇는다는 말 («원형코» 외) */
+const CLOSE_RE = /원형으로|원형\s*만들|고리로\s*(?:잇|이어|연결)|이어\s*(?:고리|원형)/;
+
+/**
+ * 둘레뜨기(펼친 그림)의 단 시작 자리 — «오른쪽에서 9코째부터» · «9코째부터» · «9번째 코에서 시작».
+ * 시작 줄에 적으면 모든 단의 기본값, 단 줄에 «2단 (5코째부터): …» 로 적으면 그 단만.
+ */
+const FROM_CORE = '(?:오른쪽\\s*(?:끝)?\\s*에서\\s*)?(\\d+)\\s*(?:코\\s*째|번\\s*째\\s*코)\\s*(?:부터|에서(?:\\s*시작)?)';
+export const FROM_RE = new RegExp(`[,，]?\\s*${FROM_CORE}`);
+/** 단 줄: «2단 (5코째부터): …» 의 괄호 · 또는 본문 맨 앞 «5코째부터, …» */
+export const ROW_FROM_PAREN_RE = new RegExp(`\\s*[(（]\\s*${FROM_CORE}\\s*[)）]`);
+export const ROW_FROM_LEAD_RE = new RegExp(`^\\s*${FROM_CORE}\\s*[,，:]?\\s*`);
 
 /** «매직링» 은 나선뜨기, «원형뜨기» 는 빼뜨기 마무리. «(나선)» · «(빼뜨기 마무리)» 를 덧붙이면 그쪽 (문의 #39) */
 function ringMode(s: string): JoinMode {
@@ -291,12 +367,20 @@ function ringMode(s: string): JoinMode {
   return /원형\s*뜨기/.test(s) ? 'joined' : 'spiral';
 }
 
-function parseStart(s: string): PatternStart {
-  if (JOIN_RE.test(s)) return parseJoin(s);
-  if (RING_RE.test(s)) return { type: 'magic', chains: 0, ring: ringMode(s) };
+function parseStart(raw: string): PatternStart {
+  if (JOIN_RE.test(raw)) return parseJoin(raw);
+  // «…, 오른쪽에서 9코째부터»: 둘레뜨기(펼친 그림)의 기본 단 시작 자리
+  const fm = raw.match(FROM_RE);
+  const from = fm ? parseInt(fm[1], 10) : undefined;
+  const s = fm ? raw.replace(FROM_RE, ' ') : raw;
+  const withFrom = (st: PatternStart): PatternStart => (from != null ? { ...st, from } : st);
   const m = s.match(/(\d+)/);
-  if (/사슬|ch/i.test(s) && m) return { type: 'chain', chains: parseInt(m[1], 10) };
-  return { type: 'magic', chains: 0 };
+  const chain = /사슬|ch/i.test(s) && m;
+  // «사슬 12코 원형코» · «사슬 12코로 원형 만들기»: 사슬을 고리로 이어 빙 둘러 뜨는 시작 (매직링이 아니다)
+  if (chain && (RING_RE.test(s) || CLOSE_RE.test(s))) return withFrom({ type: 'chain', chains: parseInt(m[1], 10), closed: true });
+  if (RING_RE.test(s)) return withFrom({ type: 'magic', chains: 0, ring: ringMode(s) });
+  if (chain) return withFrom({ type: 'chain', chains: parseInt(m[1], 10) });
+  return withFrom({ type: 'magic', chains: 0 });
 }
 
 /**
@@ -375,6 +459,14 @@ function parseSeq(
   let groupSame = false;
   /** 다음 괄호 묶음 앞에 «한 코에» 가 있었다 */
   let pendingSame = false;
+  /** 다음 코(또는 괄호 묶음)를 사슬 구멍에 떠 넣는다 */
+  let pendingSpace = false;
+  /** 방금 읽은 코를 구멍 묶음으로 표시한다 */
+  const settleSpace = (from: number) => {
+    if (!pendingSpace) return;
+    intoSpace(tokens, from);
+    pendingSpace = false;
+  };
   const flushJunk = () => {
     const j = junk.trim();
     if (j) {
@@ -389,7 +481,19 @@ function parseSeq(
     const ch = str[pos];
     if (closer && ch === closer) {
       flushJunk();
+      // «(짧은뜨기 3코 사슬 구멍에)»: 묶음 끝에 붙으면 묶음 전체를 한 구멍에
+      if (pendingSpace) {
+        intoSpace(tokens, 0);
+        pendingSpace = false;
+      }
       return groupSame ? { tokens, pos: pos + 1, same: true } : { tokens, pos: pos + 1 };
+    }
+
+    if (ch === SPACE_MARK) {
+      flushJunk();
+      pendingSpace = true;
+      pos++;
+      continue;
     }
 
     if (ch === SAME_MARK) {
@@ -414,6 +518,10 @@ function parseSeq(
         }
       }
       pendingSame = false;
+      if (pendingSpace) {
+        intoSpace(inner.tokens, 0);
+        pendingSpace = false;
+      }
       const rm = str.slice(pos).match(REPEAT_RE);
       let times = 1;
       if (rm) {
@@ -445,7 +553,9 @@ function parseSeq(
         n = parseInt(na[1], 10);
         pos += na[0].length;
       }
+      const from = tokens.length;
       pushN(tokens, over, 'sc', n, 'back');
+      settleSpace(from);
       continue;
     }
 
@@ -459,7 +569,10 @@ function parseSeq(
         n = parseInt(na[1], 10);
         pos += na[0].length;
       }
+      const from = tokens.length;
       pushN(tokens, over, sm.sym, n, sm.loop);
+      // «사슬 구멍에 사슬 3» 처럼 사슬만 오면 구멍 표시는 다음 코까지 남긴다
+      if (STITCHES[sm.sym].counted) settleSpace(from);
       continue;
     }
 
@@ -471,7 +584,9 @@ function parseSeq(
         flushJunk();
         const sym = lookupAlias(after[2]);
         const n = parseInt(nb[1], 10);
+        const from = tokens.length;
         pushN(tokens, over, sym, n, loopOf(after[1]));
+        if (sym && STITCHES[sym]?.counted) settleSpace(from);
         pos += nb[0].length + after[0].length;
         continue;
       }
@@ -532,7 +647,16 @@ export function symbolSegments(line: string): LineSegment[] {
     text = '';
   };
   let pos = 0;
+  const spaceAt = new RegExp(SPACE_RE.source, 'y');
   while (pos < body.length) {
+    // «사슬 구멍에» 의 «사슬» 은 사슬뜨기가 아니라 글자 그대로
+    spaceAt.lastIndex = pos;
+    const sp = spaceAt.exec(body);
+    if (sp) {
+      text += sp[0];
+      pos += sp[0].length;
+      continue;
+    }
     const ir = body.slice(pos).match(IRANG_RE);
     if (ir) {
       flush();

@@ -69,7 +69,8 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
           '2단: 늘리기 1, 짧은뜨기 5코, 늘리기 3번, 짧은뜨기 5코, 늘리기 2번 (22코)',
         ].join('\n'),
       },
-      fromPreset('옆면', 'flatOneway', 2),
+      // 옆면은 바닥 마지막 단(22코)에 이어 빙 둘러 뜬다 — 펼친 그림으로 (문의 #127)
+      fromPreset('옆면', 'flatRound'),
       {
         name: '손잡이',
         qty: 2,

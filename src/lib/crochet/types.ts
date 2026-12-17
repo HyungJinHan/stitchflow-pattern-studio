@@ -19,6 +19,8 @@ export interface StitchToken {
    * 늘리기 단의 «기둥포함»: 첫 늘리기 = 기둥 + 같은 자리 1코 (문의 #75, 12-15 답)
    */
   same?: boolean;
+  /** 앞 단 사슬 아래 빈 곳(사슬 구멍)에 떠 넣는 첫 코 — 앞 단 코를 쓰지 않는다 (consume 0). 같은 구멍의 나머지 코는 same */
+  space?: boolean;
 }
 
 export interface Round {
@@ -31,6 +33,11 @@ export interface Round {
   line: number;
   /** 단 시작 기둥 사슬 수 (기둥포함 단은 0 — 첫 코 자리에 기둥을 그린다) */
   turningChains: number;
+  /**
+   * 둘레뜨기(펼친 그림)에서 이 단만 시작 자리를 따로 정했을 때 — 오른쪽에서 몇 코째 (1부터, 기초 사슬 자리로 센다).
+   * «2단 (5코째부터): …» 처럼 적는다. 없으면 시작 줄의 기본값(start.from)을 따른다.
+   */
+  from?: number;
   /** 단 맨 바깥의 가장 긴 반복 «( … ) x N» — tokens 안 시작 위치 · 한 묶음 길이 · 횟수 (사각 모서리 배치에 쓴다) */
   repeat?: RepeatInfo;
 }
@@ -54,6 +61,10 @@ export interface PatternStart {
    *  «매직링» = 나선뜨기 · «원형뜨기» = 빼뜨기 마무리 · «매직링 (빼뜨기 마무리)» 처럼 덧붙이면 그쪽
    */
   ring?: JoinMode;
+  /** «사슬 12코 원형코»: 기초 사슬을 고리로 이어 빙 둘러 뜬다 (type === 'chain' 일 때) */
+  closed?: boolean;
+  /** 둘레뜨기(펼친 그림)의 기본 단 시작 자리 — 오른쪽에서 몇 코째 (1부터). «시작: …, 오른쪽에서 9코째부터» */
+  from?: number;
 }
 
 /**
@@ -97,8 +108,11 @@ export type Shape = 'circle' | 'oval' | 'square' | 'flat';
 /** 단 마무리 방식: 빼뜨기로 닫고 기둥 사슬로 올라감 / 나선형(연속) */
 export type JoinMode = 'joined' | 'spiral';
 
-/** 평면 뜨는 방향: 왕복(단마다 뒤집어 뜸) / 편도(모든 단을 같은 쪽에서 새로 시작해 한 방향으로) */
-export type FlatDir = 'turn' | 'oneway';
+/** 평면 뜨는 방향: 왕복(단마다 뒤집어 뜸) / 편도(모든 단을 같은 쪽에서 새로 시작해 한 방향으로) / 둘레(빙 둘러 뜬 단을 펼쳐 그림) */
+export type FlatDir = 'turn' | 'oneway' | 'round';
+
+/** 둘레뜨기 한 줄 그리기: 가운데 생략 / 모두 그리기 (보기만 바뀌고 도안 글은 그대로) */
+export type AroundView = 'fold' | 'full';
 
 export interface Part {
   id: string;
@@ -108,6 +122,10 @@ export interface Part {
   join: JoinMode;
   /** 평면일 때만 — 없으면 왕복 */
   flatDir?: FlatDir;
+  /** 둘레뜨기: 한 줄 그리기 — 가운데 생략 / 모두 그리기 (없으면 한 바퀴 24코 넘을 때 생략) */
+  aroundView?: AroundView;
+  /** 둘레뜨기 가운데 생략: 기둥 양옆에 보일 코 수 (2~6, 없으면 3) */
+  foldKeep?: number;
   text: string;
   /** 'r-s' (단 인덱스-코 인덱스) → 실 색상 */
   colors: Record<string, string>;

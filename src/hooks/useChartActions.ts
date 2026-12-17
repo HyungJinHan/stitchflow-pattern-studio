@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import type { ChartAction } from '@/components/chart/ChartCanvas';
 import { addRound, cycleStitch, deleteStitch, insertStitch, replaceStitch, type EditState } from '@/lib/crochet/edit';
 import { STITCHES } from '@/lib/crochet/stitches';
+import { setRowFrom } from '@/lib/crochet/startFrom';
 import type { Part } from '@/lib/crochet/types';
 import { useTranslations } from 'next-intl';
 
@@ -52,6 +53,18 @@ export function useChartActions(
           break;
         case 'delete':
           applyEdit((s) => deleteStitch(s, a.r, a.s, a.range), t('editDelete', { r: a.r + 1, s: a.s + 1 }));
+          break;
+        case 'seam':
+          applyEdit(
+            (s) => ({ ...s, text: setRowFrom(s.text, a.line, a.from) }),
+            a.from == null ? t('editSeamReset', { n: a.number }) : t('editSeam', { n: a.number, k: a.from }),
+          );
+          break;
+        case 'unfold':
+          if (part) {
+            updatePart(part.id, { aroundView: 'full' });
+            show(t('unfolded'));
+          }
           break;
         case 'addRound':
           applyEdit((s) => addRound(s, a.sym), t('editAddRound', { name: STITCHES[a.sym].name }));

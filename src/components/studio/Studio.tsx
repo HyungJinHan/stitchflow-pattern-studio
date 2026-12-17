@@ -31,6 +31,7 @@ import { usePartAnalysis } from '@/hooks/usePartAnalysis';
 import { usePrint } from '@/hooks/usePrint';
 import { useViewportHeight } from '@/hooks/useViewportHeight';
 import { chartInfo, chartLegend, lastStitches, startLabel } from '@/lib/crochet/chartMeta';
+import { setStartFrom } from '@/lib/crochet/startFrom';
 import { partContext } from '@/lib/crochet/join';
 import { sameStitches } from '@/lib/crochet/compact';
 import { CompactDialog } from '@/components/dialogs/CompactDialog';
@@ -220,6 +221,16 @@ export function Studio({ projectId }: { projectId: string }) {
               }
               onChange={updatePart}
               startLabel={startLabel(parsed, part)}
+              startFrom={
+                part.shape === 'flat' && part.flatDir === 'round' && layout.around
+                  ? { value: parsed.start.from ?? 1, max: layout.around.base, hasStart: parsed.start.type !== 'none' }
+                  : null
+              }
+              aroundView={part.shape === 'flat' && part.flatDir === 'round' && layout.around ? { view: layout.around.view, keep: layout.around.keep } : null}
+              onStartFrom={(n) => {
+                const next = setStartFrom(part.text, n);
+                if (next !== part.text) history.record(part.id, { text: next }, t('startFromLabel', { k: n }));
+              }}
             />}
             {wide && project.data.parts.length > 1 && (
               // 크게 쓰기 화면에서도 파츠를 바로 바꾼다 (추가 · 설정은 작게 보기에서)

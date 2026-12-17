@@ -15,7 +15,7 @@ describe('첫 도안 바탕 (PROJECT_TEMPLATES)', () => {
         if (!part.text) continue;
         const parsed = parsePattern(part.text, partContext(data.parts, part.id));
         expect(parsed.warnings, part.name).toEqual([]);
-        expect(validatePattern(parsed, { shape: part.shape, join: part.join }).ok, part.name).toBe(true);
+        expect(validatePattern(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir }).ok, part.name).toBe(true);
       }
     });
   }
