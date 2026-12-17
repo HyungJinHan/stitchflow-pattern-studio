@@ -145,18 +145,21 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
       const pos = lines.slice(0, line + 1).join('\n').length;
       ta.focus({ preventScroll: true });
       ta.setSelectionRange(pos, pos);
+      // 코드로 옮긴 커서는 select 이벤트가 안 와서 지금 줄을 직접 맞춘다 (다음 오류 · 주의 줄로 이어 가게)
+      setCurLine(line);
       ta.closest('section')?.querySelector(`[data-line="${line}"]`)?.scrollIntoView({ block: 'center' });
     });
   };
 
-  const errors = report.rounds.filter((r) => r.status !== 'ok');
-  /** 확인할 줄 (⚠) — 상태줄에서 누르면 다음 줄로 */
-  const badLines = marks.flatMap((m, i) => (m.status === 'error' || m.status === 'warn' ? [i] : []));
-  const problems = view === 'text' ? badLines.length : errors.length;
-  const hasError = view === 'text' ? badLines.some((i) => marks[i].status === 'error') : errors.some((e) => e.status === 'error');
-  const goNextBad = () => {
+  /** 확인할 줄 (⚠) — 오류(빨강) · 주의(주황)를 따로 센다. 상태줄 뱃지를 누르면 그 종류의 다음 줄로 */
+  const errLines = marks.flatMap((m, i) => (m.status === 'error' ? [i] : []));
+  const warnLines = marks.flatMap((m, i) => (m.status === 'warn' ? [i] : []));
+  /** 기호 보기에서는 단 단위로 센다 */
+  const nErr = view === 'text' ? errLines.length : report.rounds.filter((r) => r.status === 'error').length;
+  const nWarn = view === 'text' ? warnLines.length : report.rounds.filter((r) => r.status === 'warn').length;
+  const goNext = (lines: number[]) => {
     if (view !== 'text') return setGuide('warnings');
-    const next = badLines.find((i) => curLine == null || i > curLine) ?? badLines[0];
+    const next = lines.find((i) => curLine == null || i > curLine) ?? lines[0];
     if (next != null) editLine(next);
   };
   /** 커서 줄이 확인할 줄이면 그 까닭을 상태줄에 */
@@ -221,10 +224,19 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
       <div className={styles.status} hidden={empty && view === 'text' && !!onPreset}>
         {report.rounds.length === 0 ? (
           <span className={styles.stMuted}>{t('statusEmpty')}</span>
-        ) : problems ? (
-          <button type="button" className={`${styles.stBad} ${hasError ? styles.err : styles.warn}`} onPointerDown={keep} onClick={goNextBad} data-tip={t('statusNext')}>
-            ⚠ {t('statusBad', { count: problems })} ›
-          </button>
+        ) : nErr || nWarn ? (
+          <>
+            {nErr > 0 && (
+              <button type="button" className={`${styles.stBad} ${styles.err}`} onPointerDown={keep} onClick={() => goNext(errLines)} data-tip={t('statusNextErr')}>
+                ⚠ {t('statusErr', { count: nErr })} ›
+              </button>
+            )}
+            {nWarn > 0 && (
+              <button type="button" className={`${styles.stBad} ${styles.warn}`} onPointerDown={keep} onClick={() => goNext(warnLines)} data-tip={t('statusNextWarn')}>
+                ⚠ {t('statusWarn', { count: nWarn })} ›
+              </button>
+            )}
+          </>
         ) : (
           <span className={styles.stOk}>✓ {t('statusOk', { rounds: report.rounds.length, last: lastStitches(report) })}</span>
         )}
@@ -287,7 +299,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
               {t('warnLine', { line: w.line, msg: w.msg })}
             </div>
           ))}
-          {(errors.length > 0 || warnings.length > 0) && (
+          {(nErr > 0 || nWarn > 0 || warnings.length > 0) && (
             <button type="button" className={styles.linkBtn} onClick={() => setGuide('warnings')}>
               {t('symbolWarnHelp')}
             </button>

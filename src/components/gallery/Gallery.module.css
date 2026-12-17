@@ -217,11 +217,15 @@
   white-space: nowrap;
   flex: 1;
 }
-.warn {
+.warn,
+.err {
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 600;
   color: var(--warn);
+}
+.err {
+  color: var(--err);
 }
 .meta {
   margin: 0;
@@ -258,6 +262,9 @@
   font-variant-numeric: tabular-nums;
 }
 .partErr .partInfo {
+  color: var(--err);
+}
+.partWarn .partInfo {
   color: var(--warn);
 }
 .more {

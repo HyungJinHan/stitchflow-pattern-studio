@@ -277,7 +277,7 @@ function Warnings() {
   return (
     <section id="guide-warnings" className={styles.section}>
       <h3>경고가 뜰 때</h3>
-      <p className={styles.lead}>경고 문구를 누르면 까닭과 고치는 법이 펼쳐집니다. 서술형 도안에서는 줄 왼쪽 ⚠ 를 누르면 그 줄의 경고가 바로 보이고, 상태줄 «⚠ 확인 N건 ›» 을 누르면 다음 확인할 줄로 옮겨 갑니다.</p>
+      <p className={styles.lead}>경고 문구를 누르면 원인과 고치는 법이 펼쳐집니다. 서술형 도안에서는 줄 왼쪽 ⚠ 를 누르면 그 줄의 경고가 바로 보이고, 상태줄의 빨간 «⚠ 오류 N ›»(콧수가 틀린 줄) · 주황 «⚠ 주의 N ›»(콧수는 맞지만 확인할 줄)을 누르면 그 종류의 다음 줄로 옮겨 갑니다. 작품 목록 카드에도 같은 두 표시가 나옵니다.</p>
       {GUIDE_WARNINGS.map((w) => (
         <details key={w.message} className={styles.toggle}>
           <summary>
