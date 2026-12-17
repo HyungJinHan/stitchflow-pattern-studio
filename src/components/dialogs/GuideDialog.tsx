@@ -277,7 +277,7 @@ function Warnings() {
   return (
     <section id="guide-warnings" className={styles.section}>
       <h3>경고가 뜰 때</h3>
-      <p className={styles.lead}>경고 문구를 누르면 까닭과 고치는 법이 펼쳐집니다. 서술형 도안에서는 줄 왼쪽 ⚠ 를 누르면 그 줄의 경고가 바로 보이고, 상태줄 «⚠ 확인 N건 ›» 을 누르면 다음 확인할 줄로 옮겨 갑니다.</p>
+      <p className={styles.lead}>경고 문구를 누르면 원인과 고치는 법이 펼쳐집니다. 서술형 도안에서는 줄 왼쪽 ⚠ 를 누르면 그 줄의 경고가 바로 보이고, 상태줄 «⚠ 확인 N건 ›» 을 누르면 다음 확인할 줄로 옮겨 갑니다.</p>
       {GUIDE_WARNINGS.map((w) => (
         <details key={w.message} className={styles.toggle}>
           <summary>
