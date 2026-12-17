@@ -13,7 +13,7 @@ interface PartSeed {
 }
 
 export interface ProjectTemplate {
-  key: 'doll' | 'bag' | 'coaster' | 'blank';
+  key: 'doll' | 'bag' | 'scarf' | 'blanket' | 'coaster' | 'blank';
   parts: PartSeed[];
 }
 
@@ -76,6 +76,53 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
         shape: 'flat',
         join: 'joined',
         text: ['시작: 사슬 40코', '1~3단: 짧은뜨기 40코 (40코)'].join('\n'),
+      },
+    ],
+  },
+  {
+    key: 'scarf',
+    parts: [
+      {
+        name: '본판',
+        shape: 'flat',
+        join: 'joined',
+        // 범위 줄이라 평면 도식에서 한 단으로 접힌다
+        text: ['시작: 사슬 19코', '1단: 짧은뜨기 19코 (19코)', '2~120단: 뒷이랑 짧은뜨기 19코 (19코)'].join('\n'),
+      },
+      {
+        name: '끝 장식',
+        qty: 2,
+        shape: 'flat',
+        join: 'joined',
+        text: [
+          '시작: 사슬 19코',
+          '1단: 짧은뜨기 19코 (19코)',
+          '2단: 짧은뜨기 1, (건너뛰기 2, 조개뜨기 1, 건너뛰기 2, 짧은뜨기 1) x 3 (19코)',
+        ].join('\n'),
+      },
+    ],
+  },
+  {
+    key: 'blanket',
+    parts: [
+      {
+        name: '본판',
+        shape: 'flat',
+        join: 'joined',
+        text: [
+          '시작: 사슬 25코',
+          '1단: 짧은뜨기 25코 (25코)',
+          '2단: 짧은뜨기 1, (한길긴뜨기 3코 구슬뜨기 1, 짧은뜨기 1) x 12 (25코)',
+          '3단: 짧은뜨기 25코 (25코)',
+          '# 2~3단을 원하는 길이만큼 되풀이',
+        ].join('\n'),
+      },
+      {
+        name: '테두리',
+        qty: 2,
+        shape: 'flat',
+        join: 'joined',
+        text: ['시작: 사슬 25코', '1~2단: 짧은뜨기 25코 (25코)', '3단: (짧은뜨기 3, 피코뜨기 1) x 8, 짧은뜨기 1 (25코)'].join('\n'),
       },
     ],
   },
