@@ -111,6 +111,9 @@ export type JoinMode = 'joined' | 'spiral';
 /** 평면 뜨는 방향: 왕복(단마다 뒤집어 뜸) / 편도(모든 단을 같은 쪽에서 새로 시작해 한 방향으로) / 둘레(빙 둘러 뜬 단을 펼쳐 그림) */
 export type FlatDir = 'turn' | 'oneway' | 'round';
 
+/** 둘레뜨기 한 줄 그리기: 가운데 생략 / 모두 그리기 (보기만 바뀌고 도안 글은 그대로) */
+export type AroundView = 'fold' | 'full';
+
 export interface Part {
   id: string;
   name: string;
@@ -119,6 +122,10 @@ export interface Part {
   join: JoinMode;
   /** 평면일 때만 — 없으면 왕복 */
   flatDir?: FlatDir;
+  /** 둘레뜨기: 한 줄 그리기 — 가운데 생략 / 모두 그리기 (없으면 한 바퀴 24코 넘을 때 생략) */
+  aroundView?: AroundView;
+  /** 둘레뜨기 가운데 생략: 기둥 양옆에 보일 코 수 (2~6, 없으면 3) */
+  foldKeep?: number;
   text: string;
   /** 'r-s' (단 인덱스-코 인덱스) → 실 색상 */
   colors: Record<string, string>;

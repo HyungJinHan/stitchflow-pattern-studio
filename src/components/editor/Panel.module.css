@@ -509,6 +509,33 @@
   text-align: center;
   font-weight: 700;
 }
+.seg {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.seg button {
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 12px;
+  background: transparent;
+  color: var(--foreground, inherit);
+  border: 0;
+  cursor: pointer;
+}
+.seg button + button {
+  border-left: 1px solid var(--border);
+}
+.seg .segOn {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+.foldKeepNum {
+  min-width: 18px;
+  text-align: center;
+}
 .startFromNone {
   font-size: 12px;
 }

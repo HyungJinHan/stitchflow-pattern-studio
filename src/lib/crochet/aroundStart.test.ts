@@ -119,7 +119,7 @@ describe('단 시작 자리 고치기 (설정 칸 · 기둥 끌기)', () => {
 
   it('도식의 기둥 자리와 x 가 서로 맞는다', () => {
     const l = around(TUBE);
-    expect(l.around).toEqual({ width: expect.any(Number), base: 12, from: 9 });
+    expect(l.around).toMatchObject({ width: expect.any(Number), base: 12, from: 9 });
     const [r1, r2] = l.rounds;
     expect(r1.seamHandle).toMatchObject({ from: 9, own: false, line: 2 });
     expect(r2.seamHandle).toMatchObject({ from: 5, own: true, line: 3 });

@@ -226,6 +226,7 @@ export function Studio({ projectId }: { projectId: string }) {
                   ? { value: parsed.start.from ?? 1, max: layout.around.base, hasStart: parsed.start.type !== 'none' }
                   : null
               }
+              aroundView={part.shape === 'flat' && part.flatDir === 'round' && layout.around ? { view: layout.around.view, keep: layout.around.keep } : null}
               onStartFrom={(n) => {
                 const next = setStartFrom(part.text, n);
                 if (next !== part.text) history.record(part.id, { text: next }, t('startFromLabel', { k: n }));

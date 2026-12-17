@@ -1,7 +1,8 @@
 import { STITCHES } from '../stitches';
-import type { ParsedPattern } from '../types';
+import type { AroundView, ParsedPattern } from '../types';
+import { foldAround } from './aroundFold';
 import { childSpans, clamp, evenSpans, inheritSpans, SLIP_OFFSET, thicknessFor } from './shared';
-import type { ChartLayout, InsertSlot, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
+import type { AroundInfo, ChartLayout, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
 
 // 둘레뜨기(펼친 그림): 빙 둘러 뜬 단(가방 옆면 · 원통)을 세로로 잘라 펼쳐 그린다.
 //  - 한 바퀴 = 도식 너비 전체. 오른쪽 끝과 왼쪽 끝은 이어져 있다
@@ -11,13 +12,38 @@ import type { ChartLayout, InsertSlot, PlacedChain, PlacedStitch, RoundLayout, S
 
 const frac = (v: number) => v - Math.floor(v);
 
-/** 도식 x 에 가장 가까운 단 시작 자리 (오른쪽에서 몇 코째). 이음선 x = W·(1 − (k−1)/base) 의 거꾸로 */
-export function fromAtX(x: number, around: { width: number; base: number }): number {
+/** 도식 x 에 가장 가까운 단 시작 자리 (오른쪽에서 몇 코째). 이음선 x = W·(1 − (k−1)/base) 의 거꾸로.
+ *  가운데 생략으로 그렸으면 보이는 칸 경계 가운데 가장 가까운 곳 */
+export function fromAtX(x: number, around: Pick<AroundInfo, 'width' | 'base' | 'edges'>): number {
+  if (around.edges) {
+    let best = 1;
+    let dist = Infinity;
+    around.edges.forEach((e, b) => {
+      if (Number.isNaN(e)) return;
+      const d = Math.abs(e - x);
+      if (d < dist) [best, dist] = [b + 1, d];
+    });
+    return best;
+  }
   const k = Math.round((1 - x / around.width) * around.base) + 1;
   return clamp(k, 1, around.base);
 }
 
-export function layoutAround(parsed: ParsedPattern): ChartLayout {
+/** 단 시작 자리 k 의 이음선 x (끌 때 미리 보기 선). 오른쪽 끝(1코째)과 접힌 칸은 null */
+export function seamXAt(k: number, around: Pick<AroundInfo, 'width' | 'base' | 'edges'>): number | null {
+  if (k <= 1) return null;
+  if (around.edges) {
+    const e = around.edges[k - 1];
+    return e == null || Number.isNaN(e) ? null : e;
+  }
+  return around.width * (1 - (k - 1) / around.base);
+}
+
+/** 한 줄 그리기 기본값: 한 바퀴가 24코를 넘으면 가운데 생략 */
+export const FOLD_AUTO_COLS = 24;
+export const FOLD_KEEP = { min: 2, max: 6, auto: 3 } as const;
+
+export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' | 'foldKeep' | 'colors'> = {}): ChartLayout {
   const { rounds } = parsed;
   /** 평면(19)보다 넓게: 칸 사이 이음선에 기둥 사슬이 들어간다 */
   const colGap = 24;
@@ -128,7 +154,9 @@ export function layoutAround(parsed: ParsedPattern): ChartLayout {
 
   const yNew = yBase - 26;
   const pad = 70;
-  return {
+  const view: AroundView = opts.aroundView ?? (maxCols > FOLD_AUTO_COLS ? 'fold' : 'full');
+  const keep = clamp(Math.round(opts.foldKeep ?? FOLD_KEEP.auto), FOLD_KEEP.min, FOLD_KEEP.max);
+  const full: ChartLayout = {
     // 단별로 정한 단이 있으면 단 번호 옆 «↺ 기본 자리로» 단추 자리를 둔다
     viewBox: [-pad, yNew - 24, W + pad * 2 + (rounds.some((r) => r.from != null) ? 140 : 0), -yNew + 24 + 30],
     magicRing: null,
@@ -136,6 +164,9 @@ export function layoutAround(parsed: ParsedPattern): ChartLayout {
     rounds: out,
     seam: seamPts.length ? { points: seamPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') } : null,
     newRound: { path: `M0,${yNew - 12} H${W} V${yNew + 12} H0 Z`, x: W / 2, y: yNew + 4 },
-    around: { width: W, base: baseN, from: clamp(Math.round(parsed.start.from ?? 1), 1, baseN) },
+    around: { width: W, base: baseN, from: clamp(Math.round(parsed.start.from ?? 1), 1, baseN), view, keep },
   };
+  // 가운데 생략: 단 시작 자리를 기초 사슬 칸으로 셀 때만 (늘리기로 한 바퀴가 넓어지면 칸이 어긋나 모두 그린다)
+  if (view !== 'fold' || baseN !== maxCols) return full;
+  return foldAround({ layout: full, cols: maxCols, colGap, keep, colors: opts.colors }) ?? full;
 }

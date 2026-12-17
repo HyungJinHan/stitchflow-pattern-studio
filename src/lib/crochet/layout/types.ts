@@ -1,4 +1,4 @@
-import type { FlatDir, JoinMode, LoopMod, Shape, StitchId } from '../types';
+import type { AroundView, FlatDir, JoinMode, LoopMod, Shape, StitchId } from '../types';
 
 // 도식 배치 결과 · 옵션 타입
 
@@ -66,7 +66,27 @@ export interface ChartLayout {
   seam: { points: string } | null;
   newRound: { path: string; x: number; y: number };
   /** 둘레뜨기(펼친 그림): 도식 x → 단 시작 자리 셈에 쓴다 (한 바퀴 너비 · 자리 칸 수 · 시작 줄의 기본 자리) */
-  around?: { width: number; base: number; from: number };
+  around?: AroundInfo;
+  /** 둘레뜨기 가운데 생략: 접은 자리(물결)와 그 자리를 그릴 단 띠 */
+  fold?: { gaps: FoldGap[]; bands: { y0: number; y1: number }[] };
+}
+
+export interface AroundInfo {
+  width: number;
+  base: number;
+  from: number;
+  /** 지금 보기 (설정값, 없으면 한 바퀴 24코 넘을 때 생략) · 기둥 양옆 코 수 */
+  view: AroundView;
+  keep: number;
+  /** 가운데 생략으로 그렸을 때만: 칸 b(오른쪽에서 b+1코째)의 오른쪽 끝 x. 접힌 칸은 NaN */
+  edges?: number[];
+}
+
+export interface FoldGap {
+  /** 물결 상자 왼쪽 x · 너비 · 접은 코 수 */
+  x: number;
+  w: number;
+  count: number;
 }
 
 export interface LayoutOptions {
@@ -74,6 +94,10 @@ export interface LayoutOptions {
   join: JoinMode;
   /** 평면 뜨는 방향 (없으면 왕복) */
   flatDir?: FlatDir;
+  /** 둘레뜨기 한 줄 그리기 · 기둥 양옆 코 수 · 실 색 (색 칠한 코는 접지 않는다) */
+  aroundView?: AroundView;
+  foldKeep?: number;
+  colors?: Record<string, string>;
 }
 
 export interface Span {

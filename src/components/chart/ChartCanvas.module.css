@@ -185,6 +185,39 @@
   display: none;
 }
 
+/* 둘레뜨기 가운데 생략: 물결 상자 */
+.fold rect {
+  fill: color-mix(in srgb, var(--new) 6%, transparent);
+  stroke: var(--new);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  opacity: 0.7;
+}
+.fold path {
+  fill: none;
+  stroke: var(--new);
+  stroke-width: 1.2;
+  opacity: 0.8;
+}
+.fold text {
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--new);
+  text-anchor: middle;
+}
+.foldOpen {
+  cursor: zoom-in;
+}
+.foldOpen:hover rect,
+.foldOpen:focus-visible rect {
+  opacity: 1;
+  stroke-width: 1.6;
+  fill: color-mix(in srgb, var(--new) 12%, transparent);
+}
+.foldOpen:focus-visible {
+  outline: none;
+}
+
 /* 둘레뜨기: 기둥(단 시작 자리) 끌기 */
 .seamHandle {
   fill: transparent;

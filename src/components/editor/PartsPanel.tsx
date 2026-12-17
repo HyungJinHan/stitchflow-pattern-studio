@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { SHAPE_LABEL } from '@/lib/crochet/presets';
-import type { FlatDir, JoinMode, Part, Shape } from '@/lib/crochet/types';
+import type { AroundView, FlatDir, JoinMode, Part, Shape } from '@/lib/crochet/types';
 import styles from './Panel.module.css';
 
 interface Props {
@@ -23,13 +23,15 @@ interface Props {
   startFrom?: { value: number; max: number; hasStart: boolean } | null;
   /** 단 시작 자리를 바꾸면 시작 줄 글을 고친다 */
   onStartFrom?: (n: number) => void;
+  /** 둘레뜨기: 한 줄 그리기 (가운데 생략 / 모두 그리기) · 기둥 양옆 코 수 — 지금 그림에 쓰인 값 */
+  aroundView?: { view: AroundView; keep: number } | null;
 }
 
 /**
  * 작품 파츠 — 탭 + 요약줄(모양 · 단 마무리 · ⚙). 이름 · 수량 · 모양 · 단 마무리는 ⚙ 를 눌러 펼친다.
  *  파츠를 새로 만들면 바로 펼친다. 휴대폰 «작품» 탭에서는 늘 펼쳐 둔다 (data-part-settings).
  */
-export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, startLabel, startFrom, onStartFrom }: Props) {
+export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, startLabel, startFrom, onStartFrom, aroundView }: Props) {
   const t = useTranslations('parts');
   const tc = useTranslations('common');
   const confirm = useConfirm();
@@ -152,6 +154,7 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
           )}
         </div>
         {startFrom && onStartFrom && <StartFromField {...startFrom} onChange={onStartFrom} />}
+        {aroundView && <AroundViewField {...aroundView} onChange={(patch) => onChange(part.id, patch)} />}
       </div>
     </section>
   );
@@ -220,6 +223,42 @@ function StartFromField({ value, max, hasStart, onChange }: { value: number; max
         </span>
       ) : (
         <span className={styles.startFromNone}>{t('startFromNoStart')}</span>
+      )}
+    </div>
+  );
+}
+
+/** 둘레뜨기: 한 줄 그리기 — 가운데 생략 / 모두 그리기, 생략이면 기둥 양옆 코 수 (보기만 바뀜, 파츠마다 기억) */
+function AroundViewField({ view, keep, onChange }: { view: AroundView; keep: number; onChange: (patch: Partial<Part>) => void }) {
+  const t = useTranslations('parts');
+  const setKeep = (n: number) => {
+    const v = Math.max(2, Math.min(6, n));
+    if (v !== keep) onChange({ foldKeep: v });
+  };
+  return (
+    <div className={styles.startFrom}>
+      <span className={styles.startFromLabel} data-tip={t('aroundViewTip')}>
+        {t('aroundView')}
+      </span>
+      <div className={styles.seg} role="group" aria-label={t('aroundView')}>
+        {(['fold', 'full'] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={view === v} className={view === v ? styles.segOn : ''} onClick={() => view !== v && onChange({ aroundView: v })}>
+            {t(v === 'fold' ? 'aroundFold' : 'aroundFull')}
+          </button>
+        ))}
+      </div>
+      {view === 'fold' && (
+        <span className={styles.startFromCtl}>
+          {t('foldKeep')}
+          <Button type="button" variant="outline" size="icon-sm" aria-label={t('foldKeepDec')} disabled={keep <= 2} onClick={() => setKeep(keep - 1)}>
+            −
+          </Button>
+          <b className={styles.foldKeepNum}>{keep}</b>
+          <Button type="button" variant="outline" size="icon-sm" aria-label={t('foldKeepInc')} disabled={keep >= 6} onClick={() => setKeep(keep + 1)}>
+            +
+          </Button>
+          {t('foldKeepUnit')}
+        </span>
       )}
     </div>
   );

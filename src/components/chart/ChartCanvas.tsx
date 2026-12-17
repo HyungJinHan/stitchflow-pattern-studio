@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useEffect, useRef, useState } from 'react';
-import { fromAtX, type ChartLayout } from '@/lib/crochet/layout';
+import { fromAtX, seamXAt, type ChartLayout } from '@/lib/crochet/layout';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { StitchGlyph } from './StitchGlyph';
@@ -18,7 +18,9 @@ export type ChartAction =
   | { type: 'paint'; keys: string[]; erase: boolean; what?: string }
   | { type: 'addRound'; sym: StitchId }
   /** 둘레뜨기(펼친 그림): 그 단(원문 줄)의 시작 자리를 옮긴다. from=null 이면 시작 줄의 기본 자리로 */
-  | { type: 'seam'; line: number; number: string; from: number | null };
+  | { type: 'seam'; line: number; number: string; from: number | null }
+  /** 둘레뜨기 가운데 생략의 물결을 눌러 «모두 그리기» 로 펼치기 */
+  | { type: 'unfold' };
 
 export const DRAG_MIME = 'application/x-stitchflow-symbol';
 
@@ -136,7 +138,10 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
     const now = fromAtX(pt.x, around);
     if (now !== d.now) setSeamDrag({ ...d, now });
   };
-  const seamGhostX = (from: number) => (around ? (from === 1 ? null : around.width * (1 - (from - 1) / around.base)) : null);
+  const seamGhostX = (from: number) => (around ? seamXAt(from, around) : null);
+  /** 오른쪽 끝(1코째) 미리 보기 선: 한 바퀴 오른쪽 끝 바깥 */
+  const seamEdgeX = around ? (around.edges && !Number.isNaN(around.edges[0]) ? around.edges[0] : around.width) + 10 : 0;
+  const canUnfold = interactive && !!onAction && !tool && !painting;
   const [vx, vy, vw, vh] = layout.viewBox;
   // 강조할 단 — 접어 그린 범위 단이면 그 범위 안의 단도 같은 단으로
   const focused = highlight == null ? null : layout.rounds.find((rd) => rd.r <= highlight && highlight <= (rd.last?.r ?? rd.r));
@@ -179,6 +184,44 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
       {layout.seam && (
         <polyline className={styles.seam} points={layout.seam.points} />
       )}
+
+      {/* 둘레뜨기 가운데 생략: 모든 단에서 똑같은 가운데를 물결 상자 하나로 접는다 (누르면 모두 그리기) */}
+      {layout.fold?.gaps.map((g, i) => (
+        <g
+          key={`fold${i}`}
+          className={`${styles.fold} ${canUnfold ? styles.foldOpen : ''}`}
+          {...(canUnfold
+            ? {
+                role: 'button',
+                tabIndex: 0,
+                'aria-label': t('foldOpen', { n: g.count }),
+                'data-tip': t('foldOpen', { n: g.count }),
+                onClick: () => onAction?.({ type: 'unfold' }),
+                onKeyDown: (e: React.KeyboardEvent) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onAction?.({ type: 'unfold' });
+                  }
+                },
+              }
+            : {})}
+        >
+          {layout.fold!.bands.map((b, j) => {
+            const y0 = Math.min(b.y0, b.y1) + 1.5;
+            const h = Math.abs(b.y1 - b.y0) - 3;
+            const wave = (x: number) => `M${x},${y0 + 2} q-3,${h / 4} 0,${h / 2 - 2} t0,${h / 2 - 2}`;
+            return (
+              <g key={j}>
+                <rect x={g.x + 2} y={y0} width={g.w - 4} height={h} rx={4} />
+                <path d={`${wave(g.x + 8)} ${wave(g.x + 12)} ${wave(g.x + g.w - 12)} ${wave(g.x + g.w - 8)}`} />
+                <text x={g.x + g.w / 2} y={y0 + h / 2 + 3.5}>
+                  {t('foldCount', { n: g.count })}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      ))}
 
       {layout.magicRing && (
         <circle className={styles.magicRing} cx={layout.magicRing.x} cy={layout.magicRing.y} r={layout.magicRing.r} />
@@ -302,7 +345,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
             return (
               <>
                 {dragging && (
-                  <line className={styles.seamGhost} x1={gx ?? around!.width + 10} x2={gx ?? around!.width + 10} y1={h.y0 - 4} y2={h.y1 + 4} />
+                  <line className={styles.seamGhost} x1={gx ?? seamEdgeX} x2={gx ?? seamEdgeX} y1={h.y0 - 4} y2={h.y1 + 4} />
                 )}
                 <rect
                   className={`${styles.seamHandle} ${dragging ? styles.seamDragging : ''}`}

@@ -70,7 +70,7 @@ export interface ProjectSummary {
 }
 
 /** 카드 미리보기 파츠. 다리 잇기로 시작하면 이을 파츠의 마지막 단 콧수 · 수량을 같이 싣는다 */
-export type PartPreview = Pick<Part, 'shape' | 'join' | 'flatDir' | 'text' | 'colors'> & {
+export type PartPreview = Pick<Part, 'shape' | 'join' | 'flatDir' | 'aroundView' | 'foldKeep' | 'text' | 'colors'> & {
   joinInfo?: Record<string, { last: number; qty: number }>;
 };
 
@@ -82,7 +82,15 @@ export function previewContext(preview: PartPreview): ParseContext {
 }
 
 function toPreview(parts: Part[], first: Part): PartPreview {
-  const preview: PartPreview = { shape: first.shape, join: first.join, flatDir: first.flatDir, text: first.text, colors: first.colors };
+  const preview: PartPreview = {
+    shape: first.shape,
+    join: first.join,
+    flatDir: first.flatDir,
+    ...(first.aroundView ? { aroundView: first.aroundView } : {}),
+    ...(first.foldKeep ? { foldKeep: first.foldKeep } : {}),
+    text: first.text,
+    colors: first.colors,
+  };
   const names = parsePattern(first.text).start.join?.names;
   if (names) {
     const ctx = partContext(parts, first.id);

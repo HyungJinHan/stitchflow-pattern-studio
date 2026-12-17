@@ -60,6 +60,12 @@ export function useChartActions(
             a.from == null ? t('editSeamReset', { n: a.number }) : t('editSeam', { n: a.number, k: a.from }),
           );
           break;
+        case 'unfold':
+          if (part) {
+            updatePart(part.id, { aroundView: 'full' });
+            show(t('unfolded'));
+          }
+          break;
         case 'addRound':
           applyEdit((s) => addRound(s, a.sym), t('editAddRound', { name: STITCHES[a.sym].name }));
           break;
