@@ -9,6 +9,12 @@ export function flatDirLabel(part: Pick<Part, 'flatDir'>): string {
   return part.flatDir === 'oneway' ? '편도뜨기' : '왕복뜨기';
 }
 
+/** 단 마무리 이름: 평면은 뜨는 방향, 그 밖은 나선뜨기 / 빼뜨기로 닫기 */
+export function finishLabel(part: PartShape): string {
+  if (part.shape === 'flat') return flatDirLabel(part);
+  return part.join === 'spiral' ? '나선뜨기' : '빼뜨기로 닫기';
+}
+
 /** 마지막 단 콧수 (단이 없으면 0) */
 export function lastStitches(report: PatternReport): number {
   return report.rounds.at(-1)?.stitches ?? 0;
@@ -18,7 +24,7 @@ export function lastStitches(report: PatternReport): number {
 export function chartInfo(part: PartShape, report: PatternReport): string {
   return [
     SHAPE_LABEL[part.shape],
-    part.shape === 'flat' ? flatDirLabel(part) : part.join === 'spiral' ? '나선뜨기' : '빼뜨기 마무리',
+    finishLabel(part),
     `${report.rounds.length}단`,
     `마지막 단 ${lastStitches(report)}코`,
   ].join(' · ');

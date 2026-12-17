@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { readStored, writeStored } from '@/lib/client/storage';
 
 const KEY = 'stitchflow:showSlip';
 
@@ -12,12 +13,12 @@ export function useShowSlip() {
   const [show, setShow] = useState(true);
 
   useEffect(() => {
-    setShow(localStorage.getItem(KEY) !== 'false');
+    setShow(readStored(KEY) !== 'false');
   }, []);
 
   const set = useCallback((next: boolean) => {
     setShow(next);
-    localStorage.setItem(KEY, String(next));
+    writeStored(KEY, String(next));
   }, []);
 
   return [show, set] as const;

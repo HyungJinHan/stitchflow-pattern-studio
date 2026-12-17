@@ -8,6 +8,7 @@ import { ALL_SYMS, STITCHES, STITCH_GROUPS, glyphHeight } from '@/lib/crochet/st
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './SymbolPalette.module.css';
 import { useTranslations } from 'next-intl';
+import { readStored, readStoredJson, writeStored, writeStoredJson } from '@/lib/client/storage';
 
 interface Props {
   tool: StitchId | null;
@@ -37,34 +38,22 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
   const [tab, setTab] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(OPEN_KEY) ?? 'null');
-      if (saved && typeof saved === 'object') setOpen((o) => ({ ...o, ...saved }));
-      const savedTab = localStorage.getItem(TAB_KEY);
-      if (savedTab) setTab(savedTab);
-    } catch {
-      /* 저장값이 깨졌으면 기본값 */
-    }
+    const saved = readStoredJson(OPEN_KEY);
+    if (saved && typeof saved === 'object') setOpen((o) => ({ ...o, ...saved }));
+    const savedTab = readStored(TAB_KEY);
+    if (savedTab) setTab(savedTab);
   }, []);
 
   const toggle = (id: string) =>
     setOpen((o) => {
       const next = { ...o, [id]: !o[id] };
-      try {
-        localStorage.setItem(OPEN_KEY, JSON.stringify(next));
-      } catch {
-        /* 저장 못 해도 화면은 바뀐다 */
-      }
+      writeStoredJson(OPEN_KEY, next);
       return next;
     });
 
   const pickTab = (id: string) => {
     setTab(id);
-    try {
-      localStorage.setItem(TAB_KEY, id);
-    } catch {
-      /* 저장 못 해도 화면은 바뀐다 */
-    }
+    writeStored(TAB_KEY, id);
   };
 
   const usedSyms = ALL_SYMS.filter((s) => used.includes(s));

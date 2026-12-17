@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type AppConfig, type ProjectSummary } from '@/lib/client/api';
 import { defaultProjectData } from '@/lib/crochet/presets';
 import { alignRingStarts, applyPartPatch } from '@/lib/crochet/ringStart';
 import type { Part, Project, ProjectData } from '@/lib/crochet/types';
+import { oneAtATime } from '@/lib/client/oneAtATime';
 import { hasChanges } from '@/lib/client/unsaved';
 import { useTranslations } from 'next-intl';
 
@@ -44,7 +45,7 @@ export function useProjectStore(projectIdParam: string) {
   const refreshList = useCallback(async () => setProjects(await api.listProjects()), []);
 
   /** 저장 안 된 내용을 서버에 저장한다. 저장했거나 저장할 것이 없으면 true */
-  const save = useCallback(async (): Promise<boolean> => {
+  const saveNow = useCallback(async (): Promise<boolean> => {
     const id = projectId.current;
     const patch = pending.current;
     if (!id || !patch) return true;
@@ -72,6 +73,8 @@ export function useProjectStore(projectIdParam: string) {
       return false;
     }
   }, []);
+  /** 저장 요청은 한 번에 하나씩 — 저장 중에 또 누르면 앞의 저장이 끝난 뒤 남은 바뀐 부분만 이어서 저장한다 */
+  const save = useMemo(() => oneAtATime(saveNow), [saveNow]);
 
   /** 바뀐 내용을 저장 대기로 표시만 한다 (서버에는 «저장» 때) */
   const markDirty = useCallback((patch: Patch) => {

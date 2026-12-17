@@ -1,4 +1,5 @@
 import type { IssueSummary } from './api';
+import { readStoredJson, writeStoredJson } from './storage';
 
 /**
  * 문의마다 마지막으로 본 개발자 답변 시각 (기기에 저장).
@@ -12,20 +13,12 @@ const LIST_EVENT = 'stitchflow:inquiry-list';
 export type SeenMap = Record<string, string>;
 
 export function readInquirySeen(): SeenMap {
-  try {
-    const v = JSON.parse(localStorage.getItem(INQUIRY_SEEN_KEY) ?? '{}');
-    return v && typeof v === 'object' ? v : {};
-  } catch {
-    return {};
-  }
+  const v = readStoredJson(INQUIRY_SEEN_KEY);
+  return v && typeof v === 'object' ? (v as SeenMap) : {};
 }
 
 export function writeInquirySeen(next: SeenMap) {
-  try {
-    localStorage.setItem(INQUIRY_SEEN_KEY, JSON.stringify(next));
-  } catch {
-    /* 저장 못 해도 화면은 바뀐다 */
-  }
+  writeStoredJson(INQUIRY_SEEN_KEY, next);
   window.dispatchEvent(new CustomEvent<SeenMap>(SEEN_EVENT, { detail: next }));
 }
 

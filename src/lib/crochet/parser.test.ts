@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePattern } from './parser';
+import { MAX_ROUND_TOKENS, parsePattern } from './parser';
 import { serializePattern } from './serialize';
 import { validatePattern } from './validate';
 
@@ -149,5 +149,26 @@ describe('parsePattern - 반복 정보', () => {
   });
   it('반복이 없으면 남기지 않는다', () => {
     expect(parsePattern('시작: 매직링\n1단: 짧은뜨기 6').rounds[0].repeat).toBeUndefined();
+  });
+});
+
+describe('parsePattern - 한 단 코 수 상한', () => {
+  const total = (text: string) => parsePattern(text).rounds.reduce((n, r) => n + r.tokens.length, 0);
+
+  it('반복을 겹쳐도 한 단은 상한까지만 펼치고 경고한다 (화면이 멈추지 않게)', () => {
+    const p = parsePattern('시작: 매직링\n1단: (((짧은뜨기 1) x 200) x 200) x 5');
+    expect(p.rounds[0].tokens.length).toBeLessThanOrEqual(MAX_ROUND_TOKENS);
+    expect(p.warnings.some((w) => w.line === 2 && w.msg.includes(`${MAX_ROUND_TOKENS}코`))).toBe(true);
+  });
+
+  it('같은 뜨기를 여러 번 적어도 상한을 넘지 않는다', () => {
+    const line = Array.from({ length: 10 }, () => '짧은뜨기 500코').join(', ');
+    expect(total(`시작: 매직링\n1단: ${line}`)).toBe(MAX_ROUND_TOKENS);
+  });
+
+  it('상한 안쪽의 반복은 그대로 펼치고 경고하지 않는다', () => {
+    const p = parsePattern('시작: 매직링\n1단: ((짧은뜨기 1, 늘리기 1) x 6) x 2');
+    expect(p.rounds[0].tokens.length).toBe(24);
+    expect(p.warnings).toEqual([]);
   });
 });

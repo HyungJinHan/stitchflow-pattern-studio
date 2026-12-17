@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import type { ProjectSummary } from '@/lib/client/api';
-import { computeLayout } from '@/lib/crochet/layout';
+import { layoutPart } from '@/lib/crochet/layout';
 import { parsePattern } from '@/lib/crochet/parser';
+import { previewContext } from '@/lib/crochet/summary';
 import { useLocale, useTranslations } from 'next-intl';
 import styles from './Gallery.module.css';
 
@@ -67,7 +68,7 @@ function Thumb({ item }: { item: ProjectSummary }) {
   const layout = useMemo(() => {
     if (item.photoUrl || !item.preview) return null;
     try {
-      return computeLayout(parsePattern(item.preview.text), { shape: item.preview.shape, join: item.preview.join, flatDir: item.preview.flatDir });
+      return layoutPart(parsePattern(item.preview.text, previewContext(item.preview)), item.preview);
     } catch {
       return null;
     }
