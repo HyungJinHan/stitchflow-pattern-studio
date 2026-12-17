@@ -249,30 +249,40 @@
   font-size: 11.5px;
   color: var(--muted);
 }
-.startGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.startCard {
+.startGroups {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--panel-2);
-  color: var(--text);
-  font-size: 12.5px;
-  text-align: left;
-  cursor: pointer;
+  gap: 6px;
 }
-.startCard small {
-  font-size: 11px;
+.startGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.startGroupName {
+  flex: none;
+  width: 30px;
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--muted);
 }
-.startCard:hover {
+.startChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+.startChip {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.startChip:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
 }

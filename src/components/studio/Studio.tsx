@@ -220,7 +220,7 @@ export function Studio({ projectId }: { projectId: string }) {
       }))
     )
       return;
-    history.record(part.id, { shape: p.shape, join: p.join, ...(p.shape === 'flat' ? { flatDir: 'turn' as const } : {}), text: p.text, colors: {} }, t('presetLabel', { label: p.label }));
+    history.record(part.id, { shape: p.shape, join: p.join, ...(p.shape === 'flat' ? { flatDir: p.flatDir ?? 'turn' } : {}), text: p.text, colors: {} }, t('presetLabel', { label: p.label }));
   };
 
   const onExport = (kind: ExportKind) => {

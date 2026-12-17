@@ -10,13 +10,19 @@ import type { TextMeta } from '@/hooks/useEditHistory';
 import { stitchWord } from '@/lib/crochet/serialize';
 import { lineAt, lineMarks, nextRoundLine } from '@/lib/crochet/lineMarks';
 import { lastStitches } from '@/lib/crochet/chartMeta';
-import { PRESETS } from '@/lib/crochet/presets';
 import type { StitchId } from '@/lib/crochet/types';
 import { useTranslations } from 'next-intl';
 import { InsertPanel } from './InsertPanel';
 import { PatternField } from './PatternField';
 import { SymbolView } from './SymbolView';
 import styles from './Panel.module.css';
+
+/** 빈 도안의 시작 고르기 — 모양별로 묶는다 (key 는 PRESETS 키, join 은 다리 잇기 시작 줄) */
+const START_GROUPS = [
+  { key: 'circle', items: ['circle', 'amigurumi'] },
+  { key: 'flat', items: ['flat', 'flatOneway'] },
+  { key: 'etc', items: ['oval', 'square', 'join'] },
+] as const;
 
 /** 기호가 없는 동작 · 실 바꾸기 등은 지금 줄 아래에 «#» 메모 줄로 (문의 #70) */
 const MEMO_SNIPPET = '# 메모: ';
@@ -212,17 +218,26 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
             <b>{t('startTitle')}</b>
             <span>{t('startSub')}</span>
           </div>
-          <div className={styles.startGrid}>
-            {Object.entries(PRESETS).map(([key, p]) => (
-              <button key={key} type="button" className={styles.startCard} onClick={() => onPreset(key)}>
-                <b>{p.label}</b>
-                <small>{t(`startDesc.${key as 'circle'}`)}</small>
-              </button>
+          {/* 모양별 한 줄 — 예시가 늘어도 카드가 길게 쌓이지 않게 칩으로 (설명은 말풍선) */}
+          <div className={styles.startGroups}>
+            {START_GROUPS.map((g) => (
+              <div key={g.key} className={styles.startGroup} role="group" aria-label={t(`startGroup.${g.key}`)}>
+                <span className={styles.startGroupName}>{t(`startGroup.${g.key}`)}</span>
+                <div className={styles.startChips}>
+                  {g.items.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={styles.startChip}
+                      data-tip={t(`startDesc.${key}`)}
+                      onClick={() => (key === 'join' ? onChange('시작: 다리 잇기 (다리, 사슬 3)\n', { label: t('undoLabel.start') }) : onPreset(key))}
+                    >
+                      {t(`startChip.${key}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ))}
-            <button type="button" className={styles.startCard} onClick={() => onChange('시작: 다리 잇기 (다리, 사슬 3)\n', { label: t('undoLabel.start') })}>
-              <b>{t('startJoin')}</b>
-              <small>{t('startDesc.join')}</small>
-            </button>
           </div>
         </div>
       )}

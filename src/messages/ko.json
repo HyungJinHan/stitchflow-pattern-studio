@@ -172,13 +172,27 @@
     "symRow": "기호 입력",
     "startTitle": "어떻게 시작할까요?",
     "startSub": "고르면 첫 몇 단이 들어가요. 바로 고쳐 쓰면 됩니다.",
-    "startJoin": "다리 잇기",
+    "startGroup": {
+      "circle": "원형",
+      "flat": "평면",
+      "etc": "그 밖"
+    },
+    "startChip": {
+      "circle": "빼뜨기 마무리",
+      "amigurumi": "매직링 나선 (인형 머리)",
+      "flat": "왕복뜨기",
+      "flatOneway": "편도뜨기",
+      "oval": "타원 (파우치 바닥)",
+      "square": "사각 모티브",
+      "join": "다리 잇기"
+    },
     "startDesc": {
       "circle": "원형뜨기 · 단마다 빼뜨기",
       "amigurumi": "매직링 · 나선으로 이어 뜨기",
       "oval": "사슬에서 시작하는 타원",
       "square": "모서리가 있는 모티브",
       "flat": "사슬에서 시작해 왕복",
+      "flatOneway": "모든 단을 한 방향으로 · 반복 구간은 접어 그림",
       "join": "두 다리를 이어 몸통 시작"
     },
     "symbolWarnHelp": "경고 뜻 보기 ›",
