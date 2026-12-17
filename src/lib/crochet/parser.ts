@@ -57,7 +57,8 @@ const NUM_AFTER_RE = /^\s*(?:[x×X*]\s*)?(\d+)\s*(?:코|번|회|개|st|sts)?/;
 const NUM_BEFORE_RE = /^(\d+)\s*(?:코\s*)?(?=\S)/;
 const REPEAT_RE = /^\s*(?:(?:[x×X*]\s*(\d+)\s*(?:회|번)?)|(?:(\d+)\s*(?:회|번)))\s*(?:반복)?/;
 /** 단 번호 머리 («3단:» · «5~28단:» · «R3:») — 도식 편집(edit.ts)도 같이 쓴다 */
-export const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
+/** 단 번호 머리 «3단:» · «4~8단:» — 셋째 묶음은 둘레뜨기의 단별 시작 자리 «2단 (5코째부터):» 의 괄호 */
+export const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?(\s*[(（]\s*(?:오른쪽\s*(?:끝)?\s*에서\s*)?\d+\s*(?:코\s*째|번\s*째\s*코)[^)）]*[)）])?\s*[:：.)]\s*/;
 export const START_RE = /^\s*(시작|기초코|기초\s*사슬|시작코)\s*[:：]\s*(.*)$/;
 const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|→|->)\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?)\s*$/;
 
@@ -172,6 +173,13 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
     }
 
     let body = line;
+    /** 이 단만 정한 시작 자리 «2단 (5코째부터): …» */
+    let startAt: number | undefined;
+    const rf = body.match(ROW_FROM_PAREN_RE);
+    if (rf) {
+      startAt = parseInt(rf[1], 10);
+      body = body.replace(ROW_FROM_PAREN_RE, '');
+    }
     let from: number | null = null;
     let to: number | null = null;
     const pm = body.match(ROUND_PREFIX_RE);
@@ -179,6 +187,11 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
       from = parseInt(pm[1], 10);
       to = pm[2] ? parseInt(pm[2], 10) : from;
       body = body.slice(pm[0].length);
+    }
+    const rl = startAt == null ? body.match(ROW_FROM_LEAD_RE) : null;
+    if (rl) {
+      startAt = parseInt(rl[1], 10);
+      body = body.slice(rl[0].length);
     }
 
     let expected: number | null = null;
@@ -310,6 +323,7 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
         expected,
         line: lineNo + 1,
         turningChains: 1,
+        ...(startAt != null ? { from: startAt } : {}),
         ...(repeat ? { repeat: { ...repeat } } : {}),
       };
       result.rounds.push(round);
@@ -333,6 +347,18 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
 
 const JOIN_RE = /잇기|이어/;
 const RING_RE = /매직링|원형코|원형\s*뜨기|magic/i;
+/** 사슬을 고리로 잇는다는 말 («원형코» 외) */
+const CLOSE_RE = /원형으로|원형\s*만들|고리로\s*(?:잇|이어|연결)|이어\s*(?:고리|원형)/;
+
+/**
+ * 둘레뜨기(펼친 그림)의 단 시작 자리 — «오른쪽에서 9코째부터» · «9코째부터» · «9번째 코에서 시작».
+ * 시작 줄에 적으면 모든 단의 기본값, 단 줄에 «2단 (5코째부터): …» 로 적으면 그 단만.
+ */
+const FROM_CORE = '(?:오른쪽\\s*(?:끝)?\\s*에서\\s*)?(\\d+)\\s*(?:코\\s*째|번\\s*째\\s*코)\\s*(?:부터|에서(?:\\s*시작)?)';
+const FROM_RE = new RegExp(`[,，]?\\s*${FROM_CORE}`);
+/** 단 줄: «2단 (5코째부터): …» 의 괄호 · 또는 본문 맨 앞 «5코째부터, …» */
+const ROW_FROM_PAREN_RE = new RegExp(`\\s*[(（]\\s*${FROM_CORE}\\s*[)）]`);
+const ROW_FROM_LEAD_RE = new RegExp(`^\\s*${FROM_CORE}\\s*[,，:]?\\s*`);
 
 /** «매직링» 은 나선뜨기, «원형뜨기» 는 빼뜨기 마무리. «(나선)» · «(빼뜨기 마무리)» 를 덧붙이면 그쪽 (문의 #39) */
 function ringMode(s: string): JoinMode {
@@ -341,12 +367,20 @@ function ringMode(s: string): JoinMode {
   return /원형\s*뜨기/.test(s) ? 'joined' : 'spiral';
 }
 
-function parseStart(s: string): PatternStart {
-  if (JOIN_RE.test(s)) return parseJoin(s);
-  if (RING_RE.test(s)) return { type: 'magic', chains: 0, ring: ringMode(s) };
+function parseStart(raw: string): PatternStart {
+  if (JOIN_RE.test(raw)) return parseJoin(raw);
+  // «…, 오른쪽에서 9코째부터»: 둘레뜨기(펼친 그림)의 기본 단 시작 자리
+  const fm = raw.match(FROM_RE);
+  const from = fm ? parseInt(fm[1], 10) : undefined;
+  const s = fm ? raw.replace(FROM_RE, ' ') : raw;
+  const withFrom = (st: PatternStart): PatternStart => (from != null ? { ...st, from } : st);
   const m = s.match(/(\d+)/);
-  if (/사슬|ch/i.test(s) && m) return { type: 'chain', chains: parseInt(m[1], 10) };
-  return { type: 'magic', chains: 0 };
+  const chain = /사슬|ch/i.test(s) && m;
+  // «사슬 12코 원형코» · «사슬 12코로 원형 만들기»: 사슬을 고리로 이어 빙 둘러 뜨는 시작 (매직링이 아니다)
+  if (chain && (RING_RE.test(s) || CLOSE_RE.test(s))) return withFrom({ type: 'chain', chains: parseInt(m[1], 10), closed: true });
+  if (RING_RE.test(s)) return withFrom({ type: 'magic', chains: 0, ring: ringMode(s) });
+  if (chain) return withFrom({ type: 'chain', chains: parseInt(m[1], 10) });
+  return withFrom({ type: 'magic', chains: 0 });
 }
 
 /**

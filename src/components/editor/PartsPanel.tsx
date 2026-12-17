@@ -128,6 +128,7 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
                 <SelectContent>
                   <SelectItem value="turn">{t('turn')}</SelectItem>
                   <SelectItem value="oneway">{t('oneway')}</SelectItem>
+                  <SelectItem value="round">{t('round')}</SelectItem>
                 </SelectContent>
               </Select>
             </label>

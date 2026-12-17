@@ -1,0 +1,131 @@
+import { STITCHES } from '../stitches';
+import type { ParsedPattern } from '../types';
+import { childSpans, clamp, evenSpans, inheritSpans, SLIP_OFFSET, thicknessFor } from './shared';
+import type { ChartLayout, InsertSlot, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
+
+// 둘레뜨기(펼친 그림): 빙 둘러 뜬 단(가방 옆면 · 원통)을 세로로 잘라 펼쳐 그린다.
+//  - 한 바퀴 = 도식 너비 전체. 오른쪽 끝과 왼쪽 끝은 이어져 있다
+//  - 모든 단은 ← 방향. 단 시작 자리(기둥 · 이음선)는 «오른쪽에서 N코째» 로 옮길 수 있다 (start.from · round.from)
+//  - 자리는 기초 사슬(없으면 1단) 칸으로 센다: 늘리기 단이 있어도 같은 자리에서 위로 쭉 올라간다
+//  - 좌표 v: 오른쪽 끝 0 → 왼쪽으로 늘어 한 바퀴 1. 부모 구간은 이음선 여백을 빼기 전 v 로 물려준다 (원형 도식과 같은 방식)
+
+const frac = (v: number) => v - Math.floor(v);
+
+export function layoutAround(parsed: ParsedPattern): ChartLayout {
+  const { rounds } = parsed;
+  /** 평면(19)보다 넓게: 칸 사이 이음선에 기둥 사슬이 들어간다 */
+  const colGap = 24;
+  const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
+  const maxCols = Math.max(foundationN, ...rounds.map((r) => r.tokens.length), 4);
+  const W = maxCols * colGap;
+  const xOfV = (v: number) => W * (1 - frac(v));
+
+  /** 단 시작 자리를 세는 칸 수: 기초 사슬, 없으면 1단 콧수 */
+  const baseN = foundationN || Math.max(1, rounds[0] ? childSpans(rounds[0].tokens, evenSpans(rounds[0].tokens, 0, 1)).length : 1);
+  const startV = (from: number | undefined) => {
+    const k = clamp(Math.round(from ?? 1), 1, baseN);
+    return (k - 1) / baseN;
+  };
+
+  const foundation: PlacedChain[] = [];
+  let parents: Span[] = [];
+  for (let i = 0; i < foundationN; i++) {
+    foundation.push({ x: xOfV((i + 0.5) / foundationN), y: 0, rot: 0 });
+    parents.push({ a: i / foundationN, b: (i + 1) / foundationN });
+  }
+
+  const out: RoundLayout[] = [];
+  const seamPts: { x: number; y: number }[] = [];
+  let yBase = -8;
+  rounds.forEach((round, r) => {
+    const tokens = round.tokens;
+    const hidden = r > 0 && rounds[r - 1].line === round.line;
+    let lastR = r;
+    while (lastR + 1 < rounds.length && rounds[lastR + 1].line === round.line) lastR++;
+    const thick = thicknessFor(tokens, round.turningChains, 'joined');
+    const yTop = yBase - thick;
+    const yMid = (yBase + yTop) / 2;
+    const v0 = startV(round.from ?? parsed.start.from);
+
+    // 부모를 이 단 시작 자리부터 한 바퀴 순서로 돌려 0~1 로 맞춘다
+    const rel: Span[] = parents
+      .map((p) => {
+        const c = (p.a + p.b) / 2;
+        const shift = frac(c - v0) - c;
+        return { a: p.a + shift, b: p.b + shift };
+      })
+      .sort((p, q) => p.a - q.a);
+    const norm = rel.length ? inheritSpans(tokens, rel, 0, 1) : evenSpans(tokens, 0, 1);
+
+    // 코는 기초 사슬 칸 위에 그대로 선다 (여백 없이). 기둥 사슬은 칸 사이 이음선에 세운다 — 칸 간격을 넓혀 자리를 둔다
+    const show = (n: number) => v0 + n;
+
+    const stitches: PlacedStitch[] = tokens.map((t, s) => {
+      const { a, b } = norm[s];
+      return {
+        r,
+        s,
+        sym: t.sym,
+        loop: t.loop,
+        x: xOfV(show((a + b) / 2)),
+        y: yMid,
+        rot: 0,
+        h: thick - 6,
+        spread: clamp(Math.abs(b - a) * W * 0.8, 9, 22),
+        ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
+        ...(t.same ? { same: true } : {}),
+      };
+    });
+
+    // 다음 단이 물려받는 자리: 여백을 빼기 전 v (한 바퀴 기준)
+    const nextParents = childSpans(tokens, norm.map((sp) => ({ a: v0 + sp.a, b: v0 + sp.b })));
+    if (hidden) {
+      parents = nextParents;
+      return;
+    }
+    const num = lastR > r ? `${round.number}~${rounds[lastR].number}` : `${round.number}`;
+
+    // 기둥 사슬 · 빼뜨기는 이음선(단 시작 자리)에. 오른쪽 끝에서 시작하면 지금처럼 끝 바깥에 세운다
+    const atEdge = v0 === 0;
+    const seamX = atEdge ? W + colGap * 0.45 : xOfV(v0);
+    const turning: PlacedChain[] = [];
+    for (let c = 0; c < round.turningChains; c++) {
+      turning.push({ x: seamX, y: yBase - (thick * (c + 0.5)) / round.turningChains, rot: 90 });
+    }
+    const slip = tokens.length ? { x: seamX + SLIP_OFFSET, y: yTop + 3 } : null;
+    seamPts.push({ x: seamX, y: yBase }, { x: seamX, y: yTop });
+
+    const inserts: InsertSlot[] = [];
+    for (let s = 0; s < tokens.length - 1; s++) {
+      inserts.push({ r, after: s, x: xOfV(show((norm[s].b + norm[s + 1].a) / 2)), y: yMid });
+    }
+
+    const edgeX = W + colGap * 1.3;
+    out.push({
+      r,
+      number: round.number,
+      ...(lastR > r ? { last: { r: lastR, number: rounds[lastR].number } } : {}),
+      stitches,
+      turning,
+      slip,
+      marker: null,
+      inserts,
+      label: { x: edgeX + 6, y: yMid + 4, text: `← ${num}`, anchor: 'start' },
+      guide: `M${-4},${yTop.toFixed(1)} L${(W + 4).toFixed(1)},${yTop.toFixed(1)}`,
+    });
+
+    parents = nextParents;
+    yBase = yTop;
+  });
+
+  const yNew = yBase - 26;
+  const pad = 70;
+  return {
+    viewBox: [-pad, yNew - 24, W + pad * 2, -yNew + 24 + 30],
+    magicRing: null,
+    foundation,
+    rounds: out,
+    seam: seamPts.length ? { points: seamPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') } : null,
+    newRound: { path: `M0,${yNew - 12} H${W} V${yNew + 12} H0 Z`, x: W / 2, y: yNew + 4 },
+  };
+}
