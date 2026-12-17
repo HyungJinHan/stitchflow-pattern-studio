@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { readStored, writeStored } from '@/lib/client/storage';
 
 const KEY = 'stitchflow:patternView';
 
@@ -11,16 +12,12 @@ export function usePatternView() {
   const [view, setView] = useState<PatternView>('text');
 
   useEffect(() => {
-    if (localStorage.getItem(KEY) === 'symbol') setView('symbol');
+    if (readStored(KEY) === 'symbol') setView('symbol');
   }, []);
 
   const set = useCallback((next: PatternView) => {
     setView(next);
-    try {
-      localStorage.setItem(KEY, next);
-    } catch {
-      /* 저장 못 해도 화면은 바뀐다 */
-    }
+    writeStored(KEY, next);
   }, []);
 
   return [view, set] as const;

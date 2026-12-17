@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { writeStored } from '@/lib/client/storage';
 
 export const THEME_KEY = 'stitchflow:theme';
 
@@ -16,7 +17,7 @@ export function useTheme() {
     setTheme((t) => {
       const next = t === 'dark' ? 'light' : 'dark';
       document.documentElement.dataset.theme = next;
-      localStorage.setItem(THEME_KEY, next);
+      writeStored(THEME_KEY, next);
       return next;
     });
   }, []);
