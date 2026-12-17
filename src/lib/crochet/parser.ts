@@ -193,6 +193,13 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
       startAt = parseInt(rl[1], 10);
       body = body.slice(rl[0].length);
     }
+    /** 단 앞 빼뜨기로 자리 옮기기 «빼뜨기 2코로 이동, …» — 콧수에 들지 않는다 */
+    let moveBy: number | undefined;
+    const mv = body.match(MOVE_RE);
+    if (mv) {
+      moveBy = parseInt(mv[1], 10);
+      body = body.slice(mv[0].length);
+    }
 
     let expected: number | null = null;
     const em = body.match(EXPECT_TAIL_RE);
@@ -324,6 +331,7 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
         line: lineNo + 1,
         turningChains: 1,
         ...(startAt != null ? { from: startAt } : {}),
+        ...(moveBy ? { moveBy } : {}),
         ...(repeat ? { repeat: { ...repeat } } : {}),
       };
       result.rounds.push(round);
@@ -357,6 +365,13 @@ const CLOSE_RE = /원형으로|원형\s*만들|고리로\s*(?:잇|이어|연결)
 const FROM_CORE = '(?:오른쪽\\s*(?:끝)?\\s*에서\\s*)?(\\d+)\\s*(?:코\\s*째|번\\s*째\\s*코)\\s*(?:부터|에서(?:\\s*시작)?)';
 export const FROM_RE = new RegExp(`[,，]?\\s*${FROM_CORE}`);
 /** 단 줄: «2단 (5코째부터): …» 의 괄호 · 또는 본문 맨 앞 «5코째부터, …» */
+/**
+ * 단 앞 빼뜨기로 자리 옮기기: «빼뜨기 2코로 이동,» «빼뜨기 2코 이동 후» «빼뜨기로 2코 이동하고» «빼뜨기 2코로 사슬 구멍까지 이동»
+ * (단 맨 앞에서만 — 단 가운데 «빼뜨기 2코» 는 그대로 빼뜨기 코)
+ */
+export const MOVE_RE =
+  /^\s*빼뜨기\s*(?:로\s*)?(\d+)\s*코\s*(?:를\s*)?(?:(?:으로|로|만큼)\s*)?(?:(?:다음\s*)?(?:사슬\s*)?구멍\s*(?:까지|으로|에)?\s*)?(?:자리\s*)?(?:이동|옮기기|옮겨)\s*(?:하고|한\s*(?:뒤|후|다음)|후|해서|하여)?\s*[,，:]?\s*/;
+
 export const ROW_FROM_PAREN_RE = new RegExp(`\\s*[(（]\\s*${FROM_CORE}\\s*[)）]`);
 export const ROW_FROM_LEAD_RE = new RegExp(`^\\s*${FROM_CORE}\\s*[,，:]?\\s*`);
 

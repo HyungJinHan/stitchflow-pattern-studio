@@ -128,6 +128,7 @@ export function foldAround({ layout, cols, colGap, keep, colors }: FoldInput): C
         return x == null ? [] : [{ ...st, x }];
       }),
       turning: round.turning.map((c) => ({ ...c, x: must(c.x) })),
+      ...(round.moves ? { moves: round.moves.flatMap((c) => { const x = mapX(c.x); return x == null ? [] : [{ ...c, x }]; }) } : {}),
       slip: round.slip ? { ...round.slip, x: must(round.slip.x) } : null,
       inserts: round.inserts.flatMap((ins) => {
         const x = mapX(ins.x);

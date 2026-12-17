@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import type { ChartAction } from '@/components/chart/ChartCanvas';
 import { addRound, cycleStitch, deleteStitch, insertStitch, replaceStitch, type EditState } from '@/lib/crochet/edit';
 import { STITCHES } from '@/lib/crochet/stitches';
-import { setRowFrom } from '@/lib/crochet/startFrom';
+import { setRowFrom, setRowMove } from '@/lib/crochet/startFrom';
 import type { Part } from '@/lib/crochet/types';
 import { useTranslations } from 'next-intl';
 
@@ -58,6 +58,12 @@ export function useChartActions(
           applyEdit(
             (s) => ({ ...s, text: setRowFrom(s.text, a.line, a.from) }),
             a.from == null ? t('editSeamReset', { n: a.number }) : t('editSeam', { n: a.number, k: a.from }),
+          );
+          break;
+        case 'seamMove':
+          applyEdit(
+            (s) => ({ ...s, text: setRowMove(s.text, a.line, a.by || null) }),
+            a.by ? t('editSeamMove', { n: a.number, k: a.by }) : t('editSeamMoveOff', { n: a.number }),
           );
           break;
         case 'unfold':

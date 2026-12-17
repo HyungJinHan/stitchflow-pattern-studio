@@ -75,6 +75,8 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
   /** 이음선이 지나는 점: 안쪽 시작점 + 단마다 기둥 사슬 아래 · 위 */
   /** 사각 모티브: 모서리를 맞추느라 돌린 양 — 모서리가 없는 단은 아래 단 것을 물려받아 코 · 이음선이 아래 단과 어긋나지 않게 */
   let lastRot = 0;
+  /** 이전 단의 이음선 여백 — 빼뜨기로 옮길 때 이전 단 코 자리를 트랙 위치로 바꾸는 데 쓴다 */
+  let prevG = 0;
   const seamPts: { x: number; y: number }[] = [isJoin ? track.at(0, -4) : { x: 0, y: -track.hh + 4 }];
 
   rounds.forEach((round, r) => {
@@ -92,8 +94,26 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
     // 코 위치는 0~1 정규 좌표로 계산하고(부모 상속도 이 좌표로), 단마다 이음선 여백 g 만 따로 적용한다.
     // 예전엔 여백까지 비율로 물려받아 바깥 단으로 갈수록 기둥 사슬 옆 빈 공간이 커졌다 (이슈 #7)
     // 부모 위치를 그대로 물려받으면 늘리기 줄기 쪽에 코가 몰리고 사이가 비므로, 고르게 나눈 위치와 섞는다
+    // 단 앞 빼뜨기로 자리 옮기기 «빼뜨기 2코로 이동»: 이전 단 코 N개 머리에 빼뜨기(●)를 그리고,
+    // 이 단은 N번째 코 다음 자리에서 시작한다 (이음선 · 기둥이 그만큼 돈다). 다음 단도 옮긴 자리에서 이어서 시작한다
+    let moveRot: number | null = null;
+    const moves: PlacedChain[] = [];
+    let pars = parents;
+    if (joined && !isJoin && round.moveBy && r > 0 && parents.length > 1) {
+      const N = clamp(round.moveBy, 1, parents.length - 1);
+      const toU = (c: number) => lastRot + prevG + c * (1 - 2 * prevG);
+      for (let i = 0; i < N; i++) {
+        const p = track.at(toU((parents[i].a + parents[i].b) / 2), dBase - 2);
+        moves.push({ x: p.x, y: p.y, rot: 0 });
+      }
+      const pos = parents[N - 1].b;
+      moveRot = toU(pos);
+      pars = parents
+        .map((p) => (p.a < pos - 1e-9 ? { a: p.a - pos + 1, b: p.b - pos + 1 } : { a: p.a - pos, b: p.b - pos }))
+        .sort((p, q) => p.a - q.a);
+    }
     const even = evenSpans(tokens, 0, 1);
-    let norm = r === 0 ? even : blendSpans(inheritSpans(tokens, parents, 0, 1), even, INHERIT_WEIGHT);
+    let norm = r === 0 ? even : blendSpans(inheritSpans(tokens, pars, 0, 1), even, INHERIT_WEIGHT);
     if (standing) {
       // 기둥은 너비 0 (이음선 위), 나머지 코를 0~1 로 다시 펼친다 — 다음 단 기둥도 이 자리를 물려받는다
       const lo = Math.min(norm[1].a, norm[1].b);
@@ -108,7 +128,7 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
     const gapPx = joined ? Math.max(8, pitch / 2) : spiral ? Math.max(10, pitch / 2) : pitch * 0.15;
     const g = Math.min(0.2, gapPx / per);
     /** 단을 트랙 위에서 돌리는 양 (사각 모티브 모서리 맞춤에서만 0 이 아니다) */
-    let rot = lastRot;
+    let rot = moveRot ?? lastRot;
     const corners = opts.shape === 'square' && !isJoin ? cornerGroups(tokens, round.repeat) : null;
     if (corners) ({ spans: norm, rot } = pinCorners(norm, corners, g, squareSeam));
     lastRot = rot;
@@ -193,6 +213,7 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
       number: round.number,
       stitches,
       turning: turningChains,
+      ...(moves.length ? { moves } : {}),
       slip,
       marker,
       ...(tick ? { tick } : {}),
@@ -202,6 +223,7 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
     });
 
     parents = childSpans(tokens, norm);
+    prevG = g;
     dBase = dTop;
   });
 

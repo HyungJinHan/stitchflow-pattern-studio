@@ -1,4 +1,5 @@
 import { partContext } from './join';
+import { lineMarks } from './lineMarks';
 import { parsePattern } from './parser';
 import type { JoinMode, ParseContext, Part, Project, ProjectData, Shape } from './types';
 import { validatePattern } from './validate';
@@ -17,6 +18,10 @@ export interface PartSummary {
   totalStitches: number;
   /** 콧수 검증 오류가 있는지 */
   hasError: boolean;
+  /** 오류(콧수 틀림) 줄 수 — 서술형 도안 상태줄 «⚠ 오류 N» 과 같은 셈 */
+  errors: number;
+  /** 주의 줄 수 — 상태줄 «⚠ 주의 N» 과 같은 셈 */
+  warns: number;
 }
 
 export interface ProjectDigest {
@@ -28,11 +33,15 @@ export interface ProjectDigest {
   /** 수량까지 곱한 전체 콧수 */
   totalStitches: number;
   hasError: boolean;
+  /** 파츠마다 센 오류 · 주의 줄 수를 더한 값 (수량은 곱하지 않는다) */
+  errors: number;
+  warns: number;
 }
 
 export function summarizePart(part: Part, parts: Part[] = []): PartSummary {
   const parsed = parsePattern(part.text, partContext(parts, part.id));
   const report = validatePattern(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir });
+  const marks = lineMarks(part.text, parsed.rounds.map((r) => r.line), report, parsed.warnings);
   return {
     id: part.id,
     name: part.name,
@@ -43,6 +52,8 @@ export function summarizePart(part: Part, parts: Part[] = []): PartSummary {
     lastStitches: report.rounds.at(-1)?.stitches ?? 0,
     totalStitches: report.total,
     hasError: !report.ok,
+    errors: marks.filter((m) => m.status === 'error').length,
+    warns: marks.filter((m) => m.status === 'warn').length,
   };
 }
 
@@ -54,6 +65,8 @@ export function summarizeProject(data: ProjectData): ProjectDigest {
     pieces: parts.reduce((n, p) => n + p.qty, 0),
     totalStitches: parts.reduce((n, p) => n + p.totalStitches * p.qty, 0),
     hasError: parts.some((p) => p.hasError),
+    errors: parts.reduce((n, p) => n + p.errors, 0),
+    warns: parts.reduce((n, p) => n + p.warns, 0),
   };
 }
 

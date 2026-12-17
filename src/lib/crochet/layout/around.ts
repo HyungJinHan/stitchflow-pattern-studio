@@ -69,6 +69,9 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
   const out: RoundLayout[] = [];
   const seamPts: { x: number; y: number }[] = [];
   let yBase = -8;
+  /** 단 시작 자리(v): 빼뜨기로 옮기면(«빼뜨기 2코로 이동») 다음 단도 옮긴 자리에서 이어서 시작한다 */
+  let curV = startV(parsed.start.from);
+  let prevV = curV;
   rounds.forEach((round, r) => {
     const tokens = round.tokens;
     const hidden = r > 0 && rounds[r - 1].line === round.line;
@@ -77,7 +80,15 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
     const thick = thicknessFor(tokens, round.turningChains, 'joined');
     const yTop = yBase - thick;
     const yMid = (yBase + yTop) / 2;
-    const v0 = startV(round.from ?? parsed.start.from);
+    const moveN = r > 0 && round.moveBy ? clamp(round.moveBy, 1, baseN - 1) : 0;
+    let v0: number;
+    if (round.from != null) v0 = startV(round.from);
+    else if (moveN) v0 = curV = frac(prevV + moveN / baseN);
+    else v0 = curV;
+    // 이전 단 코 머리에 뜬 이동 빼뜨기(●): 이전 단 시작 자리부터 ← 로 N코
+    const moves: PlacedChain[] = [];
+    for (let i = 0; i < moveN; i++) moves.push({ x: xOfV(prevV + (i + 0.5) / baseN), y: yBase - 1, rot: 0 });
+    prevV = v0;
 
     // 부모를 이 단 시작 자리부터 한 바퀴 순서로 돌려 0~1 로 맞춘다
     const rel: Span[] = parents
@@ -133,19 +144,29 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
     }
 
     const edgeX = W + colGap * 1.3;
-    const fromNow = clamp(Math.round(round.from ?? parsed.start.from ?? 1), 1, baseN);
+    const fromNow = clamp(Math.round(v0 * baseN) + 1, 1, baseN);
     out.push({
       r,
       number: round.number,
       ...(lastR > r ? { last: { r: lastR, number: rounds[lastR].number } } : {}),
       stitches,
       turning,
+      ...(moves.length ? { moves } : {}),
       slip,
       marker: null,
       inserts,
       label: { x: edgeX + 6, y: yMid + 4, text: `← ${num}`, anchor: 'start' },
       guide: `M${-4},${yTop.toFixed(1)} L${(W + 4).toFixed(1)},${yTop.toFixed(1)}`,
-      seamHandle: { x: seamX, y0: yTop, y1: yBase, from: fromNow, own: round.from != null, line: round.line },
+      seamHandle: {
+        x: seamX,
+        y0: yTop,
+        y1: yBase,
+        from: fromNow,
+        own: round.from != null,
+        line: round.line,
+        // 빼뜨기로 옮긴 단: 끌면 «빼뜨기 N코로 이동» 의 N 을 고친다 (이전 단 시작 자리부터 센다)
+        ...(moveN && round.from == null ? { move: { prevFrom: clamp(Math.round(frac(v0 - moveN / baseN) * baseN) + 1, 1, baseN) } } : {}),
+      },
     });
 
     parents = nextParents;
