@@ -326,6 +326,8 @@
     "editSeam": "{n}단을 오른쪽에서 {k}코째부터 시작하게 바꿨어요",
     "editSeamReset": "{n}단 시작 자리를 기본으로 되돌렸어요",
     "startFromLabel": "단 시작 자리 → {k}코째",
+    "editSeamMove": "{n}단을 빼뜨기 {k}코로 옮겨 시작하게 바꿨어요",
+    "editSeamMoveOff": "{n}단의 빼뜨기 이동을 지웠어요",
     "unfolded": "모두 그리기로 펼쳤어요 · 파츠 설정 «한 줄 그리기» 에서 다시 접을 수 있어요",
     "nothingUndo": "실행 취소할 변경이 없어요",
     "nothingRedo": "다시 실행할 변경이 없어요",

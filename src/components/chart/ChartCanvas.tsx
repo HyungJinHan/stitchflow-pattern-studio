@@ -19,6 +19,8 @@ export type ChartAction =
   | { type: 'addRound'; sym: StitchId }
   /** 둘레뜨기(펼친 그림): 그 단(원문 줄)의 시작 자리를 옮긴다. from=null 이면 시작 줄의 기본 자리로 */
   | { type: 'seam'; line: number; number: string; from: number | null }
+  /** 둘레뜨기: 빼뜨기로 옮긴 단의 기둥을 끌어 «빼뜨기 N코로 이동» 의 N 을 바꾸기 (0 이면 지움) */
+  | { type: 'seamMove'; line: number; number: string; by: number }
   /** 둘레뜨기 가운데 생략의 물결을 눌러 «모두 그리기» 로 펼치기 */
   | { type: 'unfold' };
 
@@ -107,19 +109,21 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
   // 둘레뜨기: 기둥(이음선)을 끌어 그 단의 시작 자리를 옮긴다 — 놓을 때 한 번만 글을 고친다
   const around = layout.around;
   const canSeam = interactive && !!around && !!onAction && !tool && !painting;
-  const [seamDrag, setSeamDrag] = useState<{ line: number; number: string; from: number; now: number } | null>(null);
+  const [seamDrag, setSeamDrag] = useState<{ line: number; number: string; from: number; now: number; prev?: number } | null>(null);
   const seamRef = useRef(seamDrag);
   seamRef.current = seamDrag;
-  const seamTo = (line: number, number: string, from: number) => {
+  const seamTo = (line: number, number: string, from: number, prev?: number) => {
     if (!around) return;
-    onAction?.({ type: 'seam', line, number, from: from === around.from ? null : from });
+    // 빼뜨기로 옮긴 단: 이전 단 시작 자리에서 ← 로 몇 코인지를 «빼뜨기 N코로 이동» 에 적는다
+    if (prev != null) onAction?.({ type: 'seamMove', line, number, by: (((from - prev) % around.base) + around.base) % around.base });
+    else onAction?.({ type: 'seam', line, number, from: from === around.from ? null : from });
   };
   useEffect(() => {
     if (!seamDrag) return;
     const end = () => {
       const d = seamRef.current;
       setSeamDrag(null);
-      if (d && d.now !== d.from) seamTo(d.line, d.number, d.now);
+      if (d && d.now !== d.from) seamTo(d.line, d.number, d.now, d.prev);
     };
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
@@ -258,6 +262,12 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
         const num = round.last ? `${round.number}~${round.last.number}` : `${round.number}`;
         return (
         <g key={`r${round.r}`}>
+          {/* 단 앞 빼뜨기로 자리 옮기기: 이전 단 코 머리의 빼뜨기(●) */}
+          {round.moves?.map((c, i) => (
+            <g key={`mv${i}`} transform={`translate(${c.x.toFixed(2)},${c.y.toFixed(2)})`} className={styles.move}>
+              <StitchGlyph sym="sl" />
+            </g>
+          ))}
           {/* 단 시작 기둥 사슬 */}
           <g className={styles.turning}>
             {round.turning.map((c, i) => (
@@ -365,13 +375,13 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                     if (e.button !== 0) return;
                     e.preventDefault();
                     e.stopPropagation();
-                    setSeamDrag({ line: h.line, number: num, from: h.from, now: h.from });
+                    setSeamDrag({ line: h.line, number: num, from: h.from, now: h.from, prev: h.move?.prevFrom });
                   }}
                   onKeyDown={(e) => {
                     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                     e.preventDefault();
                     const next = Math.max(1, Math.min(around!.base, h.from + (e.key === 'ArrowLeft' ? 1 : -1)));
-                    if (next !== h.from) seamTo(h.line, num, next);
+                    if (next !== h.from) seamTo(h.line, num, next, h.move?.prevFrom);
                   }}
                 />
                 {h.own && (
