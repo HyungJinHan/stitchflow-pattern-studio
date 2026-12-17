@@ -184,3 +184,82 @@
 .paintMode .insert {
   display: none;
 }
+
+/* 둘레뜨기 가운데 생략: 물결 상자 */
+.fold rect {
+  fill: color-mix(in srgb, var(--new) 6%, transparent);
+  stroke: var(--new);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  opacity: 0.7;
+}
+.fold path {
+  fill: none;
+  stroke: var(--new);
+  stroke-width: 1.2;
+  opacity: 0.8;
+}
+.fold text {
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--new);
+  text-anchor: middle;
+}
+.foldOpen {
+  cursor: zoom-in;
+}
+.foldOpen:hover rect,
+.foldOpen:focus-visible rect {
+  opacity: 1;
+  stroke-width: 1.6;
+  fill: color-mix(in srgb, var(--new) 12%, transparent);
+}
+.foldOpen:focus-visible {
+  outline: none;
+}
+
+/* 둘레뜨기: 기둥(단 시작 자리) 끌기 */
+.seamHandle {
+  fill: transparent;
+  stroke: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+  transition: fill 0.12s, stroke 0.12s;
+}
+.seamHandle:hover,
+.seamHandle:focus-visible,
+.seamDragging {
+  fill: color-mix(in srgb, var(--seam) 12%, transparent);
+  stroke: var(--seam);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  outline: none;
+}
+.seamGhost {
+  stroke: var(--seam);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+.seamBadge {
+  cursor: pointer;
+}
+.seamBadge rect {
+  fill: var(--panel, #fff);
+  stroke: var(--border, #d1d5db);
+  stroke-width: 1;
+}
+.seamBadge text {
+  font-size: 9px;
+  font-weight: 600;
+  fill: var(--text, #374151);
+  pointer-events: none;
+}
+.seamBadge:hover rect,
+.seamBadge:focus-visible rect {
+  fill: var(--panel-2, #f8fafc);
+  stroke: var(--muted);
+}
+.seamBadge:focus-visible {
+  outline: none;
+}

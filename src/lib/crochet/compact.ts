@@ -5,7 +5,7 @@ import type { ParseContext, ParsedPattern } from './types';
 /** 단마다 코의 종류 · 기둥 · 같은 자리까지 — 두 글이 같은 도안인지 견준다 */
 function signature(p: ParsedPattern): string {
   return p.rounds
-    .map((r) => `${r.number}:${r.tokens.map((t) => `${t.sym}${t.loop ?? ''}${t.standing ? 'S' : ''}${t.same ? '=' : ''}${t.space ? '@' : ''}`).join(' ')}`)
+    .map((r) => `${r.number}${r.from != null ? `@${r.from}` : ''}:${r.tokens.map((t) => `${t.sym}${t.loop ?? ''}${t.standing ? 'S' : ''}${t.same ? '=' : ''}${t.space ? '@' : ''}`).join(' ')}`)
     .join('\n');
 }
 

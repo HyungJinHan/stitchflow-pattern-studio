@@ -9,7 +9,7 @@ import { readStoredJson, writeStoredJson } from '@/lib/client/storage';
 /** 빈 도안의 시작 고르기 — 모양별 섹션 (key 는 PRESETS 키, join 은 다리 잇기 시작 줄) */
 const START_GROUPS = [
   { key: 'circle', items: ['circle', 'amigurumi', 'ball', 'tube'] },
-  { key: 'flat', items: ['flat', 'flatOneway', 'rib', 'ridge'] },
+  { key: 'flat', items: ['flat', 'flatOneway', 'flatRound', 'rib', 'ridge'] },
   { key: 'pattern', items: ['shell', 'popcorn', 'bobble'] },
   { key: 'etc', items: ['oval', 'ovalBag', 'square', 'join'] },
 ] as const;

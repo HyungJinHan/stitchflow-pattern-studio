@@ -8,7 +8,9 @@ export const partSchema = z.object({
   qty: z.number().int().min(1).max(99),
   shape: z.enum(['circle', 'oval', 'square', 'flat']),
   join: z.enum(['joined', 'spiral']),
-  flatDir: z.enum(['turn', 'oneway']).optional(),
+  flatDir: z.enum(['turn', 'oneway', 'round']).optional(),
+  aroundView: z.enum(['fold', 'full']).optional(),
+  foldKeep: z.number().int().min(2).max(6).optional(),
   text: z.string().max(20_000),
   colors: z.record(z.string(), z.string().max(32)),
 });

@@ -59,7 +59,7 @@ export function PrintSheet({
         const parsed = parsePattern(part.text, ctx);
         parsed.rounds.forEach((r) => r.tokens.forEach((t) => used.add(t.sym)));
         const layout = layoutPart(parsed, part);
-        const report = validatePattern(parsed, { shape: part.shape, join: part.join });
+        const report = validatePattern(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir });
         const lines = (options.text === 'compact' ? compactLines(part.text, ctx) : part.text.split('\n')).filter((l) => l.trim());
         // 글이 짧은 파츠는 제목 · 도식 · 글을 한 장에 통째로 (긴 파츠만 글이 다음 장으로 이어진다)
         const short = lines.length <= 10 && lines.join('').length <= 500;
