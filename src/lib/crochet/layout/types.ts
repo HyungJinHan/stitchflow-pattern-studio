@@ -48,6 +48,11 @@ export interface RoundLayout {
   inserts: InsertSlot[];
   label: { x: number; y: number; text: string; anchor: 'start' | 'middle' | 'end' };
   guide: string;
+  /**
+   * 둘레뜨기(펼친 그림): 끌어서 옮길 수 있는 단 시작 자리 (기둥 · 이음선).
+   *  from = 지금 자리(오른쪽에서 몇 코째), own = 이 단 줄에 따로 적었는지, line = 원문 줄(1부터)
+   */
+  seamHandle?: { x: number; y0: number; y1: number; from: number; own: boolean; line: number };
 }
 
 export interface ChartLayout {
@@ -60,6 +65,8 @@ export interface ChartLayout {
   /** 이음선 꺾은선 (SVG polyline points) — 단마다 기둥 사슬 자리를 잇는다 */
   seam: { points: string } | null;
   newRound: { path: string; x: number; y: number };
+  /** 둘레뜨기(펼친 그림): 도식 x → 단 시작 자리 셈에 쓴다 (한 바퀴 너비 · 자리 칸 수 · 시작 줄의 기본 자리) */
+  around?: { width: number; base: number; from: number };
 }
 
 export interface LayoutOptions {

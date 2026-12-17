@@ -355,10 +355,10 @@ const CLOSE_RE = /원형으로|원형\s*만들|고리로\s*(?:잇|이어|연결)
  * 시작 줄에 적으면 모든 단의 기본값, 단 줄에 «2단 (5코째부터): …» 로 적으면 그 단만.
  */
 const FROM_CORE = '(?:오른쪽\\s*(?:끝)?\\s*에서\\s*)?(\\d+)\\s*(?:코\\s*째|번\\s*째\\s*코)\\s*(?:부터|에서(?:\\s*시작)?)';
-const FROM_RE = new RegExp(`[,，]?\\s*${FROM_CORE}`);
+export const FROM_RE = new RegExp(`[,，]?\\s*${FROM_CORE}`);
 /** 단 줄: «2단 (5코째부터): …» 의 괄호 · 또는 본문 맨 앞 «5코째부터, …» */
-const ROW_FROM_PAREN_RE = new RegExp(`\\s*[(（]\\s*${FROM_CORE}\\s*[)）]`);
-const ROW_FROM_LEAD_RE = new RegExp(`^\\s*${FROM_CORE}\\s*[,，:]?\\s*`);
+export const ROW_FROM_PAREN_RE = new RegExp(`\\s*[(（]\\s*${FROM_CORE}\\s*[)）]`);
+export const ROW_FROM_LEAD_RE = new RegExp(`^\\s*${FROM_CORE}\\s*[,，:]?\\s*`);
 
 /** «매직링» 은 나선뜨기, «원형뜨기» 는 빼뜨기 마무리. «(나선)» · «(빼뜨기 마무리)» 를 덧붙이면 그쪽 (문의 #39) */
 function ringMode(s: string): JoinMode {

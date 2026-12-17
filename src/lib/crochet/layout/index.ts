@@ -5,6 +5,7 @@ import { layoutRound } from './round';
 import type { ChartLayout, LayoutOptions } from './types';
 
 export { cornerGroups } from './square';
+export { fromAtX } from './around';
 export type { ChartLayout, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout } from './types';
 
 // 도안 기호 배치 계산 (렌더러와 분리된 순수 함수)

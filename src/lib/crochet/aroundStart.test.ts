@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deleteStitch, replaceStitch } from './edit';
-import { computeLayout } from './layout';
+import { computeLayout, fromAtX } from './layout';
+import { setRowFrom, setStartFrom } from './startFrom';
 import { parsePattern, symbolSegments } from './parser';
 import { serializePattern } from './serialize';
 import { validatePattern } from './validate';
@@ -29,7 +30,7 @@ describe('둘레뜨기 시작 줄', () => {
     expect(p.warnings).toEqual([]);
     expect(p.rounds.map((r) => r.from)).toEqual([undefined, 5, undefined]);
     expect(parsePattern('시작: 사슬 12코 원형코\n1단: 짧은뜨기 12코\n2단: 5코째부터, 짧은뜨기 12코').rounds[1]).toMatchObject({ from: 5, tokens: expect.any(Array) });
-    expect(validatePattern(p, { shape: 'flat', join: 'joined' }).ok).toBe(true);
+    expect(validatePattern(p, { shape: 'flat', join: 'joined', flatDir: 'round' }).ok).toBe(true);
   });
 
   it('글로 되돌려도 시작 자리가 남는다', () => {
@@ -93,5 +94,46 @@ describe('computeLayout - 둘레뜨기(펼친 그림)', () => {
     const l = around('시작: 사슬 12코 원형코, 3코째부터\n1~10단: 짧은뜨기 12코');
     expect(l.rounds).toHaveLength(1);
     expect(l.rounds[0].label.text).toBe('← 1~10');
+  });
+});
+
+describe('단 시작 자리 고치기 (설정 칸 · 기둥 끌기)', () => {
+  it('시작 줄의 «오른쪽에서 N코째부터» 를 바꾸고 지운다', () => {
+    expect(setStartFrom(TUBE, 3).split('\n')[0]).toBe('시작: 사슬 12코 원형코, 오른쪽에서 3코째부터');
+    expect(setStartFrom(TUBE, 1).split('\n')[0]).toBe('시작: 사슬 12코 원형코');
+    expect(setStartFrom('시작: 사슬 12코 원형코\n1단: 짧은뜨기 12코', 4).split('\n')[0]).toBe('시작: 사슬 12코 원형코, 오른쪽에서 4코째부터');
+    expect(setStartFrom('1단: 짧은뜨기 12코', 4)).toBe('1단: 짧은뜨기 12코');
+    expect(parsePattern(setStartFrom(TUBE, 6)).start.from).toBe(6);
+  });
+
+  it('단 줄에 «(N코째부터)» 를 붙이고 바꾸고 지운다 · 범위 줄도', () => {
+    expect(setRowFrom(TUBE, 2, 7).split('\n')[1]).toBe('1단 (7코째부터): 짧은뜨기 12코 (12코)');
+    expect(setRowFrom(TUBE, 3, 2).split('\n')[2]).toBe('2단 (2코째부터): 짧은뜨기 12코 (12코)');
+    expect(setRowFrom(TUBE, 3, null).split('\n')[2]).toBe('2단: 짧은뜨기 12코 (12코)');
+    expect(setRowFrom('2단: 5코째부터, 짧은뜨기 12코', 1, null)).toBe('2단: 짧은뜨기 12코');
+    const range = setRowFrom('시작: 사슬 12코 원형코\n2~20단: 한길긴뜨기 12코', 2, 4);
+    expect(range.split('\n')[1]).toBe('2~20단 (4코째부터): 한길긴뜨기 12코');
+    expect(parsePattern(range).rounds.every((r) => r.from === 4)).toBe(true);
+    expect(setRowFrom(TUBE, 1, 3)).toBe(TUBE);
+  });
+
+  it('도식의 기둥 자리와 x 가 서로 맞는다', () => {
+    const l = around(TUBE);
+    expect(l.around).toEqual({ width: expect.any(Number), base: 12, from: 9 });
+    const [r1, r2] = l.rounds;
+    expect(r1.seamHandle).toMatchObject({ from: 9, own: false, line: 2 });
+    expect(r2.seamHandle).toMatchObject({ from: 5, own: true, line: 3 });
+    expect(fromAtX(r1.seamHandle!.x, l.around!)).toBe(9);
+    expect(fromAtX(r2.seamHandle!.x, l.around!)).toBe(5);
+    expect(fromAtX(l.around!.width + 30, l.around!)).toBe(1);
+    expect(fromAtX(-50, l.around!)).toBe(12);
+  });
+
+  it('둘레뜨기가 아니면 시작 자리를 적었을 때 알려 준다', () => {
+    const p = parsePattern(TUBE);
+    const msgs = (o: Parameters<typeof validatePattern>[1]) => validatePattern(p, o).rounds.map((r) => r.messages.some((m) => m.includes('둘레뜨기')));
+    expect(msgs({ shape: 'flat', join: 'joined', flatDir: 'oneway' })).toEqual([true, true, false]);
+    expect(msgs({ shape: 'circle', join: 'joined' })).toEqual([true, true, false]);
+    expect(msgs({ shape: 'flat', join: 'joined', flatDir: 'round' })).toEqual([false, false, false]);
   });
 });

@@ -19,13 +19,17 @@ interface Props {
   onChange: (id: string, patch: Partial<Part>) => void;
   /** 시작 방법 (예: «원형뜨기 시작 (빼뜨기 마무리)») — 요약줄에 늘 전체를 보인다 */
   startLabel: string;
+  /** 둘레뜨기(펼친 그림)일 때만: 시작 줄의 기본 단 시작 자리 (오른쪽에서 몇 코째) · 고를 수 있는 끝 · 시작 줄이 있는지 */
+  startFrom?: { value: number; max: number; hasStart: boolean } | null;
+  /** 단 시작 자리를 바꾸면 시작 줄 글을 고친다 */
+  onStartFrom?: (n: number) => void;
 }
 
 /**
  * 작품 파츠 — 탭 + 요약줄(모양 · 단 마무리 · ⚙). 이름 · 수량 · 모양 · 단 마무리는 ⚙ 를 눌러 펼친다.
  *  파츠를 새로 만들면 바로 펼친다. 휴대폰 «작품» 탭에서는 늘 펼쳐 둔다 (data-part-settings).
  */
-export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, startLabel }: Props) {
+export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, startLabel, startFrom, onStartFrom }: Props) {
   const t = useTranslations('parts');
   const tc = useTranslations('common');
   const confirm = useConfirm();
@@ -147,6 +151,7 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
             </label>
           )}
         </div>
+        {startFrom && onStartFrom && <StartFromField {...startFrom} onChange={onStartFrom} />}
       </div>
     </section>
   );
@@ -168,6 +173,54 @@ export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; 
           {p.name || t('unnamed')} <small>×{p.qty}</small>
         </button>
       ))}
+    </div>
+  );
+}
+
+/** 둘레뜨기: 기본 단 시작 자리 — 시작 줄의 «오른쪽에서 N코째부터» 와 같은 값 (글이 원본, 칸은 그 글을 고친다) */
+function StartFromField({ value, max, hasStart, onChange }: { value: number; max: number; hasStart: boolean; onChange: (n: number) => void }) {
+  const t = useTranslations('parts');
+  const [draft, setDraft] = useState<string | null>(null);
+  const set = (n: number) => {
+    setDraft(null);
+    if (!Number.isFinite(n)) return;
+    const v = Math.max(1, Math.min(max, Math.round(n)));
+    if (v !== value) onChange(v);
+  };
+  return (
+    <div className={styles.startFrom}>
+      <label htmlFor="start-from" className={styles.startFromLabel} data-tip={t('startFromTip')}>
+        {t('startFrom')}
+      </label>
+      {hasStart ? (
+        <span className={styles.startFromCtl}>
+          {t('startFromRight')}
+          <Button type="button" variant="outline" size="icon-sm" aria-label={t('startFromDec')} disabled={value <= 1} onClick={() => set(value - 1)}>
+            −
+          </Button>
+          <Input
+            id="start-from"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={max}
+            value={draft ?? String(value)}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => draft != null && set(Number(draft))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') set(Number(draft ?? value));
+              if (e.key === 'Escape') setDraft(null);
+            }}
+            className={styles.startFromInput}
+          />
+          <Button type="button" variant="outline" size="icon-sm" aria-label={t('startFromInc')} disabled={value >= max} onClick={() => set(value + 1)}>
+            +
+          </Button>
+          {t('startFromUnit', { max })}
+        </span>
+      ) : (
+        <span className={styles.startFromNone}>{t('startFromNoStart')}</span>
+      )}
     </div>
   );
 }

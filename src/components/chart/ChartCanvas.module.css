@@ -184,3 +184,42 @@
 .paintMode .insert {
   display: none;
 }
+
+/* 둘레뜨기: 기둥(단 시작 자리) 끌기 */
+.seamHandle {
+  fill: transparent;
+  stroke: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+  transition: fill 0.12s, stroke 0.12s;
+}
+.seamHandle:hover,
+.seamHandle:focus-visible,
+.seamDragging {
+  fill: color-mix(in srgb, var(--seam) 12%, transparent);
+  stroke: var(--seam);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  outline: none;
+}
+.seamGhost {
+  stroke: var(--seam);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+.seamBadge {
+  cursor: pointer;
+}
+.seamBadge text {
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--seam);
+}
+.seamBadge:hover text,
+.seamBadge:focus-visible text {
+  text-decoration: underline;
+}
+.seamBadge:focus-visible {
+  outline: none;
+}

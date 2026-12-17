@@ -9,7 +9,7 @@ describe('시작 예시 (PRESETS)', () => {
       const parsed = parsePattern(p.text);
       expect(parsed.warnings).toEqual([]);
       expect(parsed.rounds.length).toBeGreaterThan(0);
-      expect(validatePattern(parsed, { shape: p.shape, join: p.join }).ok).toBe(true);
+      expect(validatePattern(parsed, { shape: p.shape, join: p.join, flatDir: p.flatDir }).ok).toBe(true);
     });
   }
 });

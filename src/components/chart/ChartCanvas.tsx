@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useEffect, useRef, useState } from 'react';
-import type { ChartLayout } from '@/lib/crochet/layout';
+import { fromAtX, type ChartLayout } from '@/lib/crochet/layout';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { StitchGlyph } from './StitchGlyph';
@@ -16,7 +16,9 @@ export type ChartAction =
   | { type: 'delete'; r: number; s: number; range?: boolean }
   /** 칠하기 모드 — 여러 코를 한 번에 칠하거나(erase=false) 지운다 (끌어서 칠하기 · 단 번호 누르기) */
   | { type: 'paint'; keys: string[]; erase: boolean; what?: string }
-  | { type: 'addRound'; sym: StitchId };
+  | { type: 'addRound'; sym: StitchId }
+  /** 둘레뜨기(펼친 그림): 그 단(원문 줄)의 시작 자리를 옮긴다. from=null 이면 시작 줄의 기본 자리로 */
+  | { type: 'seam'; line: number; number: string; from: number | null };
 
 export const DRAG_MIME = 'application/x-stitchflow-symbol';
 
@@ -100,6 +102,41 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
     const erase = keys.every((k) => colors[k] === paint);
     onAction?.({ type: 'paint', keys, erase, what: t('roundWhat', { n: round.number }) });
   };
+  // 둘레뜨기: 기둥(이음선)을 끌어 그 단의 시작 자리를 옮긴다 — 놓을 때 한 번만 글을 고친다
+  const around = layout.around;
+  const canSeam = interactive && !!around && !!onAction && !tool && !painting;
+  const [seamDrag, setSeamDrag] = useState<{ line: number; number: string; from: number; now: number } | null>(null);
+  const seamRef = useRef(seamDrag);
+  seamRef.current = seamDrag;
+  const seamTo = (line: number, number: string, from: number) => {
+    if (!around) return;
+    onAction?.({ type: 'seam', line, number, from: from === around.from ? null : from });
+  };
+  useEffect(() => {
+    if (!seamDrag) return;
+    const end = () => {
+      const d = seamRef.current;
+      setSeamDrag(null);
+      if (d && d.now !== d.from) seamTo(d.line, d.number, d.now);
+    };
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    return () => {
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+    // 누르기 시작할 때 한 번만 건다
+  }, [seamDrag !== null]);
+  const onSeamMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const d = seamRef.current;
+    if (!d || !around) return;
+    const ctm = e.currentTarget.getScreenCTM();
+    if (!ctm) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    const now = fromAtX(pt.x, around);
+    if (now !== d.now) setSeamDrag({ ...d, now });
+  };
+  const seamGhostX = (from: number) => (around ? (from === 1 ? null : around.width * (1 - (from - 1) / around.base)) : null);
   const [vx, vy, vw, vh] = layout.viewBox;
   // 강조할 단 — 접어 그린 범위 단이면 그 범위 안의 단도 같은 단으로
   const focused = highlight == null ? null : layout.rounds.find((rd) => rd.r <= highlight && highlight <= (rd.last?.r ?? rd.r));
@@ -131,6 +168,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
       xmlns="http://www.w3.org/2000/svg"
       role="img"
       aria-label={t('label')}
+      onPointerMove={seamDrag ? onSeamMove : undefined}
     >
       <g className={styles.guides}>
         {layout.rounds.map((r) => (
@@ -255,6 +293,67 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
               {round.label.text}
             </text>
           )}
+
+          {/* 둘레뜨기: 기둥(단 시작 자리) 끌어 옮기기 · 단별로 정한 자리 되돌리기 */}
+          {canSeam && round.seamHandle && (() => {
+            const h = round.seamHandle;
+            const dragging = seamDrag?.line === h.line;
+            const gx = dragging ? seamGhostX(seamDrag.now) : null;
+            return (
+              <>
+                {dragging && (
+                  <line className={styles.seamGhost} x1={gx ?? around!.width + 10} x2={gx ?? around!.width + 10} y1={h.y0 - 4} y2={h.y1 + 4} />
+                )}
+                <rect
+                  className={`${styles.seamHandle} ${dragging ? styles.seamDragging : ''}`}
+                  x={h.x - 6}
+                  y={h.y0}
+                  width={12}
+                  height={Math.max(12, h.y1 - h.y0)}
+                  rx={4}
+                  tabIndex={0}
+                  role="slider"
+                  aria-valuemin={1}
+                  aria-valuemax={around!.base}
+                  aria-valuenow={dragging ? seamDrag.now : h.from}
+                  aria-label={t('seamLabel', { n: num })}
+                  data-tip={dragging ? t('seamTo', { k: seamDrag.now }) : t('seamTip', { n: num, k: h.from })}
+                  onPointerDown={(e) => {
+                    if (e.button !== 0) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setSeamDrag({ line: h.line, number: num, from: h.from, now: h.from });
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                    e.preventDefault();
+                    const next = Math.max(1, Math.min(around!.base, h.from + (e.key === 'ArrowLeft' ? 1 : -1)));
+                    if (next !== h.from) seamTo(h.line, num, next);
+                  }}
+                />
+                {h.own && (
+                  <g
+                    className={styles.seamBadge}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t('seamReset', { n: num })}
+                    data-tip={t('seamReset', { n: num })}
+                    onClick={() => onAction?.({ type: 'seam', line: h.line, number: num, from: null })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onAction?.({ type: 'seam', line: h.line, number: num, from: null });
+                      }
+                    }}
+                  >
+                    <text x={round.label.x + round.label.text.length * 6.5 + 8} y={round.label.y}>
+                      {t('seamBadge', { k: h.from })}
+                    </text>
+                  </g>
+                )}
+              </>
+            );
+          })()}
 
           {/* 코 사이 끼워넣기 */}
           {interactive &&

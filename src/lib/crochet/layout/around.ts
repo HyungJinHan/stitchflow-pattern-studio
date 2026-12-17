@@ -11,6 +11,12 @@ import type { ChartLayout, InsertSlot, PlacedChain, PlacedStitch, RoundLayout, S
 
 const frac = (v: number) => v - Math.floor(v);
 
+/** 도식 x 에 가장 가까운 단 시작 자리 (오른쪽에서 몇 코째). 이음선 x = W·(1 − (k−1)/base) 의 거꾸로 */
+export function fromAtX(x: number, around: { width: number; base: number }): number {
+  const k = Math.round((1 - x / around.width) * around.base) + 1;
+  return clamp(k, 1, around.base);
+}
+
 export function layoutAround(parsed: ParsedPattern): ChartLayout {
   const { rounds } = parsed;
   /** 평면(19)보다 넓게: 칸 사이 이음선에 기둥 사슬이 들어간다 */
@@ -101,6 +107,7 @@ export function layoutAround(parsed: ParsedPattern): ChartLayout {
     }
 
     const edgeX = W + colGap * 1.3;
+    const fromNow = clamp(Math.round(round.from ?? parsed.start.from ?? 1), 1, baseN);
     out.push({
       r,
       number: round.number,
@@ -112,6 +119,7 @@ export function layoutAround(parsed: ParsedPattern): ChartLayout {
       inserts,
       label: { x: edgeX + 6, y: yMid + 4, text: `← ${num}`, anchor: 'start' },
       guide: `M${-4},${yTop.toFixed(1)} L${(W + 4).toFixed(1)},${yTop.toFixed(1)}`,
+      seamHandle: { x: seamX, y0: yTop, y1: yBase, from: fromNow, own: round.from != null, line: round.line },
     });
 
     parents = nextParents;
@@ -121,11 +129,12 @@ export function layoutAround(parsed: ParsedPattern): ChartLayout {
   const yNew = yBase - 26;
   const pad = 70;
   return {
-    viewBox: [-pad, yNew - 24, W + pad * 2, -yNew + 24 + 30],
+    viewBox: [-pad, yNew - 24, W + pad * 2 + 50, -yNew + 24 + 30],
     magicRing: null,
     foundation,
     rounds: out,
     seam: seamPts.length ? { points: seamPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') } : null,
     newRound: { path: `M0,${yNew - 12} H${W} V${yNew + 12} H0 Z`, x: W / 2, y: yNew + 4 },
+    around: { width: W, base: baseN, from: clamp(Math.round(parsed.start.from ?? 1), 1, baseN) },
   };
 }

@@ -32,7 +32,7 @@ export interface ProjectDigest {
 
 export function summarizePart(part: Part, parts: Part[] = []): PartSummary {
   const parsed = parsePattern(part.text, partContext(parts, part.id));
-  const report = validatePattern(parsed, { shape: part.shape, join: part.join });
+  const report = validatePattern(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir });
   return {
     id: part.id,
     name: part.name,
