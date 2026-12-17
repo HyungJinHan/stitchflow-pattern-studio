@@ -5,7 +5,7 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -14,6 +14,10 @@
 @media (max-width: 640px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 휴대폰은 바탕 6개가 한눈에 더 들어오게 미리보기를 낮게 */
+  .thumb {
+    aspect-ratio: 16 / 10;
   }
 }
 .card {
