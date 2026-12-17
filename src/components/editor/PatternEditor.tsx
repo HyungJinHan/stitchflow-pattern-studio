@@ -10,19 +10,14 @@ import type { TextMeta } from '@/hooks/useEditHistory';
 import { stitchWord } from '@/lib/crochet/serialize';
 import { lineAt, lineMarks, nextRoundLine } from '@/lib/crochet/lineMarks';
 import { lastStitches } from '@/lib/crochet/chartMeta';
-import type { StitchId } from '@/lib/crochet/types';
+import type { Shape, StitchId } from '@/lib/crochet/types';
 import { useTranslations } from 'next-intl';
 import { InsertPanel } from './InsertPanel';
 import { PatternField } from './PatternField';
+import { StartPicker } from './StartPicker';
 import { SymbolView } from './SymbolView';
 import styles from './Panel.module.css';
 
-/** 빈 도안의 시작 고르기 — 모양별로 묶는다 (key 는 PRESETS 키, join 은 다리 잇기 시작 줄) */
-const START_GROUPS = [
-  { key: 'circle', items: ['circle', 'amigurumi', 'ball', 'tube'] },
-  { key: 'flat', items: ['flat', 'flatOneway', 'rib'] },
-  { key: 'etc', items: ['oval', 'square', 'join'] },
-] as const;
 
 /** 기호가 없는 동작 · 실 바꾸기 등은 지금 줄 아래에 «#» 메모 줄로 (문의 #70) */
 const MEMO_SNIPPET = '# 메모: ';
@@ -58,9 +53,11 @@ interface Props {
   used?: StitchId[];
   /** 빈 도안의 시작 카드 — 프리셋 적용 */
   onPreset?: (key: string) => void;
+  /** 지금 파츠 모양 — 시작 고르기에서 처음 펼칠 섹션 */
+  shape?: Shape;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, onUndo, onRedo }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo }: Props) {
   const t = useTranslations('editor');
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
@@ -213,35 +210,10 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         />
       )}
       {view === 'text' && empty && onPreset && (
-        <div className={styles.starts}>
-          <div className={styles.startsHead}>
-            <b>{t('startTitle')}</b>
-            <span>{t('startSub')}</span>
-          </div>
-          {/* 모양별 한 줄 — 예시가 늘어도 카드가 길게 쌓이지 않게 칩으로 (설명은 말풍선) */}
-          <div className={styles.startGroups}>
-            {START_GROUPS.map((g) => (
-              <div key={g.key} className={styles.startGroup} role="group" aria-label={t(`startGroup.${g.key}`)}>
-                <span className={styles.startGroupName}>{t(`startGroup.${g.key}`)}</span>
-                <div className={styles.startChips}>
-                  {g.items.map((key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className={styles.startChip}
-                      data-tip={t(`startDesc.${key}`)}
-                      // 글칸 포커스를 그대로 둔다 — 휴대폰에서 포커스가 풀리며 칸이 움직여 누른 칩이 빗나가지 않게
-                      onPointerDown={(e) => e.preventDefault()}
-                      onClick={() => (key === 'join' ? onChange('시작: 다리 잇기 (다리, 사슬 3)\n', { label: t('undoLabel.start') }) : onPreset(key))}
-                    >
-                      {t(`startChip.${key}`)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <StartPicker
+          shape={shape}
+          onPick={(key) => (key === 'join' ? onChange('시작: 다리 잇기 (다리, 사슬 3)\n', { label: t('undoLabel.start') }) : onPreset(key))}
+        />
       )}
 
       {/* 상태줄 — 콧수 검증 한 줄 요약 + 반복 줄이기 제안 */}
