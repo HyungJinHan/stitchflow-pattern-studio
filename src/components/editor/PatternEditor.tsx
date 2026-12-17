@@ -19,8 +19,8 @@ import styles from './Panel.module.css';
 
 /** 빈 도안의 시작 고르기 — 모양별로 묶는다 (key 는 PRESETS 키, join 은 다리 잇기 시작 줄) */
 const START_GROUPS = [
-  { key: 'circle', items: ['circle', 'amigurumi'] },
-  { key: 'flat', items: ['flat', 'flatOneway'] },
+  { key: 'circle', items: ['circle', 'amigurumi', 'ball', 'tube'] },
+  { key: 'flat', items: ['flat', 'flatOneway', 'rib'] },
   { key: 'etc', items: ['oval', 'square', 'join'] },
 ] as const;
 
@@ -230,6 +230,8 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
                       type="button"
                       className={styles.startChip}
                       data-tip={t(`startDesc.${key}`)}
+                      // 글칸 포커스를 그대로 둔다 — 휴대폰에서 포커스가 풀리며 칸이 움직여 누른 칩이 빗나가지 않게
+                      onPointerDown={(e) => e.preventDefault()}
                       onClick={() => (key === 'join' ? onChange('시작: 다리 잇기 (다리, 사슬 3)\n', { label: t('undoLabel.start') }) : onPreset(key))}
                     >
                       {t(`startChip.${key}`)}
