@@ -22,7 +22,8 @@ src/
    ├─ crochet/             # ★ 뜨개 도메인 로직 (UI · 서버와 무관한 순수 함수, 테스트 대상)
    │  ├─ parser.ts         #   서술형 → 구조
    │  ├─ validate.ts       #   콧수 검사
-   │  ├─ layout.ts · track.ts  # 기호 배치 · 원/타원/사각 기하
+   │  ├─ layout/           #   기호 배치: round.ts 원/타원/사각 · flat.ts 평면 · square.ts 사각 모서리 · shared.ts 공통
+   │  ├─ track.ts          #   원/타원/사각 기하
    │  ├─ serialize.ts · edit.ts · compact.ts  # 구조 → 글, 도식 편집, 반복 줄이기
    │  └─ guide.ts          #   작성법 매뉴얼 (예시는 guide.test.ts 가 파서로 검사)
    ├─ server/              # 서버 전용 (저장소, GitHub, 세션)
