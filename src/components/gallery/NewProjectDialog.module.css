@@ -1,0 +1,85 @@
+.sub {
+  margin: -4px 0 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 휴대폰은 바탕 6개가 한눈에 더 들어오게 미리보기를 낮게 */
+  .thumb {
+    aspect-ratio: 16 / 10;
+  }
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.card:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.card:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: var(--svg-bg);
+  border-bottom: 1px solid var(--border);
+}
+/* 도안 SVG 는 width/height 속성을 갖고 있어 칸 크기에 맞게 덮어쓴다 */
+.thumb svg {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  pointer-events: none;
+}
+.blank {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px dashed var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 20px;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  font-size: 13px;
+}
+.parts {
+  font-size: 11.5px;
+  color: var(--text);
+  opacity: 0.8;
+}
+.body small {
+  font-size: 11px;
+  color: var(--muted);
+}

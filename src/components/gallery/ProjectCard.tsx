@@ -67,7 +67,7 @@ function Thumb({ item }: { item: ProjectSummary }) {
   const layout = useMemo(() => {
     if (item.photoUrl || !item.preview) return null;
     try {
-      return computeLayout(parsePattern(item.preview.text), { shape: item.preview.shape, join: item.preview.join });
+      return computeLayout(parsePattern(item.preview.text), { shape: item.preview.shape, join: item.preview.join, flatDir: item.preview.flatDir });
     } catch {
       return null;
     }

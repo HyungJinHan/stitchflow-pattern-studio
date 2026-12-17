@@ -2,7 +2,12 @@ import { SHAPE_LABEL } from './presets';
 import type { Part, ParsedPattern } from './types';
 import type { PatternReport } from './validate';
 
-type PartShape = Pick<Part, 'shape' | 'join'>;
+type PartShape = Pick<Part, 'shape' | 'join' | 'flatDir'>;
+
+/** 평면 뜨는 방향 이름 (없으면 왕복) */
+export function flatDirLabel(part: Pick<Part, 'flatDir'>): string {
+  return part.flatDir === 'oneway' ? '편도뜨기' : '왕복뜨기';
+}
 
 /** 마지막 단 콧수 (단이 없으면 0) */
 export function lastStitches(report: PatternReport): number {
@@ -13,7 +18,7 @@ export function lastStitches(report: PatternReport): number {
 export function chartInfo(part: PartShape, report: PatternReport): string {
   return [
     SHAPE_LABEL[part.shape],
-    part.shape === 'flat' ? '왕복뜨기' : part.join === 'spiral' ? '나선뜨기' : '빼뜨기 마무리',
+    part.shape === 'flat' ? flatDirLabel(part) : part.join === 'spiral' ? '나선뜨기' : '빼뜨기 마무리',
     `${report.rounds.length}단`,
     `마지막 단 ${lastStitches(report)}코`,
   ].join(' · ');
@@ -21,7 +26,11 @@ export function chartInfo(part: PartShape, report: PatternReport): string {
 
 /** 저장 · 출력 아래쪽 범례 한 줄 */
 export function chartLegend(part: PartShape, showSlip: boolean): string {
-  if (part.shape === 'flat') return '○ 기둥 사슬 · 화살표: 뜨는 방향 (홀수 단 ←, 짝수 단 →)';
+  if (part.shape === 'flat') {
+    return part.flatDir === 'oneway'
+      ? '○ 기둥 사슬 · 화살표: 뜨는 방향 (모든 단 ←, 단마다 오른쪽에서 새로 시작)'
+      : '○ 기둥 사슬 · 화살표: 뜨는 방향 (홀수 단 ←, 짝수 단 →)';
+  }
   if (part.join === 'spiral') {
     if (part.shape === 'square') return '▼ 단 시작 표시 · 나선뜨기 (기둥 사슬 · 빼뜨기 없음)';
     return `▼ 시작 · 빨간 눈금: 단이 바뀌는 자리 · 나선뜨기 (기둥 사슬 · 빼뜨기 없이 이어 뜸${showSlip ? ', 끝에 빼뜨기 ● 1코' : ''})`;

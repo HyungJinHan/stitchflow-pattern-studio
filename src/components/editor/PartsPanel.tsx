@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { SHAPE_LABEL } from '@/lib/crochet/presets';
-import type { JoinMode, Part, Shape } from '@/lib/crochet/types';
+import type { FlatDir, JoinMode, Part, Shape } from '@/lib/crochet/types';
 import styles from './Panel.module.css';
 
 interface Props {
@@ -31,7 +31,7 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
   const confirm = useConfirm();
   const part = parts.find((p) => p.id === activeId) ?? parts[0];
   const [open, setOpen] = useState(false);
-  const finish = part.shape === 'flat' ? null : part.join === 'spiral' ? t('spiral') : t('joined');
+  const finish = part.shape === 'flat' ? t(part.flatDir ?? 'turn') : part.join === 'spiral' ? t('spiral') : t('joined');
 
   return (
     <section className={styles.section}>
@@ -118,18 +118,33 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
               </SelectContent>
             </Select>
           </label>
-          <label className={styles.field}>
-            {t('join')}
-            <Select value={part.join} disabled={part.shape === 'flat'} onValueChange={(v) => onChange(part.id, { join: v as JoinMode })}>
-              <SelectTrigger size="sm" className="w-full bg-secondary text-xs text-foreground">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="joined">{t('joined')}</SelectItem>
-                <SelectItem value="spiral">{t('spiral')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </label>
+          {part.shape === 'flat' ? (
+            <label className={styles.field}>
+              {t('flatDir')}
+              <Select value={part.flatDir ?? 'turn'} onValueChange={(v) => onChange(part.id, { flatDir: v as FlatDir })}>
+                <SelectTrigger size="sm" className="w-full bg-secondary text-xs text-foreground" data-tip={t('flatDirTip')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="turn">{t('turn')}</SelectItem>
+                  <SelectItem value="oneway">{t('oneway')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </label>
+          ) : (
+            <label className={styles.field}>
+              {t('join')}
+              <Select value={part.join} onValueChange={(v) => onChange(part.id, { join: v as JoinMode })}>
+                <SelectTrigger size="sm" className="w-full bg-secondary text-xs text-foreground">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="joined">{t('joined')}</SelectItem>
+                  <SelectItem value="spiral">{t('spiral')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </label>
+          )}
         </div>
       </div>
     </section>

@@ -10,13 +10,14 @@ import type { TextMeta } from '@/hooks/useEditHistory';
 import { stitchWord } from '@/lib/crochet/serialize';
 import { lineAt, lineMarks, nextRoundLine } from '@/lib/crochet/lineMarks';
 import { lastStitches } from '@/lib/crochet/chartMeta';
-import { PRESETS } from '@/lib/crochet/presets';
-import type { StitchId } from '@/lib/crochet/types';
+import type { Shape, StitchId } from '@/lib/crochet/types';
 import { useTranslations } from 'next-intl';
 import { InsertPanel } from './InsertPanel';
 import { PatternField } from './PatternField';
+import { StartPicker } from './StartPicker';
 import { SymbolView } from './SymbolView';
 import styles from './Panel.module.css';
+
 
 /** 기호가 없는 동작 · 실 바꾸기 등은 지금 줄 아래에 «#» 메모 줄로 (문의 #70) */
 const MEMO_SNIPPET = '# 메모: ';
@@ -52,9 +53,11 @@ interface Props {
   used?: StitchId[];
   /** 빈 도안의 시작 카드 — 프리셋 적용 */
   onPreset?: (key: string) => void;
+  /** 지금 파츠 모양 — 시작 고르기에서 처음 펼칠 섹션 */
+  shape?: Shape;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, onUndo, onRedo }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo }: Props) {
   const t = useTranslations('editor');
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
@@ -207,24 +210,10 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         />
       )}
       {view === 'text' && empty && onPreset && (
-        <div className={styles.starts}>
-          <div className={styles.startsHead}>
-            <b>{t('startTitle')}</b>
-            <span>{t('startSub')}</span>
-          </div>
-          <div className={styles.startGrid}>
-            {Object.entries(PRESETS).map(([key, p]) => (
-              <button key={key} type="button" className={styles.startCard} onClick={() => onPreset(key)}>
-                <b>{p.label}</b>
-                <small>{t(`startDesc.${key as 'circle'}`)}</small>
-              </button>
-            ))}
-            <button type="button" className={styles.startCard} onClick={() => onChange('시작: 다리 잇기 (다리, 사슬 3)\n', { label: t('undoLabel.start') })}>
-              <b>{t('startJoin')}</b>
-              <small>{t('startDesc.join')}</small>
-            </button>
-          </div>
-        </div>
+        <StartPicker
+          shape={shape}
+          onPick={(key) => (key === 'join' ? onChange('시작: 다리 잇기 (다리, 사슬 3)\n', { label: t('undoLabel.start') }) : onPreset(key))}
+        />
       )}
 
       {/* 상태줄 — 콧수 검증 한 줄 요약 + 반복 줄이기 제안 */}

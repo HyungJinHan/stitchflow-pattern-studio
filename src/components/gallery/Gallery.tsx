@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { GalleryHeader } from './GalleryHeader';
 import { GallerySkeleton } from './GallerySkeleton';
 import { GalleryStats } from './GalleryStats';
+import { NewProjectDialog } from './NewProjectDialog';
 import { ProjectCard } from './ProjectCard';
 import styles from './Gallery.module.css';
 
@@ -28,6 +29,8 @@ export function Gallery() {
   const { theme, toggle } = useTheme();
   const { items, config, me, online, error, loadError, busy, loadList, create, remove } = useGallery();
   const [query, setQuery] = useState('');
+  /** «새 작품» 바탕 고르기 창 */
+  const [picking, setPicking] = useState(false);
   const [sort, setSort] = useState<Sort>('recent');
   const [issueOpen, setIssueOpen] = useState(false);
   const inquiryCount = useInquiryBadge();
@@ -43,7 +46,7 @@ export function Gallery() {
         me={me}
         theme={theme}
         onToggleTheme={toggle}
-        onCreate={create}
+        onCreate={() => setPicking(true)}
         creating={busy}
         onIssue={() => setIssueOpen(true)}
         onWhatsNew={news.show}
@@ -114,7 +117,7 @@ export function Gallery() {
         {items && items.length === 0 && (
           <div className={styles.empty}>
             <p>{t('empty')}</p>
-            <Button onClick={create} disabled={busy}>
+            <Button onClick={() => setPicking(true)} disabled={busy}>
               {t('firstProject')}
             </Button>
           </div>
@@ -138,6 +141,7 @@ export function Gallery() {
         onDone={(m) => toast.success(m)}
       />
       <WhatsNewDialog open={news.open} onClose={news.close} />
+      <NewProjectDialog open={picking} busy={busy} onClose={() => setPicking(false)} onPick={(key) => void create(key)} />
     </div>
   );
 }

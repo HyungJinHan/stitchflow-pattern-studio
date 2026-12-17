@@ -125,6 +125,56 @@ describe('computeLayout - 평면', () => {
   });
 });
 
+describe('computeLayout - 평면 편도뜨기', () => {
+  const text = '시작: 사슬 6코\n짧은뜨기 6코\n짧은뜨기 6코\n한길긴뜨기 6코';
+  const l = computeLayout(parsePattern(text), { shape: 'flat', join: 'joined', flatDir: 'oneway' });
+  const mid = l.foundation.reduce((n, c) => n + c.x, 0) / l.foundation.length;
+
+  it('모든 단의 기둥 사슬이 오른쪽에 있고 화살표가 ←', () => {
+    for (const r of l.rounds) {
+      expect(r.turning[0].x).toBeGreaterThan(mid);
+      expect(r.label.text.startsWith('←')).toBe(true);
+    }
+  });
+
+  it('모든 단의 첫 코가 오른쪽 끝, 윗단 첫 코는 아랫단 첫 코 위', () => {
+    for (const r of l.rounds) {
+      const st = r.stitches;
+      expect(st[0].x).toBeGreaterThan(st[st.length - 1].x);
+    }
+    expect(l.rounds[1].stitches[0].x).toBeCloseTo(l.rounds[0].stitches[0].x, 5);
+    expect(l.rounds[2].stitches[5].x).toBeCloseTo(l.rounds[1].stitches[5].x, 5);
+  });
+
+  it('flatDir 가 없으면 왕복뜨기와 같다', () => {
+    const turn = computeLayout(parsePattern(text), { shape: 'flat', join: 'joined' });
+    const explicit = computeLayout(parsePattern(text), { shape: 'flat', join: 'joined', flatDir: 'turn' });
+    expect(explicit).toEqual(turn);
+    expect(turn.rounds[1].label.text.endsWith('→')).toBe(true);
+  });
+});
+
+describe('computeLayout - 평면 범위 줄 접기 (#127)', () => {
+  const text = '시작: 사슬 6코\n1단: 짧은뜨기 6코\n2~9단: 짧은뜨기 6코\n10단: 한길긴뜨기 6코';
+  for (const flatDir of ['oneway', 'turn'] as const) {
+    const l = computeLayout(parsePattern(text), { shape: 'flat', join: 'joined', flatDir });
+    it(`${flatDir}: 범위 줄은 한 단으로 그리고 «2~9» 로 적는다`, () => {
+      expect(l.rounds.map((r) => r.number)).toEqual([1, 2, 10]);
+      expect(l.rounds[1].last).toEqual({ r: 8, number: 9 });
+      expect(l.rounds[1].label.text).toMatch(/2~9/);
+      expect(l.rounds[0].last).toBeUndefined();
+      // 접은 단 바로 위에 다음 단
+      expect(l.rounds[2].stitches[0].y).toBeLessThan(l.rounds[1].stitches[0].y);
+      expect(l.rounds[1].stitches[0].y - l.rounds[2].stitches[0].y).toBeLessThan(60);
+    });
+  }
+  it('왕복: 짝수 개 범위(2~9단) 다음 10단은 2단과 반대 방향인 짝수 단 규칙 그대로', () => {
+    const l = computeLayout(parsePattern(text), { shape: 'flat', join: 'joined' });
+    expect(l.rounds[1].label.text).toBe('2~9 →');
+    expect(l.rounds[2].label.text).toBe('10 →');
+  });
+});
+
 describe('computeLayout - 타원형', () => {
   it('기초 사슬을 가로로 놓고 그 둘레를 돈다', () => {
     const l = computeLayout(

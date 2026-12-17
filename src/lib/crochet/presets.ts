@@ -1,9 +1,11 @@
-import type { JoinMode, Part, ProjectData, Shape } from './types';
+import type { FlatDir, JoinMode, Part, ProjectData, Shape } from './types';
 
 export interface Preset {
   label: string;
   shape: Shape;
   join: JoinMode;
+  /** 평면일 때 뜨는 방향 (없으면 왕복) */
+  flatDir?: FlatDir;
   text: string;
 }
 
@@ -34,6 +36,33 @@ export const PRESETS: Record<string, Preset> = {
       '7단: (짧은뜨기 2, 줄이기 1) x 6 (18코)',
     ].join('\n'),
   },
+  ball: {
+    label: '공 (매직링 나선)',
+    shape: 'circle',
+    join: 'spiral',
+    text: [
+      '시작: 매직링',
+      '1단: 짧은뜨기 6코 (6코)',
+      '2단: 늘리기 6번 (12코)',
+      '3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)',
+      '4~6단: 짧은뜨기 18코 (18코)',
+      '7단: (짧은뜨기 1, 줄이기 1) x 6 (12코)',
+      '8단: 줄이기 6번 (6코)',
+    ].join('\n'),
+  },
+  tube: {
+    label: '원통 (바닥 + 옆면)',
+    shape: 'circle',
+    join: 'joined',
+    text: [
+      '시작: 원형뜨기',
+      '1단: 짧은뜨기 6코 (6코)',
+      '2단: 늘리기 6번 (12코)',
+      '3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)',
+      '4단: 뒷이랑 짧은뜨기 18코 (18코)',
+      '5~10단: 짧은뜨기 18코 (18코)',
+    ].join('\n'),
+  },
   oval: {
     label: '타원 (파우치 바닥)',
     shape: 'oval',
@@ -42,6 +71,60 @@ export const PRESETS: Record<string, Preset> = {
       '시작: 사슬 8코',
       '1단: 짧은뜨기 6코, 3코 늘리기 1, 짧은뜨기 5코, 늘리기 1 (16코)',
       '2단: 늘리기 1, 짧은뜨기 5코, 늘리기 3번, 짧은뜨기 5코, 늘리기 2번 (22코)',
+    ].join('\n'),
+  },
+  ridge: {
+    label: '이랑뜨기',
+    shape: 'flat',
+    join: 'joined',
+    // 단마다 뒷이랑만 주워 골을 낸다 (목도리 · 테두리)
+    text: ['시작: 사슬 10코', '1단: 짧은뜨기 10코 (10코)', '2~10단: 뒷이랑 짧은뜨기 10코 (10코)'].join('\n'),
+  },
+  shell: {
+    label: '조개무늬',
+    shape: 'flat',
+    join: 'joined',
+    // 한 묶음 6자리 (건너뛰기 2 · 조개뜨기 · 건너뛰기 2 · 짧은뜨기) + 양끝 짧은뜨기 1
+    text: [
+      '시작: 사슬 19코',
+      '1단: 짧은뜨기 19코 (19코)',
+      '2단: 짧은뜨기 1, (건너뛰기 2, 조개뜨기 1, 건너뛰기 2, 짧은뜨기 1) x 3 (19코)',
+      '3단: 짧은뜨기 19코 (19코)',
+    ].join('\n'),
+  },
+  popcorn: {
+    label: '팝콘무늬',
+    shape: 'flat',
+    join: 'joined',
+    text: [
+      '시작: 사슬 13코',
+      '1단: 짧은뜨기 13코 (13코)',
+      '2단: 짧은뜨기 1, (한길긴뜨기 5코 팝콘뜨기 1, 짧은뜨기 1) x 6 (13코)',
+      '3단: 짧은뜨기 13코 (13코)',
+    ].join('\n'),
+  },
+  bobble: {
+    label: '구슬무늬',
+    shape: 'flat',
+    join: 'joined',
+    text: [
+      '시작: 사슬 13코',
+      '1단: 짧은뜨기 13코 (13코)',
+      '2단: 짧은뜨기 1, (한길긴뜨기 3코 구슬뜨기 1, 짧은뜨기 1) x 6 (13코)',
+      '3단: 짧은뜨기 13코 (13코)',
+    ].join('\n'),
+  },
+  ovalBag: {
+    label: '타원 가방 (바닥 + 옆면)',
+    shape: 'oval',
+    join: 'joined',
+    // 바닥 끝에서 앞걸어뜨기 한 단으로 꺾어 옆면을 올린다 (문의 #75)
+    text: [
+      '시작: 사슬 8코',
+      '1단: 짧은뜨기 6코, 3코 늘리기 1, 짧은뜨기 5코, 늘리기 1 (16코)',
+      '2단: 늘리기 1, 짧은뜨기 5코, 늘리기 3번, 짧은뜨기 5코, 늘리기 2번 (22코)',
+      '3단: 앞걸어뜨기 22코 (22코)',
+      '4~10단: 짧은뜨기 22코 (22코)',
     ].join('\n'),
   },
   square: {
@@ -60,6 +143,21 @@ export const PRESETS: Record<string, Preset> = {
     join: 'joined',
     text: ['시작: 사슬 10코', '1~3단: 짧은뜨기 10코 (10코)', '4단: 한길긴뜨기 10코 (10코)'].join('\n'),
   },
+  flatOneway: {
+    label: '평면 편도뜨기',
+    shape: 'flat',
+    join: 'joined',
+    flatDir: 'oneway',
+    // 시작 · 끝 단과 반복 구간만 — 범위 줄은 도식에서 한 단으로 접힌다 (문의 #127)
+    text: ['시작: 사슬 10코', '1단: 짧은뜨기 10코 (10코)', '2~20단: 한길긴뜨기 10코 (10코)', '21단: 짧은뜨기 10코 (10코)'].join('\n'),
+  },
+  rib: {
+    label: '걸어뜨기 고무단',
+    shape: 'flat',
+    join: 'joined',
+    // 짝수 콧수면 단마다 같은 줄 — 뒤집으면 앞걸어 위에 다시 앞걸어가 온다
+    text: ['시작: 사슬 10코', '1단: 한길긴뜨기 10코 (10코)', '2~6단: (앞걸어뜨기 1, 뒤걸어뜨기 1) x 5 (10코)'].join('\n'),
+  },
 };
 
 export const SHAPE_LABEL: Record<Shape, string> = {
@@ -75,7 +173,7 @@ export function newId(prefix = 'p'): string {
 
 export function newPart(name: string, presetKey = 'circle'): Part {
   const p = PRESETS[presetKey];
-  return { id: newId(), name, qty: 1, shape: p.shape, join: p.join, text: p.text, colors: {} };
+  return { id: newId(), name, qty: 1, shape: p.shape, join: p.join, ...(p.flatDir ? { flatDir: p.flatDir } : {}), text: p.text, colors: {} };
 }
 
 export function defaultProjectData(): ProjectData {

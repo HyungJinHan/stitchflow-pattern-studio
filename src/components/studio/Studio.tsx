@@ -115,7 +115,7 @@ export function Studio({ projectId }: { projectId: string }) {
   /** 이 파트 도안에서 쓴 기호 (팔레트 맨 위) */
   const usedSyms = useMemo(() => [...new Set(parsed?.rounds.flatMap((r) => r.tokens.map((t) => t.sym)) ?? [])], [parsed]);
   const layout = useMemo(
-    () => (part && parsed ? computeLayout(parsed, { shape: part.shape, join: part.join }) : null),
+    () => (part && parsed ? computeLayout(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir }) : null),
     [part, parsed],
   );
   const report = useMemo(
@@ -220,7 +220,7 @@ export function Studio({ projectId }: { projectId: string }) {
       }))
     )
       return;
-    history.record(part.id, { shape: p.shape, join: p.join, text: p.text, colors: {} }, t('presetLabel', { label: p.label }));
+    history.record(part.id, { shape: p.shape, join: p.join, ...(p.shape === 'flat' ? { flatDir: p.flatDir ?? 'turn' } : {}), text: p.text, colors: {} }, t('presetLabel', { label: p.label }));
   };
 
   const onExport = (kind: ExportKind) => {
@@ -320,6 +320,7 @@ export function Studio({ projectId }: { projectId: string }) {
               showStart={wide}
               used={usedSyms}
               onPreset={(k) => void applyPreset(k)}
+              shape={part.shape}
             />
             </div>
           </aside>
