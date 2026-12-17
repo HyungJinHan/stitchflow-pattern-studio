@@ -320,6 +320,7 @@ export function Studio({ projectId }: { projectId: string }) {
               showStart={wide}
               used={usedSyms}
               onPreset={(k) => void applyPreset(k)}
+              shape={part.shape}
             />
             </div>
           </aside>
