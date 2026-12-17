@@ -11,7 +11,7 @@ describe('chartMeta', () => {
 
   it('정보 한 줄', () => {
     expect(lastStitches(report)).toBe(12);
-    expect(chartInfo({ shape: 'circle', join: 'joined' }, report)).toBe('원형 · 빼뜨기 마무리 · 2단 · 마지막 단 12코');
+    expect(chartInfo({ shape: 'circle', join: 'joined' }, report)).toBe('원형 · 빼뜨기로 닫기 · 2단 · 마지막 단 12코');
     expect(chartInfo({ shape: 'circle', join: 'spiral' }, report)).toContain('나선뜨기');
     expect(chartInfo({ shape: 'flat', join: 'joined' }, report)).toContain('왕복뜨기');
   });

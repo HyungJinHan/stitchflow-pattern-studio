@@ -9,6 +9,9 @@ export interface Preset {
   text: string;
 }
 
+/** «다리 잇기» 시작 줄 (시작 칩 · 줄 넣기 · 인형 바탕이 같이 쓴다) */
+export const JOIN_START_LINE = '시작: 다리 잇기 (다리, 사슬 3)';
+
 export const PRESETS: Record<string, Preset> = {
   circle: {
     label: '원형 (빼뜨기 마무리)',

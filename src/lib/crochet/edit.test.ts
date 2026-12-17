@@ -46,6 +46,11 @@ describe('edit', () => {
       expect(s.text).toBe(`${text}\n5단: 한길긴뜨기 36코 (36코)`);
     });
 
+    it('«기초코:» 처럼 적은 시작 줄이 있으면 «시작:» 줄을 덧붙이지 않는다', () => {
+      const s = replaceStitch({ text: '기초코: 사슬 10코\n1단: 짧은뜨기 9코 (9코)', colors: {} }, 0, 0, 'hdc');
+      expect(s.text).toBe('기초코: 사슬 10코\n1단: 긴뜨기 1코, 짧은뜨기 8코 (9코)');
+    });
+
     it('코 교체: 그 단 줄만 바뀌고 메모 줄은 남는다', () => {
       const s = replaceStitch(st, 0, 3, 'fpdc');
       const lines = s.text.split('\n');
