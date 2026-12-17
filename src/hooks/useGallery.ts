@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { useOnline } from '@/hooks/useOnline';
+import { projectFromTemplate, type ProjectTemplate } from '@/lib/crochet/templates';
 import { api, type AppConfig, type Me, type ProjectSummary } from '@/lib/client/api';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -41,10 +42,11 @@ export function useGallery() {
     if (online && loadError && !items) loadList();
   }, [online]);
 
-  const create = async () => {
+  /** 새 작품 — 고른 첫 도안 바탕(파츠 묶음)으로 만든다 */
+  const create = async (template: ProjectTemplate['key'] = 'doll') => {
     setBusy(true);
     try {
-      const p = await api.createProject(t('newTitle'));
+      const p = await api.createProject(t('newTitle'), projectFromTemplate(template));
       router.push(`/projects/${p.id}`);
     } catch (e) {
       setError(message(e));

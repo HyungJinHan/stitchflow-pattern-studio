@@ -9,7 +9,7 @@ import styles from './Panel.module.css';
 const START_GROUPS = [
   { key: 'circle', items: ['circle', 'amigurumi', 'ball', 'tube'] },
   { key: 'flat', items: ['flat', 'flatOneway', 'rib'] },
-  { key: 'etc', items: ['oval', 'square', 'join'] },
+  { key: 'etc', items: ['oval', 'ovalBag', 'square', 'join'] },
 ] as const;
 type GroupKey = (typeof START_GROUPS)[number]['key'];
 export type StartKey = (typeof START_GROUPS)[number]['items'][number];
