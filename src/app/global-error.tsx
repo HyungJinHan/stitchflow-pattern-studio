@@ -10,7 +10,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   useEffect(() => {
     console.error(error);
     try {
-      const t = localStorage.getItem('stitchflow:theme');
+      const t = localStorage.getItem('stitchflow:theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : null);
       if (t) document.documentElement.dataset.theme = t;
     } catch {
       /* 저장소를 못 읽으면 기본 테마 */

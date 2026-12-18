@@ -117,6 +117,8 @@
     "menuLabel": "내 계정 메뉴",
     "signedIn": "{name} · 로그인 중",
     "dark": "다크 모드",
+    "toDark": "어두운 화면으로",
+    "toLight": "밝은 화면으로",
     "password": "비밀번호 변경",
     "logout": "로그아웃"
   },

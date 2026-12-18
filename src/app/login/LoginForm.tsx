@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { StitchGlyph } from '@/components/chart/StitchGlyph';
 import { Copyright } from '@/components/common/Copyright';
 import { StitchLoader } from '@/components/feedback/StitchLoader';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useSearchParams } from 'next/navigation';
@@ -29,6 +30,7 @@ export function LoginForm() {
 
   return (
     <main className={styles.wrap}>
+      <ThemeToggle className={styles.themeCorner} />
       <div className={styles.float} aria-hidden>
         {FLOAT.map(([sym, x, y], i) => (
           <svg key={i} viewBox="-14 -14 28 28" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(-i * 1.3).toFixed(1)}s` }}>
