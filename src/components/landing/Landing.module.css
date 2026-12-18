@@ -37,7 +37,12 @@
 }
 
 /* ── 첫 화면 ── */
+.heroWrap {
+  position: relative;
+  overflow: hidden;
+}
 .hero {
+  position: relative; /* 배경 기호 위로 */
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   gap: clamp(24px, 4vw, 56px);

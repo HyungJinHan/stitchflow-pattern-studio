@@ -5,6 +5,7 @@ import { Copyright } from '@/components/common/Copyright';
 import { Button } from '@/components/ui/button';
 import { FeatureTour } from './FeatureTour';
 import { BrandMark } from '@/components/common/BrandMark';
+import { FloatingStitches, type FloatItem } from '@/components/common/FloatingStitches';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { TryEditor } from './TryEditor';
 import { SHOT } from './shot';
@@ -21,6 +22,12 @@ const FLOW = [
  * 첫 화면(무엇을 하는 앱인지 · 체험 버튼) → 뜨개노트는(세 단계) → 작업 화면 둘러보기(스크롤 투어) → 직접 고쳐 보세요(페이지 안 미니 편집기).
  * 회원가입이 없어 큰 버튼은 «체험해 보기 ↓» 하나(맨 아래 체험 칸으로 내려간다). 로그인한 분에게는 «뜨개노트로 이동» 으로 바꾼다.
  */
+/** 첫 화면 배경 기호 [기호, 가로 %, 세로 %] — 가장자리 위주로, 글 · 그림 한가운데는 비운다 */
+const HERO_FLOAT: FloatItem[] = [
+  ['sc', 3, 10], ['inc', 14, 4], ['ch', 30, 6], ['dec', 46, 3], ['hdc', 60, 8], ['sc', 76, 4], ['dc', 92, 9],
+  ['ch', 2, 46], ['dec', 97, 40], ['inc', 4, 82], ['hdc', 20, 92], ['sc', 44, 94], ['ch', 70, 93], ['inc', 95, 84],
+];
+
 export async function Landing({ loggedIn }: { loggedIn: boolean }) {
   const t = await getTranslations('landing');
   const main = loggedIn ? { href: '/', label: t('go') } : { href: '#try', label: t('try') };
@@ -46,29 +53,33 @@ export async function Landing({ loggedIn }: { loggedIn: boolean }) {
       </header>
 
       <main>
-        <section className={styles.hero}>
-          <div className={styles.heroText}>
-            <h1>
-              {t('heroTitle1')}
-              <br />
-              {t('heroTitle2')}
-            </h1>
-            <p>{t('heroBody')}</p>
-            <Button asChild size="lg" className={styles.big}>
-              <Link href={main.href}>{main.label}</Link>
-            </Button>
-            {!loggedIn && (
-              <p className={styles.small}>
-                {t('haveAccount')} <Link href="/login">{t('heroLogin')}</Link>
-              </p>
-            )}
-          </div>
-          {/* 그림을 눌러도 같은 곳으로 (버튼이 이미 있어 키보드 · 읽기 프로그램에는 한 번만) */}
-          <Link href={main.href} className={styles.heroShot} tabIndex={-1} aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={SHOT.src} alt="" width={SHOT.w} height={SHOT.h} />
-          </Link>
-        </section>
+        {/* 첫 화면 뒤에만 흐린 기호 (로그인 화면과 같은 분위기) — 아래 투어 · 체험은 깔끔하게 */}
+        <div className={styles.heroWrap}>
+          <FloatingStitches items={HERO_FLOAT} />
+          <section className={styles.hero}>
+            <div className={styles.heroText}>
+              <h1>
+                {t('heroTitle1')}
+                <br />
+                {t('heroTitle2')}
+              </h1>
+              <p>{t('heroBody')}</p>
+              <Button asChild size="lg" className={styles.big}>
+                <Link href={main.href}>{main.label}</Link>
+              </Button>
+              {!loggedIn && (
+                <p className={styles.small}>
+                  {t('haveAccount')} <Link href="/login">{t('heroLogin')}</Link>
+                </p>
+              )}
+            </div>
+            {/* 그림을 눌러도 같은 곳으로 (버튼이 이미 있어 키보드 · 읽기 프로그램에는 한 번만) */}
+            <Link href={main.href} className={styles.heroShot} tabIndex={-1} aria-hidden>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={SHOT.src} alt="" width={SHOT.w} height={SHOT.h} />
+            </Link>
+          </section>
+        </div>
 
         <section className={styles.sect}>
           <div className={styles.inner}>
