@@ -13,6 +13,7 @@ import { WhatsNewDialog } from '@/components/dialogs/WhatsNewDialog';
 import { UpdateToast } from '@/components/common/UpdateToast';
 import { useReleaseNotice } from '@/hooks/useReleaseNotice';
 import { usePanDrag } from '@/hooks/usePanDrag';
+import { usePinchZoom } from '@/hooks/usePinchZoom';
 import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
 import type { GuideTopic } from '@/components/dialogs/GuideDialog';
 import { useConfirm } from '@/components/ui/confirm';
@@ -177,6 +178,8 @@ export function Studio({ projectId }: { projectId: string }) {
 
   // 휠 버튼 · 스페이스를 누른 채 끌어 도식 옮기기
   usePanDrag(stageRef, [part?.id, mobileTab]);
+  // 폰: 두 손가락 벌리기로 화면 대신 도식만 확대
+  usePinchZoom(stageRef, zoom, setZoom, [part?.id, mobileTab]);
 
   /** 프리셋으로 도안 시작 (빈 도안의 시작 카드) — 쓴 글이 있으면 먼저 묻는다 */
   const applyPreset = async (key: string) => {

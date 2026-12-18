@@ -13,6 +13,11 @@ export function zoomWheel(z: number, deltaY: number): number {
   return clampZoom(Math.round(z * Math.exp(-deltaY * 0.0025) * 20) / 20);
 }
 
+/** 두 손가락 벌리기 · 오므리기: 시작 배율 × 손가락 사이 거리 비율 (5% 단위) */
+export function zoomPinch(start: number, ratio: number): number {
+  return clampZoom(Math.round(start * ratio * 20) / 20);
+}
+
 /** 화면에 맞추기: 도식 전체가 무대 안에 들어오는 배율 (10% 단위로 내림) */
 export function zoomFit(stageW: number, stageH: number, viewW: number, viewH: number): number {
   const z = Math.min((stageW - 48) / viewW, (stageH - 48) / viewH);
