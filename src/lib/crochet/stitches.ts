@@ -69,6 +69,8 @@ export const STITCHES: Record<StitchId, StitchInfo> = {
   shell5:   { name: '조개뜨기',   short: '조개',     label: 'Ŧ⁵', consume: 1, produce: 5, height: 3, counted: true },
   // 문의 #37 답글(12-15): 한 코에 한길긴뜨기 2 · 사슬 1 · 한길긴뜨기 2 — 한길긴뜨기 4코 + 가운데 사슬 공간 1
   shell_ch: { name: '사슬 조개뜨기', short: '사슬조개', label: 'Ŧ²○Ŧ²', consume: 1, produce: 4, height: 3, counted: true, spaces: 1 },
+  // V뜨기: 한 코에 한길긴뜨기 1 · 사슬 1 · 한길긴뜨기 1 — 한길긴뜨기 2코 + 가운데 사슬 공간 1 (12-17)
+  dc_v:     { name: 'V뜨기',      short: 'V',        label: 'Ŧ○Ŧ', consume: 1, produce: 2, height: 3, counted: true, spaces: 1 },
   pine7:    { name: '솔잎뜨기',   short: '솔잎',     label: 'Ŧ⁷', consume: 1, produce: 7, height: 3, counted: true },
 };
 
@@ -84,7 +86,7 @@ export const STITCH_GROUPS: StitchGroup[] = [
   { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'sc3tog', 'hdc_inc', 'hdc_dec', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog'] },
   { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob3', 'hdc_bob4', 'dc_bob3', 'dc_bob4', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop4', 'dc_pop5'] },
   { id: 'post', title: '걸어뜨기', syms: ['fpdc', 'bpdc', 'fpdc_inc', 'bpdc_inc'] },
-  { id: 'pattern', title: '무늬 · 장식', syms: ['shell5', 'shell_ch', 'pine7', 'xdc', 'picot', 'picot_sl'] },
+  { id: 'pattern', title: '무늬 · 장식', syms: ['dc_v', 'shell5', 'shell_ch', 'pine7', 'xdc', 'picot', 'picot_sl'] },
 ];
 
 /** 전체 기호 (분류 순서) */
@@ -148,6 +150,8 @@ const ALIASES: [string, StitchId][] = [
   ['피코뜨기', 'picot'], ['피코', 'picot'], ['picot', 'picot'],
   ['피코빼뜨기', 'picot_sl'], ['빼뜨기피코', 'picot_sl'],
   ['x자뜨기', 'xdc'], ['x자교차뜨기', 'xdc'], ['교차뜨기', 'xdc'], ['한길긴뜨기교차뜨기', 'xdc'],
+  // 표기는 하나만 (12-17 «도안 표기는 정해진 하나만»)
+  ['v뜨기', 'dc_v'],
   ['사슬조개뜨기', 'shell_ch'], ['가운데사슬조개뜨기', 'shell_ch'], ['조개뜨기2-1-2', 'shell_ch'], ['2-1-2조개뜨기', 'shell_ch'],
   ['2코사슬1조개뜨기', 'shell_ch'], ['한길긴뜨기2코사슬1조개뜨기', 'shell_ch'], ['1길긴뜨기2코사슬1조개뜨기', 'shell_ch'],
   ['조개뜨기', 'shell5'], ['한길긴뜨기5코조개뜨기', 'shell5'], ['1길긴뜨기5코조개뜨기', 'shell5'],

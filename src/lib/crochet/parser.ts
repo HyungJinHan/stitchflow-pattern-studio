@@ -87,6 +87,8 @@ const STANDING_COUNTS_FROM = 3;
  * «한 코에 하나씩» 과 섞이지 않게, 괄호 바로 안쪽 끝이나 여는 괄호 바로 앞에 올 때만 표시(⁂)로 바꿔 둔다.
  */
 const SAME_MARK = '⁂';
+export const SAME_SPOT_HINT =
+  '«같은 코에» 뒤의 코를 묶지 않아 코마다 따로 셉니다. 바른 표기: «같은 코에 (한길긴뜨기 1, 사슬 1, 한길긴뜨기 1)» 처럼 괄호로 묶거나, V뜨기면 «V뜨기 1» 로 적어 주세요.';
 const SAME_WORD = '(?:한|1|같은)\\s*코에\\s*(?:함께|같이|모두|다)?\\s*(?:떠\\s*넣기|뜨기)?';
 const SAME_INSIDE_RE = new RegExp(`[,，]?\\s*${SAME_WORD}\\s*(?=[)\\]}）])`, 'g');
 const SAME_BEFORE_RE = new RegExp(`${SAME_WORD}\\s*(?=[(\\[{（])`, 'g');
@@ -260,6 +262,10 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
         tokens = Array.from({ length: Math.min(MAX_ROUND_TOKENS, n) }, () => (loop ? { sym, loop } : { sym }));
         repeat = undefined;
       }
+    }
+    // 괄호와 함께 쓰지 않은 «같은 코에» 는 읽지 못해 코마다 따로 센다 — 바른 표기를 알려 준다
+    if (/같은\s*코에/.test(body)) {
+      result.warnings.push({ line: lineNo + 1, msg: SAME_SPOT_HINT });
     }
     if (unknown.length) {
       const hint = notationHint(unknown.join(' '));
