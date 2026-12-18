@@ -10,6 +10,7 @@ import { useInquiryBadge } from '@/hooks/useInquiryBadge';
 import { LeaveDialog } from '@/components/dialogs/LeaveDialog';
 import { PhotoDialog } from '@/components/dialogs/PhotoDialog';
 import { WhatsNewDialog } from '@/components/dialogs/WhatsNewDialog';
+import { UpdateToast } from '@/components/common/UpdateToast';
 import { useReleaseNotice } from '@/hooks/useReleaseNotice';
 import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
 import type { GuideTopic } from '@/components/dialogs/GuideDialog';
@@ -398,6 +399,7 @@ export function Studio({ projectId }: { projectId: string }) {
 
       <ShortcutsDialog open={keysOpen} onClose={() => setKeysOpen(false)} />
       <WhatsNewDialog open={news.open} onClose={news.close} />
+      <UpdateToast open={news.toast} onMore={news.show} onClose={news.dismissToast} />
       <LeaveDialog open={leave.open} busy={leave.busy} onStay={leave.stay} onDiscardAndGo={leave.discardAndGo} onSaveAndGo={leave.saveAndGo} />
 
     </>
