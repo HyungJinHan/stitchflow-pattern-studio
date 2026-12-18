@@ -80,10 +80,18 @@ export function validatePattern(
   /** 단 시작 자리(«…코째부터»)는 평면 · 둘레뜨기(펼친 그림)에서만 그린다 — 다른 방식이면 알려 준다 */
   const aroundOff = !(opts.shape === 'flat' && opts.flatDir === 'round');
   const aroundHint = '시작 자리(«…코째부터»)는 평면의 «둘레뜨기(펼친 그림)» 에서만 그림에 나옵니다. 파츠 설정에서 뜨는 방향을 둘레뜨기로 바꿔 주세요.';
+  /** 단 중간에서 돌아서기(«…코 남기고 돌아서기»)는 평면 왕복에서만 그린다 */
+  const shortRows = opts.shape === 'flat' && (opts.flatDir ?? 'turn') === 'turn';
+  const leaveHint = '«…코 남기고 돌아서기» 는 평면의 «왕복» 에서만 그림에 나옵니다. 콧수는 그대로 셉니다.';
+  /**
+   * 남겨 둔 코 (왕복): 남긴 단이 가던 쪽 끝에 그대로 남아, 같은 쪽으로 가는 뒤 단이 이어서 떠 넣을 수 있다.
+   * side = 그 단의 진행 방향 (단 번호 순서로 번갈아 바뀐다: 0 · 1). 가까운(나중에 남긴) 것부터 쓴다.
+   */
+  const pending: { side: number; n: number }[] = [];
   const reports: RoundReport[] = [];
   let prev: Round | null = null;
 
-  for (const r of parsed.rounds) {
+  parsed.rounds.forEach((r, idx) => {
     const stitches = stitchCount(r.tokens);
     const chainSpaces = chainCount(r.tokens);
     const consumed = consumedCount(r.tokens);
@@ -106,12 +114,41 @@ export function validatePattern(
       } else if (r.tokens.some((t) => t.space)) {
         bump('warn');
         messages.push('이전 단에 사슬이 없어 떠 넣을 사슬 구멍이 없습니다. 이전 단에 사슬을 적었는지 확인해 주세요.');
-      } else if (consumed < avail) {
-        bump('warn');
-        messages.push(`이전 단 ${avail}코 중 ${consumed}코만 떴습니다 (${avail - consumed}코 남음).`);
-      } else if (consumed > avail) {
-        bump('error');
-        messages.push(`이전 단은 ${avail}코인데 ${consumed}코에 떠 넣었습니다 (${consumed - avail}코 초과).`);
+      } else if (r.leave) {
+        // «N코 남기고 돌아서기»: 이전 단 = 뜬 코 + 남긴 코
+        const used = consumed + r.leave;
+        if (used < avail) {
+          bump('warn');
+          messages.push(`이전 단 ${avail}코 중 ${consumed}코를 뜨고 ${r.leave}코를 남겨, ${avail - used}코가 비었습니다.`);
+        } else if (used > avail) {
+          bump('error');
+          messages.push(`이전 단은 ${avail}코인데 ${consumed}코를 뜨고 ${r.leave}코를 남긴다고 적었습니다 (${used - avail}코 초과).`);
+        }
+      } else {
+        // 같은 쪽으로 가는 단은 앞서 남겨 둔 코까지 이어서 뜰 수 있다
+        const side = idx % 2;
+        const reach = shortRows ? pending.filter((p) => p.side === side).reduce((n, p) => n + p.n, 0) : 0;
+        if (consumed < avail) {
+          bump('warn');
+          messages.push(`이전 단 ${avail}코 중 ${consumed}코만 떴습니다 (${avail - consumed}코 남음).`);
+        } else if (consumed > avail + reach) {
+          bump('error');
+          messages.push(
+            reach
+              ? `이전 단 ${avail}코 + 남겨 둔 ${reach}코인데 ${consumed}코에 떠 넣었습니다 (${consumed - avail - reach}코 초과).`
+              : `이전 단은 ${avail}코인데 ${consumed}코에 떠 넣었습니다 (${consumed - avail}코 초과).`,
+          );
+        } else if (consumed > avail) {
+          // 남겨 둔 코를 가까운 것부터 쓴다
+          let take = consumed - avail;
+          for (let k = pending.length - 1; k >= 0 && take > 0; k--) {
+            if (pending[k].side !== side) continue;
+            const use = Math.min(take, pending[k].n);
+            pending[k].n -= use;
+            take -= use;
+            if (pending[k].n === 0) pending.splice(k, 1);
+          }
+        }
       }
     } else if (parsed.start.type === 'chain') {
       const base = parsed.start.chains;
@@ -141,6 +178,14 @@ export function validatePattern(
       messages.push('시작 방법이 없습니다. "시작: 매직링"(나선뜨기), "시작: 원형뜨기"(빼뜨기 마무리) 또는 "시작: 사슬 N코"를 적어 주세요.');
     }
 
+    if (r.leave) {
+      if (shortRows) pending.push({ side: idx % 2, n: r.leave });
+      else {
+        bump('warn');
+        messages.push(leaveHint);
+      }
+    }
+
     if (aroundOff && (r.from != null || (!prev && parsed.start.from != null))) {
       bump('warn');
       messages.push(aroundHint);
@@ -148,7 +193,7 @@ export function validatePattern(
 
     reports.push({ number: r.number, stitches, chainSpaces, consumed, expected: r.expected, status, messages });
     prev = r;
-  }
+  });
 
   const total = reports.reduce((n, r) => n + r.stitches, 0);
   return { rounds: reports, total, ok: reports.every((r) => r.status !== 'error') };

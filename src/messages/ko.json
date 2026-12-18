@@ -429,6 +429,9 @@
     "seamReset": "{n}단 시작 자리를 기본으로 되돌리기"
   },
   "inquiry": {
+    "copy": "복사",
+    "copied": "복사됨 ✓",
+    "copyTip": "도안 글 복사하기",
     "kind": {
       "question": "문의",
       "bug": "버그",
