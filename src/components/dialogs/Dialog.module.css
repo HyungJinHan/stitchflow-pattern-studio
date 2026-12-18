@@ -13,29 +13,6 @@
   gap: 8px;
 }
 
-.segment {
-  display: flex;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  overflow: hidden;
-}
-.segment button {
-  flex: 1;
-  padding: 6px;
-  border: none;
-  background: var(--panel-2);
-  color: var(--muted);
-  font-size: 12.5px;
-  cursor: pointer;
-}
-.segment button + button {
-  border-left: 1px solid var(--border);
-}
-.segOn {
-  background: var(--accent-soft) !important;
-  color: var(--text) !important;
-  font-weight: 700;
-}
 
 .check {
   font-size: 12.5px;
@@ -105,23 +82,6 @@
   color: var(--muted);
 }
 
-.keyPlus {
-  margin: 0 3px;
-  color: var(--muted);
-}
-.keys kbd {
-  display: inline-block;
-  min-width: 22px;
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  background: var(--panel-2);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-align: center;
-}
 .keysHead {
   margin: 16px 0 4px;
   font-size: 13px;

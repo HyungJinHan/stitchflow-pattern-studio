@@ -1,0 +1,46 @@
+/* 키 상자 [Ctrl] + [S] — Keys.tsx */
+.keys {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  letter-spacing: normal;
+}
+.one {
+  display: inline-flex;
+  align-items: center;
+}
+.plus {
+  margin: 0 3px;
+  color: var(--muted);
+}
+.keys kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+/* 말풍선: 바탕(bg-foreground)과 반대 색 상자라 키가 또렷하다 (12-18 형진님) */
+.dark .plus {
+  color: inherit;
+  opacity: 0.7;
+}
+.dark kbd {
+  border-color: color-mix(in srgb, var(--text) 25%, var(--panel));
+  background: var(--panel);
+  color: var(--text);
+}
+/* 단축키 창 */
+.large kbd {
+  min-width: 22px;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 18px;
+}

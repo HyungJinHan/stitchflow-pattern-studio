@@ -2,7 +2,7 @@
 
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
@@ -21,6 +21,7 @@ import { useChartActions } from '@/hooks/useChartActions';
 import { useChartExport, type ExportKind } from '@/hooks/useChartExport';
 import { useProjectStore } from '@/hooks/useProjectStore';
 import { useShortcutKeys } from '@/hooks/useShortcutKeys';
+import { zoomFit, zoomStep, zoomWheel } from '@/lib/client/zoom';
 import { useEditHistory } from '@/hooks/useEditHistory';
 import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
@@ -37,7 +38,7 @@ import { sameStitches } from '@/lib/crochet/compact';
 import { CompactDialog } from '@/components/dialogs/CompactDialog';
 import { memoLines } from '@/lib/crochet/parser';
 import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
-import type { StitchId } from '@/lib/crochet/types';
+import type { Part, StitchId } from '@/lib/crochet/types';
 import { useWatermark } from '@/lib/client/watermark';
 import { ChartToolbar } from './ChartToolbar';
 import { Header } from './Header';
@@ -56,6 +57,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const show = (msg: string) => toast(msg);
   const confirm = useConfirm();
   const t = useTranslations('studio');
+  const tp = useTranslations('parts');
   const [tool, setTool] = useState<StitchId | null>(null);
   const [yarn, setYarn] = useState('#2563eb');
   const [useYarn, setUseYarn] = useState(false);
@@ -90,6 +92,15 @@ export function Studio({ projectId }: { projectId: string }) {
 
   /** 도식 변경의 실행 취소 · 다시 실행 (Ctrl/⌘+Z · Ctrl/⌘+Shift+Z) */
   const history = useEditHistory(parts, updatePart, show, (id) => setData((d) => (d.activePartId === id ? d : { ...d, activePartId: id })));
+  /** 파츠 설정 변경의 되돌리기 알림 이름 (예: «모양 바꾸기») */
+  const settingLabel = (patch: Partial<Part>) => {
+    const key = Object.keys(patch)[0];
+    const what =
+      key === 'foldKeep' ? t('foldKeepLabel')
+      : key === 'shape' || key === 'flatDir' || key === 'join' || key === 'qty' || key === 'aroundView' ? tp(key)
+      : null;
+    return what ? t('settingLabel', { what }) : undefined;
+  };
   const onChartAction = useChartActions(part, history.record, show, useYarn ? yarn : undefined);
   const { exporting, exportChart } = useChartExport(svgRef);
 
@@ -134,7 +145,33 @@ export function Studio({ projectId }: { projectId: string }) {
     show(t('reverted'));
   };
 
-  useShortcutKeys({ save: () => void save(), print: () => print.setOpen(true), undo: history.undo, redo: history.redo, revert: () => void revert(), help: () => setKeysOpen(true) });
+  const fitZoom = () => {
+    const el = stageRef.current;
+    if (el && layout && el.clientWidth > 0) setZoom(zoomFit(el.clientWidth, el.clientHeight, layout.viewBox[2], layout.viewBox[3]));
+  };
+  useShortcutKeys({
+    save: () => void save(),
+    print: () => print.setOpen(true),
+    undo: history.undo,
+    redo: history.redo,
+    revert: () => void revert(),
+    help: () => setKeysOpen(true),
+    zoomIn: () => setZoom((z) => zoomStep(z, 1)),
+    zoomOut: () => setZoom((z) => zoomStep(z, -1)),
+    zoomFit: fitZoom,
+  });
+  // 도식 위 Ctrl(⌘)+휠 · 트랙패드 벌리기: 브라우저 화면 확대 대신 도식만 (passive 가 아니어야 막을 수 있다)
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      setZoom((z) => zoomWheel(z, e.deltaY));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [part?.id, mobileTab, setZoom]);
 
   /** 프리셋으로 도안 시작 (빈 도안의 시작 카드) — 쓴 글이 있으면 먼저 묻는다 */
   const applyPreset = async (key: string) => {
@@ -219,7 +256,11 @@ export function Studio({ projectId }: { projectId: string }) {
                   return { parts, activePartId: parts[0].id };
                 })
               }
-              onChange={updatePart}
+              onChange={(id, patch) => {
+                // 이름은 글자마다 기록하면 번거로워 기록 밖 · 나머지 설정은 도식이 바뀌니 되돌리기에 남긴다
+                if ('name' in patch) updatePart(id, patch);
+                else history.record(id, patch, settingLabel(patch));
+              }}
               startLabel={startLabel(parsed, part)}
               startFrom={
                 part.shape === 'flat' && part.flatDir === 'round' && layout.around

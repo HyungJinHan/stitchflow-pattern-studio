@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import { InsertPanel } from './InsertPanel';
 import { PatternField } from './PatternField';
 import { StartPicker } from './StartPicker';
+import { Segmented } from '@/components/common/Segmented';
 import { SymbolView } from './SymbolView';
 import styles from './Panel.module.css';
 
@@ -176,14 +177,15 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
       <div className={styles.sectionTitle}>
         <span className={styles.titleText}>{t('title')}</span>
         <span className={styles.titleSide}>
-          <span className={styles.viewSeg} role="group" aria-label={t('viewGroup')}>
-            <button type="button" aria-pressed={view === 'text'} onClick={() => setView('text')}>
-              {t('viewText')}
-            </button>
-            <button type="button" aria-pressed={view === 'symbol'} onClick={() => setView('symbol')} data-tip={t('viewSymbolTip')}>
-              {t('viewSymbol')}
-            </button>
-          </span>
+          <Segmented
+            label={t('viewGroup')}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'text', label: t('viewText') },
+              { value: 'symbol', label: t('viewSymbol'), tip: t('viewSymbolTip') },
+            ]}
+          />
           {onWide && (
             <button type="button" className={styles.iconBtn} onClick={() => onWide(!wide)} data-tip={wide ? t('wideOff') : t('wideOn')} aria-label={wide ? t('wideOff') : t('wideOn')}>
               {wide ? '⤡' : '⤢'}

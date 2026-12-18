@@ -8,6 +8,9 @@ import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { AroundView, FlatDir, JoinMode, Part, Shape } from '@/lib/crochet/types';
+import { PART_FOLD_OVER, visibleParts } from '@/lib/client/partFold';
+import { Stepper } from '@/components/common/Stepper';
+import { Segmented } from '@/components/common/Segmented';
 import styles from './Panel.module.css';
 
 interface Props {
@@ -160,12 +163,15 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
   );
 }
 
-/** 파츠 탭 — 작품 파츠 칸과 «크게 쓰기» 화면에서 같이 쓴다 */
+/** 파츠 탭 — 작품 파츠 칸과 «크게 쓰기» 화면에서 같이 쓴다. 많으면 «+ N개 더» 로 접는다 */
 export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; activeId: string; onSelect: (id: string) => void; label?: string }) {
   const t = useTranslations('parts');
+  const [open, setOpen] = useState(false);
+  const foldable = parts.length > PART_FOLD_OVER;
+  const shown = foldable && !open ? visibleParts(parts, activeId) : parts;
   return (
     <div className={styles.tabs} role="group" aria-label={label ?? t('pick')}>
-      {parts.map((p) => (
+      {shown.map((p) => (
         <button
           key={p.id}
           type="button"
@@ -176,6 +182,11 @@ export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; 
           {p.name || t('unnamed')} <small>×{p.qty}</small>
         </button>
       ))}
+      {foldable && (
+        <button type="button" className={`${styles.tab} ${styles.tabMore}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? t('foldLess') : t('foldMore', { n: parts.length - shown.length })}
+        </button>
+      )}
     </div>
   );
 }
@@ -198,27 +209,23 @@ function StartFromField({ value, max, hasStart, onChange }: { value: number; max
       {hasStart ? (
         <span className={styles.startFromCtl}>
           {t('startFromRight')}
-          <Button type="button" variant="outline" size="icon-sm" aria-label={t('startFromDec')} disabled={value <= 1} onClick={() => set(value - 1)}>
-            −
-          </Button>
-          <Input
-            id="start-from"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={max}
-            value={draft ?? String(value)}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={() => draft != null && set(Number(draft))}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') set(Number(draft ?? value));
-              if (e.key === 'Escape') setDraft(null);
-            }}
-            className={styles.startFromInput}
-          />
-          <Button type="button" variant="outline" size="icon-sm" aria-label={t('startFromInc')} disabled={value >= max} onClick={() => set(value + 1)}>
-            +
-          </Button>
+          <Stepper value={value} min={1} max={max} onStep={set} decLabel={t('startFromDec')} incLabel={t('startFromInc')}>
+            <Input
+              id="start-from"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={max}
+              value={draft ?? String(value)}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={() => draft != null && set(Number(draft))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') set(Number(draft ?? value));
+                if (e.key === 'Escape') setDraft(null);
+              }}
+              className={styles.startFromInput}
+            />
+          </Stepper>
           {t('startFromUnit', { max })}
         </span>
       ) : (
@@ -240,23 +247,22 @@ function AroundViewField({ view, keep, onChange }: { view: AroundView; keep: num
       <span className={styles.startFromLabel} data-tip={t('aroundViewTip')}>
         {t('aroundView')}
       </span>
-      <div className={styles.seg} role="group" aria-label={t('aroundView')}>
-        {(['fold', 'full'] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={view === v} className={view === v ? styles.segOn : ''} onClick={() => view !== v && onChange({ aroundView: v })}>
-            {t(v === 'fold' ? 'aroundFold' : 'aroundFull')}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        fill
+        label={t('aroundView')}
+        value={view}
+        onChange={(v) => onChange({ aroundView: v })}
+        options={[
+          { value: 'fold', label: t('aroundFold') },
+          { value: 'full', label: t('aroundFull') },
+        ]}
+      />
       {view === 'fold' && (
         <span className={styles.startFromCtl}>
           {t('foldKeep')}
-          <Button type="button" variant="outline" size="icon-sm" aria-label={t('foldKeepDec')} disabled={keep <= 2} onClick={() => setKeep(keep - 1)}>
-            −
-          </Button>
-          <b className={styles.foldKeepNum}>{keep}</b>
-          <Button type="button" variant="outline" size="icon-sm" aria-label={t('foldKeepInc')} disabled={keep >= 6} onClick={() => setKeep(keep + 1)}>
-            +
-          </Button>
+          <Stepper value={keep} min={2} max={6} onStep={setKeep} decLabel={t('foldKeepDec')} incLabel={t('foldKeepInc')}>
+            <b className={styles.foldKeepNum}>{keep}</b>
+          </Stepper>
           {t('foldKeepUnit')}
         </span>
       )}

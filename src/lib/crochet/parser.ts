@@ -87,6 +87,8 @@ const STANDING_COUNTS_FROM = 3;
  * «한 코에 하나씩» 과 섞이지 않게, 괄호 바로 안쪽 끝이나 여는 괄호 바로 앞에 올 때만 표시(⁂)로 바꿔 둔다.
  */
 const SAME_MARK = '⁂';
+export const SAME_SPOT_HINT =
+  '«같은 코에» 뒤의 코를 묶지 않아 코마다 따로 셉니다. 바른 표기: «같은 코에 (한길긴뜨기 1, 사슬 1, 한길긴뜨기 1)» 처럼 괄호로 묶거나, V뜨기면 «V뜨기 1» 로 적어 주세요.';
 const SAME_WORD = '(?:한|1|같은)\\s*코에\\s*(?:함께|같이|모두|다)?\\s*(?:떠\\s*넣기|뜨기)?';
 const SAME_INSIDE_RE = new RegExp(`[,，]?\\s*${SAME_WORD}\\s*(?=[)\\]}）])`, 'g');
 const SAME_BEFORE_RE = new RegExp(`${SAME_WORD}\\s*(?=[(\\[{（])`, 'g');
@@ -207,6 +209,13 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
       expected = parseInt(em[1] ?? em[2], 10);
       body = body.slice(0, em.index).trim();
     }
+    /** 단 끝 «…, 4코 남기고 돌아서기» — 남긴 코는 콧수에 들지 않는다 */
+    let leave: number | undefined;
+    const lv = body.match(LEAVE_RE);
+    if (lv) {
+      leave = parseInt(lv[1], 10);
+      body = body.slice(0, lv.index).trim();
+    }
 
     let standing = false;
     if (body.search(STANDING_RE) >= 0) {
@@ -254,8 +263,13 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
         repeat = undefined;
       }
     }
+    // 괄호와 함께 쓰지 않은 «같은 코에» 는 읽지 못해 코마다 따로 센다 — 바른 표기를 알려 준다
+    if (/같은\s*코에/.test(body)) {
+      result.warnings.push({ line: lineNo + 1, msg: SAME_SPOT_HINT });
+    }
     if (unknown.length) {
-      result.warnings.push({ line: lineNo + 1, msg: `해석하지 못한 부분: "${unknown.join('", "')}"` });
+      const hint = notationHint(unknown.join(' '));
+      result.warnings.push({ line: lineNo + 1, msg: `해석하지 못한 부분: "${unknown.join('", "')}"${hint ? `. 바른 표기: ${hint}` : ''}` });
     }
     if (parsedSeq.capped) {
       result.warnings.push({ line: lineNo + 1, msg: `한 단이 ${MAX_ROUND_TOKENS}코를 넘어 ${MAX_ROUND_TOKENS}코까지만 그립니다. 반복 횟수를 확인해 주세요.` });
@@ -332,6 +346,7 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
         turningChains: 1,
         ...(startAt != null ? { from: startAt } : {}),
         ...(moveBy ? { moveBy } : {}),
+        ...(leave ? { leave } : {}),
         ...(repeat ? { repeat: { ...repeat } } : {}),
       };
       result.rounds.push(round);
@@ -369,6 +384,21 @@ export const FROM_RE = new RegExp(`[,，]?\\s*${FROM_CORE}`);
  * 단 앞 빼뜨기로 자리 옮기기: «빼뜨기 2코로 이동,» «빼뜨기 2코 이동 후» «빼뜨기로 2코 이동하고» «빼뜨기 2코로 사슬 구멍까지 이동»
  * (단 맨 앞에서만 — 단 가운데 «빼뜨기 2코» 는 그대로 빼뜨기 코)
  */
+/** 단 끝 «, 4코 남기고 돌아서기» (표기는 이 하나만 — 작성법 «고급 → 단 중간에서 돌아오기») */
+export const LEAVE_RE = /[,，]?\s*(\d+)\s*코\s*남기고\s*돌아서기\s*$/;
+
+/**
+ * 정해 둔 표기와 비슷한 말을 못 읽었을 때 바른 표기를 알려 준다 (12-17 원칙: 표기는 정해진 하나만, 못 읽으면 바른 표기 안내).
+ * 비슷한 말을 늘려 받지 않고, 고쳐 쓸 예시를 보여 준다.
+ */
+const NOTATION_HINTS: { re: RegExp; right: string }[] = [
+  { re: /남기고|남겨|돌아서|돌아\s*오|턴|뒤집/, right: '단 끝에 «짧은뜨기 6코, 4코 남기고 돌아서기 (6코)» 처럼 적어 주세요.' },
+  { re: /이동|옮기|옮겨/, right: '단 맨 앞에 «빼뜨기 2코로 이동, 짧은뜨기 12코 (12코)» 처럼 적어 주세요.' },
+];
+export function notationHint(text: string): string | null {
+  return NOTATION_HINTS.find((h) => h.re.test(text))?.right ?? null;
+}
+
 export const MOVE_RE =
   /^\s*빼뜨기\s*(?:로\s*)?(\d+)\s*코\s*(?:를\s*)?(?:(?:으로|로|만큼)\s*)?(?:(?:다음\s*)?(?:사슬\s*)?구멍\s*(?:까지|으로|에)?\s*)?(?:자리\s*)?(?:이동|옮기기|옮겨)\s*(?:하고|한\s*(?:뒤|후|다음)|후|해서|하여)?\s*[,，:]?\s*/;
 

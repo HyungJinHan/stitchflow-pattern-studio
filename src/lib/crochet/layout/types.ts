@@ -54,7 +54,17 @@ export interface RoundLayout {
    * 둘레뜨기(펼친 그림): 끌어서 옮길 수 있는 단 시작 자리 (기둥 · 이음선).
    *  from = 지금 자리(오른쪽에서 몇 코째), own = 이 단 줄에 따로 적었는지, line = 원문 줄(1부터)
    */
-  seamHandle?: { x: number; y0: number; y1: number; from: number; own: boolean; line: number; move?: { prevFrom: number } };
+  seamHandle?: {
+    x: number;
+    y0: number;
+    y1: number;
+    from: number;
+    own: boolean;
+    line: number;
+    move?: { prevFrom: number };
+    /** 이 단이 시작할 수 있는 자리 (이전 단 코 사이에 떨어지는 칸). 모든 칸이면 없다 */
+    stops?: number[];
+  };
 }
 
 export interface ChartLayout {

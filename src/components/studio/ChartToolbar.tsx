@@ -1,8 +1,14 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Minus, Plus } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
+import { Hint } from '@/components/common/Hint';
+import { Keys } from '@/components/common/Keys';
+import { useIsMac } from '@/hooks/useIsMac';
+import { shortcutKeys, type ShortcutId } from '@/lib/client/shortcuts';
+import { zoomStep } from '@/lib/client/zoom';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './Studio.module.css';
@@ -25,6 +31,9 @@ interface Props {
 /** 도안 위 도구 줄: 실 색상 · 빼뜨기 표시 · 확대 (보기 설정) */
 export function ChartToolbar(p: Props) {
   const t = useTranslations('toolbar');
+  const mac = useIsMac();
+  const keys = (id: ShortcutId) => shortcutKeys(id, mac);
+  const wheel = (dir: string) => keys('zoomWheel').map((k) => (k === '휠' ? `휠 ${dir}` : k));
   return (
     <div className={styles.toolbar}>
       <div className={styles.group}>
@@ -42,13 +51,17 @@ export function ChartToolbar(p: Props) {
         </label>
         <span className={styles.sep} />
         <span className={styles.zoomGroup}>
-          <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1)))} aria-label={t('zoomOut')}>
-            −
-          </Button>
+          <Hint label={t('zoomOut')} ways={[{ how: t('byKey'), keys: keys('zoomOut') }, { how: t('byMouse'), keys: wheel('↓') }]}>
+            <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => zoomStep(z, -1))} aria-label={t('zoomOut')}>
+              <Minus />
+            </Button>
+          </Hint>
           <span className={styles.zoom}>{Math.round(p.zoom * 100)}%</span>
-          <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label={t('zoomIn')}>
-            +
-          </Button>
+          <Hint label={t('zoomIn')} ways={[{ how: t('byKey'), keys: keys('zoomIn') }, { how: t('byMouse'), keys: wheel('↑') }]}>
+            <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => zoomStep(z, 1))} aria-label={t('zoomIn')}>
+              <Plus />
+            </Button>
+          </Hint>
         </span>
       </div>
       <div className={styles.help}>
@@ -60,7 +73,11 @@ export function ChartToolbar(p: Props) {
             </Button>
           </>
         ) : p.useYarn ? (
-          <>{t.rich('paintHelp', { b: (c) => <b>{c}</b>, kbd: (c) => <kbd>{c}</kbd> })}</>
+          <>{t.rich('paintHelp', {
+              b: (c) => <b>{c}</b>,
+              alt: () => <Keys keys={[mac ? '⌥' : 'Alt', '클릭']} />,
+              shift: () => <Keys keys={[mac ? '⇧' : 'Shift', '클릭']} />,
+            })}</>
         ) : (
           <>{t('editHelp')}</>
         )}

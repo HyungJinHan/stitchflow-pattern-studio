@@ -49,6 +49,19 @@
    - `main` 만 배포한다 — `vercel.json` 의 `git.deploymentEnabled` 가 `develop` · 작업 브랜치(`feature/**` 등)의 미리보기 배포를 끈다 (무료 플랜의 하루 배포 횟수 · 저장 공간 한도)
    - 권장: Project Settings → Deployment Retention Policy 에서 Canceled · Errored · Pre-Production 보관 기간을 가장 짧게
 
+## 4. 도메인 (선택)
+
+지금 주소: **https://stitch.monique.co.kr** (`monique.co.kr` 은 가비아에서 등록, 하위 주소 `stitch` 를 이 앱에 연결). 연결은 Vercel 무료 플랜에서도 됩니다.
+
+1. Vercel 프로젝트 → **Settings → Domains → Add Domain** → `stitch.monique.co.kr`
+2. 화면에 나온 DNS 값(보통 `CNAME` · 이름 `stitch` · 값 `○○.vercel-dns.com`, 때로 `TXT` · `_vercel` 확인 줄)을 그대로
+3. 가비아 → My가비아 → 도메인 관리 → **DNS 관리툴 → DNS 설정** → 레코드 추가 → 저장
+4. Vercel 화면이 **Valid Configuration** 이 되고 «Generating SSL Certificate» 가 끝나면 https 로 열린다
+
+- 코드에 사이트 주소를 적어 둔 곳은 없어서 주소를 바꿔도 고칠 코드는 없다. 로그인은 주소마다 따로라 새 주소에서 한 번 다시 로그인한다
+- `monique.co.kr` 자체(`@` · `www`)는 나중에 다른 사이트용으로 비워 둔다
+- GitHub 봇을 쓰면 봇 설정의 Homepage URL 도 새 주소로 바꿀 수 있다(선택, 동작에는 영향 없음)
+
 ---
 
 [← 문서 목차](../README.md) · [← 브랜치 · 릴리스](05-branch-release.md) · [로그인 · 계정 →](07-auth.md)

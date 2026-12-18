@@ -1,14 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { DRAG_MIME } from '@/components/chart/ChartCanvas';
 import { StitchGlyph } from '@/components/chart/StitchGlyph';
 import { patternTextFocused, requestInsertStitch } from '@/lib/client/patternInsert';
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, glyphHeight } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './SymbolPalette.module.css';
+import { FoldHead } from '@/components/common/FoldHead';
 import { useTranslations } from 'next-intl';
-import { readStored, readStoredJson, writeStored, writeStoredJson } from '@/lib/client/storage';
+import { parseJson, useStoredState } from '@/hooks/useStoredState';
 
 interface Props {
   tool: StitchId | null;
@@ -22,6 +22,11 @@ const OPEN_KEY = 'stitchflow:paletteOpen';
 const TAB_KEY = 'stitchflow:paletteTab';
 /** 처음엔 기본 · 늘리기 · 줄이기만 펼친다 (예전 팔레트에 있던 기호들) */
 const DEFAULT_OPEN: Record<string, boolean> = { used: true, basic: true, incdec: true, cluster: false, post: false };
+/** 저장된 펼침은 기본값 위에 덮는다 (새 분류가 생겨도 기본값을 따른다) */
+const parseOpen = (raw: string): Record<string, boolean> | undefined => {
+  const v = parseJson(raw);
+  return v && typeof v === 'object' ? { ...DEFAULT_OPEN, ...(v as Record<string, boolean>) } : undefined;
+};
 
 /**
  * 기호 팔레트: 끌어서 놓거나, 눌러서 도구로 선택한 뒤 도안을 탭 (12-14 형진님 권장안)
@@ -33,28 +38,11 @@ const DEFAULT_OPEN: Record<string, boolean> = { used: true, basic: true, incdec:
  */
 export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
   const t = useTranslations('editor');
-  const [open, setOpen] = useState(DEFAULT_OPEN);
+  const [open, setOpen] = useStoredState(OPEN_KEY, DEFAULT_OPEN, parseOpen, JSON.stringify);
   /** null = 아직 고른 적 없음 → «이 도안»(없으면 «기본») */
-  const [tab, setTab] = useState<string | null>(null);
+  const [tab, pickTab] = useStoredState<string | null>(TAB_KEY, null, (raw) => raw || undefined, (v) => v ?? '');
 
-  useEffect(() => {
-    const saved = readStoredJson(OPEN_KEY);
-    if (saved && typeof saved === 'object') setOpen((o) => ({ ...o, ...saved }));
-    const savedTab = readStored(TAB_KEY);
-    if (savedTab) setTab(savedTab);
-  }, []);
-
-  const toggle = (id: string) =>
-    setOpen((o) => {
-      const next = { ...o, [id]: !o[id] };
-      writeStoredJson(OPEN_KEY, next);
-      return next;
-    });
-
-  const pickTab = (id: string) => {
-    setTab(id);
-    writeStored(TAB_KEY, id);
-  };
+  const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !o[id] }));
 
   const usedSyms = ALL_SYMS.filter((s) => used.includes(s));
   const groups = [...(usedSyms.length ? [{ id: 'used', title: t('paletteUsed'), syms: usedSyms }] : []), ...STITCH_GROUPS];
@@ -116,13 +104,7 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
         <div className={styles.title}>{t('paletteTitle')}</div>
         {groups.map((g) => (
           <section key={g.id} className={styles.group}>
-            <button type="button" className={styles.groupHead} aria-expanded={!!open[g.id]} onClick={() => toggle(g.id)}>
-              <span className={styles.caret} aria-hidden>
-                ▸
-              </span>
-              {g.title}
-              <small>{g.syms.length}</small>
-            </button>
+            <FoldHead open={!!open[g.id]} onToggle={() => toggle(g.id)} title={g.title} count={g.syms.length} />
             {open[g.id] && (
               <div className={styles.grid}>
                 {g.syms.map(item)}

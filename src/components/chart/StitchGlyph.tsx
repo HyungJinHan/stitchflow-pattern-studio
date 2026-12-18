@@ -308,6 +308,9 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
     case 'shell_ch':
       body = fan(5, false, true);
       break;
+    case 'dc_v':
+      body = fan(3, false, true);
+      break;
     case 'pine7':
       body = fan(7, true);
       break;

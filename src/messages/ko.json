@@ -69,9 +69,11 @@
     "slipTip": "단 끝 빼뜨기(●)를 도안에 그릴지 정해요. 저장 · 출력에도 똑같이 적용돼요",
     "zoomOut": "축소",
     "zoomIn": "확대",
+    "byKey": "키보드",
+    "byMouse": "마우스",
     "toolHelp": "<b>{name}</b> 선택됨: 코를 누르면 교체, <b>+</b> 는 끼워넣기, 점선은 새 단",
     "clearTool": "선택 해제",
-    "paintHelp": "<b>🖌 칠하기</b>: 코를 누르거나 끌면 색칠 · 단 번호: 그 단 전체 · <kbd>Alt</kbd>(⌥)+클릭: 같은 기호 모두 · <kbd>Shift</kbd>+클릭: 앞에 누른 코부터 여기까지 · 같은 색을 다시 누르면 지우기",
+    "paintHelp": "<b>🖌 칠하기</b>: 코를 누르거나 끌면 색칠 · 단 번호: 그 단 전체 · <alt></alt>: 같은 기호 모두 · <shift></shift>: 앞에 누른 코부터 여기까지 · 같은 색을 다시 누르면 지우기",
     "editHelp": "기호를 끌어다 코 위(교체)·코 사이 +(끼워넣기)·바깥 점선(새 단)에 놓기 · 클릭: 기호 순환 · 우클릭: 삭제"
   },
   "work": {
@@ -134,7 +136,7 @@
     "alreadyShort": "{rounds} (이미 짧음)",
     "memo": "📝 메모 {count}줄",
     "kept": "그대로 두는 줄: 시작 줄 · {list}",
-    "foot": "줄마다 체크를 끄면 그 줄은 바꾸지 않아요 · 바꾼 뒤 Ctrl(⌘)+Z 로 되돌리기",
+    "foot": "줄마다 체크를 끄면 그 줄은 바꾸지 않아요 · 바꾼 뒤 <undo></undo> 로 되돌리기",
     "apply": "{count}줄 바꾸기"
   },
   "editor": {
@@ -244,6 +246,8 @@
     }
   },
   "parts": {
+    "foldMore": "+ {n}개 더 ▾",
+    "foldLess": "접기 ▴",
     "title": "작품 파츠",
     "add": "+ 파츠",
     "settings": "설정",
@@ -343,7 +347,10 @@
     "undoneWhat": "실행 취소 · {what} · {name}",
     "redoneWhat": "다시 실행 · {what} · {name}",
     "compactLabel": "반복 줄여 쓰기",
-    "presetLabel": "시작 카드 · {label}"
+    "presetLabel": "시작 카드 · {label}",
+    "settingLabel": "{what} 바꾸기",
+    "foldKeepLabel": "기둥 양옆 코 수",
+    "unfoldLabel": "모두 그리기로 펼치기"
   },
   "gallery": {
     "searchPlaceholder": "작품 이름이나 파츠 이름으로 찾기",
@@ -429,6 +436,13 @@
     "seamReset": "{n}단 시작 자리를 기본으로 되돌리기"
   },
   "inquiry": {
+    "copy": "복사",
+    "copied": "복사됨 ✓",
+    "copyTip": "도안 글 복사하기",
+    "copiedToast": "도안 글을 복사했어요",
+    "pasteHint": "서술형 도안 칸을 누르고 {keys} 로 붙여 넣으세요",
+    "copyFailed": "복사하지 못했어요. 글을 끌어 골라 직접 복사해 주세요",
+    "kindLabel": "문의 종류",
     "kind": {
       "question": "문의",
       "bug": "버그",
@@ -445,10 +459,23 @@
       "closed": "해결됨",
       "all": "전체"
     },
-    "filterEmpty": {
-      "active": "진행 중인 문의가 없어요.",
-      "closed": "해결된 문의가 없어요.",
-      "all": "아직 문의가 없어요. «새 문의 쓰기»로 남겨 주세요."
+    "empty": {
+      "title": "아직 남긴 문의가 없어요",
+      "body": "뜨다가 막히는 곳, 이상한 동작, 바라는 기능을 편하게 남겨 주세요.",
+      "bodyReply": "답변이 달리면 도움말 버튼에 숫자로 알려 드려요.",
+      "pick": "어떤 이야기인가요?",
+      "kindDesc": {
+        "question": "사용법이 궁금할 때",
+        "bug": "화면이 이상하게 움직일 때",
+        "feature": "이런 게 있으면 좋겠을 때",
+        "pattern": "표기를 어떻게 적을지 헷갈릴 때"
+      },
+      "kindAttach": "{desc} · 지금 파츠 도안을 붙여 보내요",
+      "activeTitle": "진행 중인 문의가 없어요",
+      "activeBody": "남긴 문의는 모두 해결됐어요.",
+      "closedTitle": "아직 해결된 문의가 없어요",
+      "closedBody": "답변이 끝나 닫힌 문의가 여기에 모여요.",
+      "show": "{name} {n}개 보기"
     },
     "prefillOpened": "GitHub 새 이슈 페이지를 열었습니다. 내용 확인 후 Submit 을 눌러 주세요.",
     "created": "문의 #{number} 이 등록되었습니다.",

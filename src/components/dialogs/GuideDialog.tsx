@@ -222,6 +222,21 @@ function Section({ sec, onInsert }: { sec: GuideSection; onInsert: (code: string
           <pre>{ex.code}</pre>
         </div>
       ))}
+      {sec.compare?.map((c) => (
+        <div key={c.wrong} className={styles.compareBox}>
+          {c.note && <div className={styles.note}>{c.note}</div>}
+          <div className={styles.compare}>
+            <div>
+              <span className={styles.bad}>{tg('bad')}</span>
+              <pre>{c.wrong}</pre>
+            </div>
+            <div>
+              <span className={styles.good}>{tg('good')}</span>
+              <pre>{c.right}</pre>
+            </div>
+          </div>
+        </div>
+      ))}
     </section>
   );
 }

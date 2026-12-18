@@ -345,6 +345,36 @@
   background: var(--panel-2);
   border: 1px solid var(--border);
 }
+.preWrap {
+  position: relative;
+}
+.preWrap pre {
+  padding-right: 52px !important;
+}
+.copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.copy:hover {
+  border-color: var(--accent);
+}
+.attach .preWrap .copy {
+  top: 12px;
+}
+.me .copy {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
 .md pre code {
   padding: 0;
   border: none;
@@ -549,5 +579,232 @@
   }
   .compose > button {
     align-self: flex-end;
+  }
+}
+
+/* 목록이 비었을 때 (12-18 형진님 목업 8) */
+.empty {
+  padding: 10px 0 4px;
+}
+.emptyHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.emptyDone {
+  width: 48px;
+  height: 48px;
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
+}
+.emptyTitle {
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+.emptyBody {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.emptyPick {
+  margin: 16px 2px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.kindCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.kindCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.kindCard:hover {
+  border-color: var(--accent);
+}
+.kindCard b {
+  display: block;
+  font-size: 13px;
+}
+.kindCard small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.kindIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+.emptyBtn {
+  margin-top: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.emptyBtn:hover {
+  border-color: var(--accent);
+}
+@media (max-width: 520px) {
+  .editorCompact .editorBar {
+    flex-wrap: wrap;
+    padding-bottom: 2px;
+  }
+  .editorCompact .editorTools {
+    order: 3;
+    width: 100%;
+  }
+}
+/* 휴대폰: 답글 편집기를 한 줄 전체로, «보내기» 는 그 아래 오른쪽 */
+@media (max-width: 520px) {
+  .compose {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .compose > button {
+    align-self: flex-end;
+  }
+}
+
+/* 목록이 비었을 때 (12-18 형진님 목업 8) */
+.empty {
+  padding: 10px 0 4px;
+}
+.emptyHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.emptyDone {
+  width: 48px;
+  height: 48px;
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
+}
+.emptyTitle {
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+.emptyBody {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.emptyPick {
+  margin: 16px 2px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.kindCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.kindCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.kindCard:hover {
+  border-color: var(--accent);
+}
+.kindCard b {
+  display: block;
+  font-size: 13px;
+}
+.kindCard small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.kindIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+.emptyActions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+.emptyBtn {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.emptyBtn:hover {
+  border-color: var(--accent);
+}
+.emptyBtnMain {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+@media (max-width: 520px) {
+  .kindCards {
+    grid-template-columns: 1fr;
   }
 }

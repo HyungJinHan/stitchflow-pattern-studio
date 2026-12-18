@@ -2,6 +2,7 @@
 
 import { useIsMac } from '@/hooks/useIsMac';
 import { keysOf, MOUSE_HINTS, SHORTCUTS } from '@/lib/client/shortcuts';
+import { Keys } from '@/components/common/Keys';
 import { Dialog } from './Dialog';
 import styles from './Dialog.module.css';
 import { useTranslations } from 'next-intl';
@@ -11,28 +12,16 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
   const t = useTranslations('shortcutsDialog');
   const mac = useIsMac();
   return (
-    <Dialog open={open} onClose={onClose} title={t('title')}>
+    <Dialog open={open} onClose={onClose} title={t('title')} medium>
       <table className={styles.keys}>
         <tbody>
           {SHORTCUTS.map((s) => (
             <tr key={s.id}>
               <td className={styles.keyCell}>
-                {keysOf(s, mac).map((k, i) => (
-                  <span key={i}>
-                    {i > 0 && <span className={styles.keyPlus}>+</span>}
-                    <kbd>{k}</kbd>
-                  </span>
-                ))}
+                <Keys keys={keysOf(s, mac)} large />
                 {s.hint && (
                   <span className={styles.keyHint}>
-                    (
-                    {s.hint.split(' + ').map((k, i) => (
-                      <span key={i}>
-                        {i > 0 && <span className={styles.keyPlus}>+</span>}
-                        <kbd>{k}</kbd>
-                      </span>
-                    ))}
-                    )
+                    (<Keys keys={s.hint.split(' + ')} large />)
                   </span>
                 )}
               </td>
@@ -47,9 +36,12 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       <h3 className={styles.keysHead}>{t('onChart')}</h3>
       <table className={styles.keys}>
         <tbody>
-          {MOUSE_HINTS.map((m) => (
-            <tr key={m.what}>
-              <td className={styles.keyCell}>{m.what}</td>
+          {MOUSE_HINTS.map((m, i) => (
+            <tr key={i}>
+              <td className={styles.keyCell}>
+                {m.what}
+                {m.keys && <Keys keys={(mac && m.macKeys) || m.keys} large className="ml-2" />}
+              </td>
               <td>{m.how}</td>
             </tr>
           ))}

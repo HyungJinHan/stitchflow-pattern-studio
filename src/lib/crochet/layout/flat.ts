@@ -1,6 +1,6 @@
 import { STITCHES } from '../stitches';
 import type { ParsedPattern } from '../types';
-import { childSpans, clamp, evenSpans, inheritSpans, thicknessFor } from './shared';
+import { childSpans, clamp, evenSpans, inheritSpans, parentNeed, thicknessFor } from './shared';
 import type { ChartLayout, InsertSlot, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
 
 // 평면 배치 (왕복 · 편도, 범위 줄 접기)
@@ -29,6 +29,11 @@ export function layoutFlat(parsed: ParsedPattern, oneway = false): ChartLayout {
   }
 
   const out: RoundLayout[] = [];
+  /**
+   * 왕복에서 «N코 남기고 돌아서기» 로 남긴 이전 단 코 자리 — 그 단이 가던 쪽 끝에 남는다.
+   * side 가 같은(같은 쪽으로 가는) 뒤 단이 자기 부모 코를 다 뜬 뒤 가까운 것부터 이어서 뜬다.
+   */
+  const pending: { side: number; spans: Span[] }[] = [];
   let yBase = -8;
   rounds.forEach((round, r) => {
     const tokens = round.tokens;
@@ -49,8 +54,33 @@ export function layoutFlat(parsed: ParsedPattern, oneway = false): ChartLayout {
     if (ordered.length) {
       const lo = Math.min(...ordered.map((p) => Math.min(p.a, p.b)));
       const hi = Math.max(...ordered.map((p) => Math.max(p.a, p.b)));
-      const dirParents = ordered.map((p) => (rightToLeft ? { a: Math.max(p.a, p.b), b: Math.min(p.a, p.b) } : { a: Math.min(p.a, p.b), b: Math.max(p.a, p.b) }));
-      const inherited = inheritSpans(tokens, dirParents, rightToLeft ? hi : lo, rightToLeft ? lo : hi);
+      const orient = (p: Span) => (rightToLeft ? { a: Math.max(p.a, p.b), b: Math.min(p.a, p.b) } : { a: Math.min(p.a, p.b), b: Math.max(p.a, p.b) });
+      let dirParents = ordered.map(orient);
+      let [from, to] = rightToLeft ? [hi, lo] : [lo, hi];
+      if (!oneway) {
+        const need = parentNeed(tokens);
+        const side = r % 2;
+        if (round.leave && need < dirParents.length) {
+          // 가던 쪽 끝의 남긴 코 자리는 비워 두고, 뒤 단이 이어 뜰 수 있게 남겨 둔다
+          const left = dirParents.slice(need);
+          dirParents = dirParents.slice(0, need);
+          pending.push({ side, spans: left.map((p) => ({ a: Math.min(p.a, p.b), b: Math.max(p.a, p.b) })) });
+        } else if (need > dirParents.length) {
+          // 같은 쪽으로 가며 앞서 남겨 둔 코까지 이어서 뜬다 (가까운 것부터)
+          let extra = need - dirParents.length;
+          for (let k = pending.length - 1; k >= 0 && extra > 0; k--) {
+            if (pending[k].side !== side) continue;
+            const near = [...pending[k].spans].sort((p, q) => (rightToLeft ? q.a - p.a : p.a - q.a));
+            const take = near.slice(0, extra);
+            dirParents = [...dirParents, ...take.map(orient)];
+            pending[k].spans = near.slice(take.length);
+            extra -= take.length;
+            if (pending[k].spans.length === 0) pending.splice(k, 1);
+          }
+        }
+        if (dirParents.length) [from, to] = [dirParents[0].a, dirParents[dirParents.length - 1].b];
+      }
+      const inherited = inheritSpans(tokens, dirParents, from, to);
       spans = inherited;
     } else {
       spans = rightToLeft ? evenSpans(tokens, 1, 0) : evenSpans(tokens, 0, 1);

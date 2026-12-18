@@ -4,7 +4,7 @@ export type StitchId =
   | 'hdc_inc' | 'hdc_dec' | 'dc_inc' | 'dc_dec'
   | 'dc_inc3' | 'dc3tog' | 'rsc' | 'fpdc' | 'bpdc' | 'fpdc_inc' | 'bpdc_inc'
   | 'hdc_bob3' | 'hdc_bob4' | 'dc_bob3' | 'dc_bob4' | 'dc_bob5' | 'hdc_pop4' | 'hdc_pop5' | 'dc_pop4' | 'dc_pop5'
-  | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'shell_ch' | 'pine7';
+  | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'shell_ch' | 'pine7' | 'dc_v';
 
 /** 이랑뜨기: 뒷이랑(back) / 앞이랑(front) */
 export type LoopMod = 'back' | 'front';
@@ -43,6 +43,11 @@ export interface Round {
    * 콧수에는 들지 않는다. 다음 단도 옮긴 자리에서 이어서 시작한다.
    */
   moveBy?: number;
+  /**
+   * 단 끝에서 이전 단 코를 남기고 돌아선 코 수 «2단: 짧은뜨기 6코, 4코 남기고 돌아서기 (6코)» (경사뜨기 · 되돌아뜨기).
+   * 남긴 코는 이전 단 코를 쓴 것으로 세고, 그 단 콧수에는 들지 않는다. 같은 쪽으로 가는 뒤 단이 이어서 떠 넣을 수 있다.
+   */
+  leave?: number;
   /** 단 맨 바깥의 가장 긴 반복 «( … ) x N» — tokens 안 시작 위치 · 한 묶음 길이 · 횟수 (사각 모서리 배치에 쓴다) */
   repeat?: RepeatInfo;
 }

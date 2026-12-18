@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { CompactChange } from '@/lib/crochet/compact';
+import { Keys } from '@/components/common/Keys';
+import { useIsMac } from '@/hooks/useIsMac';
+import { shortcutKeys } from '@/lib/client/shortcuts';
 import { Dialog } from './Dialog';
 import styles from './CompactDialog.module.css';
 
@@ -27,6 +30,7 @@ export function CompactDialog({
   onApply: (indexes: number[]) => void;
 }) {
   const t = useTranslations('compact');
+  const mac = useIsMac();
   const tc = useTranslations('common');
   const [off, setOff] = useState<Set<number>>(new Set());
   useEffect(() => {
@@ -78,7 +82,7 @@ export function CompactDialog({
       </div>
       {kept.length > 0 && <p className={styles.kept}>{t('kept', { list: kept.join(' · ') })}</p>}
       <div className={styles.foot}>
-        <small>{t('foot')}</small>
+        <small>{t.rich('foot', { undo: () => <Keys keys={shortcutKeys('undo', mac)} /> })}</small>
         <div className={styles.actions}>
           <Button variant="outline" onClick={onClose}>
             {tc('cancel')}

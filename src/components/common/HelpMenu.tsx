@@ -3,6 +3,7 @@
 import { CircleHelp } from 'lucide-react';
 import { useState } from 'react';
 import { Hint } from './Hint';
+import { Keys } from './Keys';
 import { useTranslations } from 'next-intl';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,7 +19,10 @@ import {
 export interface HelpItem {
   icon: LucideIcon;
   label: string;
+  /** 오른쪽 끝 흐린 글 (예: 버전) */
   shortcut?: string;
+  /** 오른쪽 끝 단축키 (키 상자) */
+  keys?: string[];
   /** 아직 안 본 새 소식 같은 것 — 항목 옆에 파란 점 */
   dot?: boolean;
   /** 새 답변 수 같은 것 — 오른쪽 끝에 빨간 숫자 (단축키 자리) */
@@ -80,7 +84,9 @@ export function HelpMenu({ items, hint: hintProp }: { items: HelpItem[]; hint?: 
                 <span className="[text-box:trim-both_cap_alphabetic]">{it.count! > 99 ? '99+' : it.count}</span>
               </span>
             ) : (
-              it.shortcut && <DropdownMenuShortcut className="tracking-normal">{it.shortcut}</DropdownMenuShortcut>
+              (it.keys || it.shortcut) && (
+                <DropdownMenuShortcut className="tracking-normal">{it.keys ? <Keys keys={it.keys} /> : it.shortcut}</DropdownMenuShortcut>
+              )
             )}
           </DropdownMenuItem>
         ))}
