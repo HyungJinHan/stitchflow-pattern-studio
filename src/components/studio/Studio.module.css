@@ -182,6 +182,20 @@
   font-size: 11.5px;
   color: var(--muted);
 }
+/* 안내 줄: 무리 이름은 진하게, 무리 사이는 세로 줄로 나눈다 */
+.helpGroups b {
+  margin-right: 4px;
+  font-weight: 600;
+  color: var(--text);
+}
+.helpSep {
+  display: inline-block;
+  width: 1px;
+  height: 11px;
+  margin: 0 10px;
+  vertical-align: -1px;
+  background: var(--border);
+}
 .canvasBody {
   flex: 1;
   display: flex;
