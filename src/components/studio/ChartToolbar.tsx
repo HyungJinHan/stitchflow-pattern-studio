@@ -47,13 +47,13 @@ export function ChartToolbar(p: Props) {
         </label>
         <span className={styles.sep} />
         <span className={styles.zoomGroup}>
-          <Hint label={t('zoomOut')} shortcut={shortcutText('zoomOut', mac)}>
+          <Hint label={t('zoomOut')} shortcut={`${shortcutText('zoomOut', mac)} | ${shortcutText('zoomWheel', mac)} ↓`}>
             <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => zoomStep(z, -1))} aria-label={t('zoomOut')}>
               −
             </Button>
           </Hint>
           <span className={styles.zoom}>{Math.round(p.zoom * 100)}%</span>
-          <Hint label={t('zoomIn')} shortcut={shortcutText('zoomIn', mac)}>
+          <Hint label={t('zoomIn')} shortcut={`${shortcutText('zoomIn', mac)} | ${shortcutText('zoomWheel', mac)} ↑`}>
             <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => zoomStep(z, 1))} aria-label={t('zoomIn')}>
               +
             </Button>
