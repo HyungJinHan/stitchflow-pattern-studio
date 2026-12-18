@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { StitchGlyph } from '@/components/chart/StitchGlyph';
 import { Copyright } from '@/components/common/Copyright';
+import { FloatingStitches, type FloatItem } from '@/components/common/FloatingStitches';
 import { StitchLoader } from '@/components/feedback/StitchLoader';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { Input } from '@/components/ui/input';
@@ -10,12 +10,11 @@ import { Button } from '@/components/ui/button';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/client/api';
-import type { StitchId } from '@/lib/crochet/types';
 import styles from './login.module.css';
 import { useTranslations } from 'next-intl';
 
 /** 배경에 흐리게 떠다니는 기호 — [기호, 가로 %, 세로 %] (목업 10-②) */
-const FLOAT: [StitchId, number, number][] = [
+const FLOAT: FloatItem[] = [
   ['sc', 6, 12], ['inc', 18, 6], ['dec', 30, 16], ['ch', 44, 7], ['hdc', 58, 12], ['sc', 72, 5], ['inc', 86, 14], ['dc', 95, 6],
   ['ch', 4, 34], ['hdc', 16, 46], ['dec', 26, 30], ['sc', 78, 32], ['inc', 90, 40], ['ch', 96, 26],
   ['dc', 8, 62], ['sc', 22, 72], ['inc', 12, 88], ['dec', 74, 66], ['ch', 88, 78], ['hdc', 94, 92],
@@ -33,13 +32,7 @@ export function LoginForm() {
   return (
     <main className={styles.wrap}>
       <ThemeToggle className={styles.themeCorner} />
-      <div className={styles.float} aria-hidden>
-        {FLOAT.map(([sym, x, y], i) => (
-          <svg key={i} viewBox="-14 -14 28 28" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(-i * 0.9).toFixed(1)}s` }}>
-            <StitchGlyph sym={sym} h={sym === 'hdc' || sym === 'dc' ? 20 : 14} spread={14} />
-          </svg>
-        ))}
-      </div>
+      <FloatingStitches items={FLOAT} fixed />
       <div className={styles.stack}>
         <form
           className={`${styles.card} ${styles.loginCard}`}
