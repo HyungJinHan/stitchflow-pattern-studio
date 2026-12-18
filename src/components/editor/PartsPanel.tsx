@@ -9,6 +9,7 @@ import { useConfirm } from '@/components/ui/confirm';
 import { SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { AroundView, FlatDir, JoinMode, Part, Shape } from '@/lib/crochet/types';
 import { PART_FOLD_OVER, visibleParts } from '@/lib/client/partFold';
+import { Stepper } from '@/components/common/Stepper';
 import styles from './Panel.module.css';
 
 interface Props {
@@ -207,27 +208,23 @@ function StartFromField({ value, max, hasStart, onChange }: { value: number; max
       {hasStart ? (
         <span className={styles.startFromCtl}>
           {t('startFromRight')}
-          <Button type="button" variant="outline" size="icon-sm" aria-label={t('startFromDec')} disabled={value <= 1} onClick={() => set(value - 1)}>
-            −
-          </Button>
-          <Input
-            id="start-from"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={max}
-            value={draft ?? String(value)}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={() => draft != null && set(Number(draft))}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') set(Number(draft ?? value));
-              if (e.key === 'Escape') setDraft(null);
-            }}
-            className={styles.startFromInput}
-          />
-          <Button type="button" variant="outline" size="icon-sm" aria-label={t('startFromInc')} disabled={value >= max} onClick={() => set(value + 1)}>
-            +
-          </Button>
+          <Stepper value={value} min={1} max={max} onStep={set} decLabel={t('startFromDec')} incLabel={t('startFromInc')}>
+            <Input
+              id="start-from"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={max}
+              value={draft ?? String(value)}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={() => draft != null && set(Number(draft))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') set(Number(draft ?? value));
+                if (e.key === 'Escape') setDraft(null);
+              }}
+              className={styles.startFromInput}
+            />
+          </Stepper>
           {t('startFromUnit', { max })}
         </span>
       ) : (
@@ -259,13 +256,9 @@ function AroundViewField({ view, keep, onChange }: { view: AroundView; keep: num
       {view === 'fold' && (
         <span className={styles.startFromCtl}>
           {t('foldKeep')}
-          <Button type="button" variant="outline" size="icon-sm" aria-label={t('foldKeepDec')} disabled={keep <= 2} onClick={() => setKeep(keep - 1)}>
-            −
-          </Button>
-          <b className={styles.foldKeepNum}>{keep}</b>
-          <Button type="button" variant="outline" size="icon-sm" aria-label={t('foldKeepInc')} disabled={keep >= 6} onClick={() => setKeep(keep + 1)}>
-            +
-          </Button>
+          <Stepper value={keep} min={2} max={6} onStep={setKeep} decLabel={t('foldKeepDec')} incLabel={t('foldKeepInc')}>
+            <b className={styles.foldKeepNum}>{keep}</b>
+          </Stepper>
           {t('foldKeepUnit')}
         </span>
       )}
