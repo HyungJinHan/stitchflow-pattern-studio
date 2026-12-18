@@ -1,3 +1,4 @@
+import { layoutAround } from './layout/around';
 import { STITCHES, consumeOf } from './stitches';
 import { joinRingCount, type FlatDir, type JoinMode, type ParsedPattern, type Round, type Shape, type StitchToken } from './types';
 
@@ -151,5 +152,16 @@ export function validatePattern(
   }
 
   const total = reports.reduce((n, r) => n + r.stitches, 0);
+  // 둘레뜨기: 적은 시작 자리가 이전 단 코 한가운데면 그림은 가장 가까운 코 사이에 그린다 — 다르게 그렸다고 알려 준다
+  if (!aroundOff && parsed.rounds.some((r) => r.from != null)) {
+    layoutAround(parsed).rounds.forEach((l, i) => {
+      const asked = parsed.rounds[i]?.from;
+      const drawn = l.seamHandle?.from;
+      const rep = reports[i];
+      if (asked == null || drawn == null || asked === drawn || !rep) return;
+      rep.messages.push(`${asked}코째는 이전 단 코 한가운데라 그림에서는 가까운 코 사이인 ${drawn}코째에 그렸습니다. 글도 «${drawn}코째부터» 로 고쳐 주세요.`);
+      if (rep.status === 'ok') rep.status = 'warn';
+    });
+  }
   return { rounds: reports, total, ok: reports.every((r) => r.status !== 'error') };
 }

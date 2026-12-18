@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useEffect, useRef, useState } from 'react';
-import { fromAtX, seamXAt, type ChartLayout } from '@/lib/crochet/layout';
+import { fromAtX, nearestStop, seamXAt, type ChartLayout } from '@/lib/crochet/layout';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { StitchGlyph } from './StitchGlyph';
@@ -109,7 +109,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
   // 둘레뜨기: 기둥(이음선)을 끌어 그 단의 시작 자리를 옮긴다 — 놓을 때 한 번만 글을 고친다
   const around = layout.around;
   const canSeam = interactive && !!around && !!onAction && !tool && !painting;
-  const [seamDrag, setSeamDrag] = useState<{ line: number; number: string; from: number; now: number; prev?: number } | null>(null);
+  const [seamDrag, setSeamDrag] = useState<{ line: number; number: string; from: number; now: number; prev?: number; stops?: number[] } | null>(null);
   const seamRef = useRef(seamDrag);
   seamRef.current = seamDrag;
   const seamTo = (line: number, number: string, from: number, prev?: number) => {
@@ -139,7 +139,8 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
     const ctm = e.currentTarget.getScreenCTM();
     if (!ctm) return;
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
-    const now = fromAtX(pt.x, around);
+    // 이전 단 코 사이에 떨어지는 자리로만 (늘리기 · 줄이기 뒤에는 칸 경계가 코 한가운데일 수 있다)
+    const now = nearestStop(fromAtX(pt.x, around), d.stops, around.base);
     if (now !== d.now) setSeamDrag({ ...d, now });
   };
   const seamGhostX = (from: number) => (around ? seamXAt(from, around) : null);
@@ -375,12 +376,18 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                     if (e.button !== 0) return;
                     e.preventDefault();
                     e.stopPropagation();
-                    setSeamDrag({ line: h.line, number: num, from: h.from, now: h.from, prev: h.move?.prevFrom });
+                    // preventDefault 가 포커스까지 막아서, 누른 뒤 ← → 키가 기둥에 가지 않았다
+                    e.currentTarget.focus({ preventScroll: true });
+                    setSeamDrag({ line: h.line, number: num, from: h.from, now: h.from, prev: h.move?.prevFrom, stops: h.stops });
                   }}
                   onKeyDown={(e) => {
                     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                     e.preventDefault();
-                    const next = Math.max(1, Math.min(around!.base, h.from + (e.key === 'ArrowLeft' ? 1 : -1)));
+                    const step = e.key === 'ArrowLeft' ? 1 : -1;
+                    // 설 수 있는 자리가 정해진 단이면 다음 자리로 건너뛴다
+                    const next = h.stops
+                      ? (step > 0 ? h.stops.find((k) => k > h.from) : [...h.stops].reverse().find((k) => k < h.from)) ?? h.from
+                      : Math.max(1, Math.min(around!.base, h.from + step));
                     if (next !== h.from) seamTo(h.line, num, next, h.move?.prevFrom);
                   }}
                 />

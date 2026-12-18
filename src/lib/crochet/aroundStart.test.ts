@@ -137,3 +137,47 @@ describe('단 시작 자리 고치기 (설정 칸 · 기둥 끌기)', () => {
     expect(msgs({ shape: 'flat', join: 'joined', flatDir: 'round' })).toEqual([false, false, false]);
   });
 });
+
+describe('둘레뜨기 시작 자리: 이전 단 코 사이에만', () => {
+  // 줄이기로 8코가 된 단 위: 칸(12) 경계 가운데 몇 곳은 이전 단 코 한가운데라 기둥이 코와 겹쳤다
+  const DEC = '시작: 사슬 12코 원형코\n1단: 짧은뜨기 12코 (12코)\n2단: (짧은뜨기 1, 줄이기) x 4 (8코)\n3단: 짧은뜨기 8코 (8코)\n4단: 짧은뜨기 8코 (8코)';
+  const INC = '시작: 사슬 12코 원형코\n1단: 짧은뜨기 12코 (12코)\n2단: (짧은뜨기 1, 늘리기) x 6 (18코)\n3단: 짧은뜨기 18코 (18코)';
+
+  it('어느 칸으로 옮겨도 기둥이 코 위에 겹치지 않는다', () => {
+    for (const text of [DEC, INC]) {
+      const lines = text.split('\n').length;
+      for (let line = 3; line <= lines; line++) {
+        for (let k = 1; k <= 12; k++) {
+          const l = around(setRowFrom(text, line, k));
+          for (const r of l.rounds) {
+            const sx = r.turning[0]?.x;
+            if (sx == null) continue;
+            for (const st of r.stitches) expect(Math.abs(st.x - sx)).toBeGreaterThan(6);
+          }
+        }
+      }
+    }
+  });
+
+  it('설 수 있는 자리만 stops 로 알려 주고, 끼인 칸은 가까운 자리로 붙는다', () => {
+    const l = around(setRowFrom(DEC, 4, 3));
+    const h = l.rounds[2].seamHandle!;
+    expect(h.stops).toBeDefined();
+    expect(h.stops).not.toContain(3);
+    expect(h.stops).toContain(h.from);
+    // 칸 수와 콧수가 같으면 모든 칸에 설 수 있다
+    expect(l.rounds[1].seamHandle!.stops).toBeUndefined();
+    expect(around(TUBE).rounds.every((r) => !r.seamHandle?.stops)).toBe(true);
+  });
+});
+
+describe('둘레뜨기 시작 자리: 코 한가운데로 적으면 알려 준다', () => {
+  it('3코째(코 한가운데) → 2코째에 그렸다고 주의', () => {
+    const text = '시작: 사슬 12코 원형코\n1단: 짧은뜨기 12코 (12코)\n2단: (짧은뜨기 1, 줄이기) x 4 (8코)\n3단 (3코째부터): 짧은뜨기 8코 (8코)';
+    const r = validatePattern(parsePattern(text), { shape: 'flat', join: 'joined', flatDir: 'round' });
+    expect(r.rounds[2].status).toBe('warn');
+    expect(r.rounds[2].messages.join()).toContain('2코째에 그렸습니다');
+    const ok = validatePattern(parsePattern(text.replace('3코째', '2코째')), { shape: 'flat', join: 'joined', flatDir: 'round' });
+    expect(ok.rounds[2].status).toBe('ok');
+  });
+});
