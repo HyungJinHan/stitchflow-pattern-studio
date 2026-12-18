@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, ChevronLeft, History, Keyboard, MessageSquare, Redo2, Save, Sparkles, Undo2 } from 'lucide-react';
+import { BookOpen, ChevronLeft, History, Info, Keyboard, MessageSquare, Redo2, Save, Sparkles, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { HelpMenu } from '@/components/common/HelpMenu';
@@ -148,6 +148,7 @@ export function Header(p: Props) {
             { icon: BookOpen, label: t('guide'), onSelect: p.onGuide },
             { icon: Sparkles, label: t('whatsNew'), shortcut: `v${LATEST_RELEASE.version}`, dot: p.newsDot, onSelect: p.onWhatsNew },
             { icon: MessageSquare, label: t('issue'), count: p.inquiryCount, countHint: t('issueNew'), onSelect: p.onIssue },
+            { icon: Info, label: t('about'), onSelect: () => p.onNavigate('/about') },
           ]}
         />
         <ProfileMenu

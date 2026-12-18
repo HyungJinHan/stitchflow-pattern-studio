@@ -57,9 +57,11 @@ interface Props {
   onPreset?: (key: string) => void;
   /** 지금 파츠 모양 — 시작 고르기에서 처음 펼칠 섹션 */
   shape?: Shape;
+  /** 소개 페이지 체험: 제목 줄 · 넣기 줄 · 작성법을 빼고 글 칸과 상태줄만 */
+  mini?: boolean;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo, mini = false }: Props) {
   const t = useTranslations('editor');
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
@@ -174,7 +176,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
 
   return (
     <section className={`${styles.section} ${styles.editor}`}>
-      <div className={styles.sectionTitle}>
+      {!mini && <div className={styles.sectionTitle}>
         <span className={styles.titleText}>{t('title')}</span>
         <span className={styles.titleSide}>
           <Segmented
@@ -195,7 +197,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
             📖
           </button>
         </span>
-      </div>
+      </div>}
       {/* 시작 방법 — 보통은 파츠 칸 요약줄에 늘 전체를 보인다. 크게 쓰기는 파츠 칸이 없어 여기에 (12-15) */}
       {showStart && <div className={styles.startLine}>{startLabel}</div>}
       {view === 'symbol' ? (
@@ -208,7 +210,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           marks={marks}
           curLine={curLine}
           onCursor={(el) => setCurLine(el ? lineAt(el.value, el.selectionStart) : null)}
-          onWarnHelp={() => setGuide('warnings')}
+          onWarnHelp={mini ? undefined : () => setGuide('warnings')}
           onUndo={onUndo}
           onRedo={onRedo}
           placeholder={t('placeholder')}
@@ -254,7 +256,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         )}
       </div>
 
-      {view === 'text' && (
+      {view === 'text' && !mini && (
         <div className={styles.insertRow} role="group" aria-label={t('insertTitle')} data-focus={curLine != null || undefined}>
           <button type="button" className={`${styles.chip} ${styles.nextChip}`} onPointerDown={keep} onClick={addNextRound} data-tip={t('nextRoundTip')}>
             {t('nextRound')}
@@ -314,7 +316,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         </div>
       ))}
 
-      <GuideDialog open={guide !== null} topic={guide ?? 'top'} onClose={() => setGuide(null)} onInsert={(code) => insertLines(code)} />
+      {!mini && <GuideDialog open={guide !== null} topic={guide ?? 'top'} onClose={() => setGuide(null)} onInsert={(code) => insertLines(code)} />}
     </section>
   );
 }

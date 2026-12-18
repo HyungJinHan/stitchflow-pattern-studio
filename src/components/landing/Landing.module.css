@@ -1,0 +1,490 @@
+/* 소개(랜딩) — 12-18 목업 9 */
+.page {
+  /* 위쪽 메뉴 막대 높이 — 투어를 그 아래 남은 화면 가운데에 둔다 */
+  --nav-h: 57px;
+  min-height: 100dvh;
+  background: var(--panel);
+  color: var(--text);
+}
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--nav-h);
+  padding: 0 clamp(16px, 4vw, 48px);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+:global(html):has(.page) {
+  scroll-behavior: smooth;
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 800;
+}
+.logo > span {
+  font-size: 21px;
+}
+
+/* ── 첫 화면 ── */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(40px, 7vw, 88px) clamp(16px, 4vw, 48px);
+}
+.heroText h1 {
+  margin: 0 0 16px;
+  font-size: clamp(30px, 3.6vw, 44px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.heroText > p:first-of-type {
+  margin: 0 0 28px;
+  font-size: 17px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.big {
+  text-decoration: none;
+  height: 48px;
+  padding: 0 26px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+.small {
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.small a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.heroShot {
+  display: block;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+  animation: rise 0.8s 0.15s ease-out both;
+}
+.heroShot img,
+.stage > img:first-child,
+.thumb > img:first-child {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ── 구역 ── */
+.sect {
+  border-top: 1px solid var(--border);
+  padding: clamp(48px, 7vw, 88px) clamp(16px, 4vw, 48px);
+}
+.alt {
+  background: var(--panel-2);
+}
+.inner {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.kicker {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.sect h2 {
+  margin: 0 0 12px;
+  font-size: clamp(24px, 2.6vw, 30px);
+  letter-spacing: -0.01em;
+}
+.lead {
+  max-width: 760px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+/* 뜨개노트는 — 세 단계 */
+.flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: flow;
+}
+.flow li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+.flow b {
+  margin-top: 8px;
+  font-size: 16px;
+}
+.flow li > span:last-child {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ── 작업 화면 둘러보기 (스크롤 투어) ── */
+/* 투어만 본문 폭을 벗어나 넓게 (화면의 94%, 최대 1640px) */
+.tour {
+  --tour-w: min(1640px, 94vw);
+  display: grid;
+  width: var(--tour-w);
+  margin: 32px calc((100% - var(--tour-w)) / 2) 0;
+}
+.tourSticky,
+.marks {
+  grid-area: 1 / 1;
+}
+.tourSticky {
+  position: sticky;
+  top: var(--nav-h);
+  align-self: start;
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+  gap: 28px 56px;
+  align-items: center;
+  /* 그림 · 설명 · 스크롤 안내를 한 덩어리로 남은 화면 세로 가운데에 */
+  height: calc(100dvh - var(--nav-h));
+  align-content: center;
+}
+/* 단계마다 화면 높이의 70% 만큼 내려가면 다음 구역 */
+.marks > div {
+  height: 70vh;
+}
+.marks > div:last-child {
+  height: 100vh;
+}
+.stage,
+.thumb {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+}
+.spot {
+  position: absolute;
+  border-radius: 10px;
+  box-shadow: 0 0 0 200vmax rgba(15, 23, 42, 0.58);
+  transition:
+    left 0.7s cubic-bezier(0.6, 0, 0.2, 1),
+    top 0.7s cubic-bezier(0.6, 0, 0.2, 1),
+    width 0.7s cubic-bezier(0.6, 0, 0.2, 1),
+    height 0.7s cubic-bezier(0.6, 0, 0.2, 1);
+}
+/* 움직임 줄이기 그림에서는 떠오르는 카드 대신 테두리 */
+.spotLine {
+  border: 2px solid #60a5fa;
+}
+/* 비춘 구역만 떠올라 커지는 카드 (바탕은 제자리) */
+.pop {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  border: 3px solid #60a5fa;
+  border-radius: 12px;
+  background: var(--svg-bg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.pop,
+.popShot {
+  transition:
+    left 0.8s cubic-bezier(0.6, 0, 0.2, 1),
+    top 0.8s cubic-bezier(0.6, 0, 0.2, 1),
+    width 0.8s cubic-bezier(0.6, 0, 0.2, 1),
+    height 0.8s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.popShot {
+  position: absolute;
+}
+.popShot > img:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.menu {
+  position: absolute;
+  left: 69.8%;
+  top: 5.1%;
+  width: 20%;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  transform-origin: top right;
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+  z-index: 1;
+}
+.menu[data-on='true'] {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.45s;
+}
+.caps {
+  display: grid;
+}
+.cap {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s ease;
+}
+.cap[data-on='true'] {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.15s;
+}
+.stepNo {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.cap h3,
+.tourStatic h3 {
+  margin: 6px 0 12px;
+  font-size: 34px;
+  letter-spacing: -0.01em;
+}
+.cap p,
+.tourStatic p {
+  margin: 0;
+  font-size: 17.5px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.points {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.points li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.points li::before {
+  content: '✓';
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 50%;
+}
+.eg {
+  margin-top: 14px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.dots {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+.dots span {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background 0.3s;
+}
+.dots span[data-on='true'] {
+  background: var(--accent);
+}
+/* 스크롤 안내 — 투어 전체 아래 가운데 · 화살표 세 겹이 위에서부터 차례로 깜빡인다 */
+.scrollHint {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--muted);
+  transition: opacity 0.3s;
+}
+.scrollHint[data-hide='true'] {
+  opacity: 0;
+}
+.arrows {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.arrows i {
+  width: 13px;
+  height: 13px;
+  margin-top: -5px;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(45deg);
+  opacity: 0.15;
+  animation: blink 1.5s ease-in-out infinite;
+}
+.arrows i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.arrows i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+/* 움직임 줄이기: 다섯 장면을 차례로 */
+.tourStatic {
+  display: none;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  gap: 40px;
+}
+.tourStatic li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+}
+.tourStatic .spot {
+  border-width: 2px;
+}
+
+/* ── 직접 고쳐 보세요 ── */
+.cta {
+  scroll-margin-top: var(--nav-h);
+  text-align: center;
+  background: linear-gradient(180deg, var(--accent-soft), transparent 70%);
+}
+.cta .lead {
+  margin: 0 auto 26px;
+}
+.cta > .inner:last-child {
+  margin-top: 22px;
+}
+
+/* 스크롤해 들어올 때 살짝 떠오르기 (지원하는 브라우저만 · 아니면 그냥 보인다) */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tourSticky {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-content: start;
+    padding-top: 12px;
+  }
+  .cap h3,
+  .tourStatic h3 {
+    font-size: 21px;
+  }
+  .cap p,
+  .tourStatic p {
+    font-size: 14.5px;
+  }
+  .points {
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .points li {
+    font-size: 14px;
+  }
+  .eg {
+    display: none;
+  }
+  .tourStatic li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour {
+    display: none;
+  }
+  .tourStatic {
+    display: grid;
+  }
+  .heroShot,
+  .reveal {
+    animation: none;
+  }
+}

@@ -14,7 +14,7 @@ interface Props {
   curLine: number | null;
   onCursor: (el: HTMLTextAreaElement | null) => void;
   /** «경고 뜻 보기» */
-  onWarnHelp: () => void;
+  onWarnHelp?: () => void;
   placeholder?: string;
   /** 입력란 이름 (화면 읽기) */
   label?: string;
@@ -119,16 +119,18 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
                   {m.messages.map((msg) => (
                     <p key={msg}>{msg}</p>
                   ))}
-                  <button
-                    type="button"
-                    className={styles.popLink}
-                    onClick={() => {
-                      setOpen(null);
-                      onWarnHelp();
-                    }}
-                  >
-                    {t('warnHelp')}
-                  </button>
+                  {onWarnHelp && (
+                    <button
+                      type="button"
+                      className={styles.popLink}
+                      onClick={() => {
+                        setOpen(null);
+                        onWarnHelp();
+                      }}
+                    >
+                      {t('warnHelp')}
+                    </button>
+                  )}
                 </div>
               )}
             </div>

@@ -61,3 +61,93 @@
   color: var(--muted);
   text-align: center;
 }
+
+/* 로그인 화면 꾸밈 (12-18 목업 10) — 비밀번호 변경 화면은 그대로 */
+.stack {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(340px, 100%);
+}
+.loginCard {
+  width: 100%;
+  box-shadow: 0 10px 30px -12px rgb(15 23 42 / 0.18);
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  text-align: center;
+}
+.head h1 {
+  margin-top: 2px;
+}
+.head p {
+  margin: 0;
+}
+.ways {
+  display: flex;
+  gap: 16px;
+  font-size: 12.5px;
+}
+.ways a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ways a:hover {
+  color: var(--text);
+}
+.spin {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  border-radius: 50%;
+  border: 2px dashed currentColor;
+  animation: spin 1.4s linear infinite;
+}
+.float {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--muted);
+}
+.float svg {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  opacity: 0.16;
+  animation: drift 14s ease-in-out infinite;
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-18px) rotate(12deg);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@media (max-width: 600px) {
+  .float svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float svg,
+  .spin {
+    animation: none;
+  }
+}
