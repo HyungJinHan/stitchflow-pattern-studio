@@ -1,6 +1,6 @@
 'use client';
 
-import { KeyRound, LogOut, Moon, User } from 'lucide-react';
+import { KeyRound, LogOut, Moon, Settings, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -41,12 +41,19 @@ export function ProfileMenu({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <Hint label={name ? t('hintNamed', { name }) : t('hint')} suppress={open}>
         <DropdownMenuTrigger asChild>
+          {/* 마우스를 올리거나(키보드로 고르거나) 메뉴가 열리면 첫 글자가 톱니로 바뀌어 «설정이 들어 있는 버튼» 임을 알린다 */}
           <button
             type="button"
-            className="grid size-8 cursor-pointer place-items-center rounded-full border border-border bg-accent text-[13px] font-bold text-primary"
+            className="group relative grid size-8 cursor-pointer place-items-center overflow-hidden rounded-full border border-border bg-accent text-[13px] font-bold text-primary"
             aria-label={t('menuLabel')}
           >
-            {name ? name.slice(0, 1).toUpperCase() : <User className="size-4" />}
+            <span className="col-start-1 row-start-1 grid place-items-center transition-[opacity,transform] duration-200 group-hover:scale-50 group-hover:opacity-0 group-focus-visible:scale-50 group-focus-visible:opacity-0 group-aria-expanded:scale-50 group-aria-expanded:opacity-0 motion-reduce:transition-none">
+              {name ? name.slice(0, 1).toUpperCase() : <User className="size-4" />}
+            </span>
+            <Settings
+              aria-hidden
+              className="col-start-1 row-start-1 size-4 -rotate-90 scale-50 opacity-0 transition-[opacity,transform] duration-300 group-hover:rotate-0 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:rotate-0 group-focus-visible:scale-100 group-focus-visible:opacity-100 group-aria-expanded:rotate-0 group-aria-expanded:scale-100 group-aria-expanded:opacity-100 motion-reduce:transition-none"
+            />
           </button>
         </DropdownMenuTrigger>
       </Hint>

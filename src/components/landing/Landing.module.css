@@ -22,6 +22,11 @@
 :global(html):has(.page) {
   scroll-behavior: smooth;
 }
+.navEnd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .logo {
   display: inline-flex;
   align-items: center;

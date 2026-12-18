@@ -5,6 +5,7 @@ import { Copyright } from '@/components/common/Copyright';
 import { Button } from '@/components/ui/button';
 import { FeatureTour } from './FeatureTour';
 import { BrandMark } from '@/components/common/BrandMark';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { TryEditor } from './TryEditor';
 import { SHOT } from './shot';
 import styles from './Landing.module.css';
@@ -30,15 +31,18 @@ export async function Landing({ loggedIn }: { loggedIn: boolean }) {
           <BrandMark size={26} />
           {t('brand')}
         </span>
-        {loggedIn ? (
-          <Button asChild size="sm" className="no-underline">
-            <Link href="/">{t('go')}</Link>
-          </Button>
-        ) : (
-          <Button asChild variant="outline" size="sm" className="text-foreground no-underline">
-            <Link href="/login">{t('login')}</Link>
-          </Button>
-        )}
+        <div className={styles.navEnd}>
+          <ThemeToggle />
+          {loggedIn ? (
+            <Button asChild size="sm" className="no-underline">
+              <Link href="/">{t('go')}</Link>
+            </Button>
+          ) : (
+            <Button asChild variant="outline" size="sm" className="text-foreground no-underline">
+              <Link href="/login">{t('login')}</Link>
+            </Button>
+          )}
+        </div>
       </header>
 
       <main>

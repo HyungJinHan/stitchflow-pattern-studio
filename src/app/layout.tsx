@@ -19,7 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, interactiveWidget: 'resizes-content' };
 
 // 테마 깜빡임 방지: 하이드레이션 전에 저장된 테마 적용
-const themeScript = `try{var t=localStorage.getItem('stitchflow:theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}`;
+// 고른 적이 없으면 기기의 다크 모드 설정을 따른다 (고르면 그 값을 이 브라우저에 기억)
+const themeScript = `try{var t=localStorage.getItem('stitchflow:theme');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.dataset.theme=t;}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
