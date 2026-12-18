@@ -10,7 +10,9 @@ import { readInquirySeen, shareInquiryList, writeInquirySeen } from '@/lib/clien
 import type { IssueInput } from '@/lib/schemas';
 import { Dialog } from './Dialog';
 import { IssueThreadView } from './IssueThreadView';
+import { InquiryEmpty } from './InquiryEmpty';
 import { MarkdownEditor } from './MarkdownEditor';
+import { Segmented } from '@/components/common/Segmented';
 import { StitchLoader } from '@/components/feedback/StitchLoader';
 import styles from './Dialog.module.css';
 import s from './Inquiry.module.css';
@@ -168,13 +170,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
                 void submit();
               }}
             >
-              <div className={styles.segment}>
-                {KINDS.map((k) => (
-                  <button key={k} type="button" className={kind === k ? styles.segOn : ''} onClick={() => setKind(k)}>
-                    {t(`kind.${k}`)}
-                  </button>
-                ))}
-              </div>
+              <Segmented fill label={t('kindLabel')} value={kind} onChange={setKind} options={KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))} />
               <Input className="bg-secondary" placeholder={t('subject')} value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={200} />
               <MarkdownEditor placeholder={t('bodyPlaceholder')} value={body} onChange={setBody} />
               {patternContext && (
@@ -218,7 +214,18 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
                 </div>
               )}
               {list && !list.error && shown.length === 0 && (
-                <p className={styles.dim}>{t(`filterEmpty.${issues.length ? filter : 'all'}`)}</p>
+                <InquiryEmpty
+                  counts={issues.length ? { active: issues.filter((i) => matchesFilter(i, 'active')).length, closed: issues.filter((i) => matchesFilter(i, 'closed')).length } : null}
+                  filter={filter}
+                  kinds={KINDS}
+                  canAttach={!!patternContext}
+                  onKind={(k) => {
+                    setKind(k);
+                    if (k === 'pattern') setAttach(true);
+                    setView({ mode: 'new' });
+                  }}
+                  onFilter={setFilter}
+                />
               )}
               <ul className={s.list}>
                 {shown.map((i) => (

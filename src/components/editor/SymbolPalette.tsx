@@ -6,6 +6,7 @@ import { patternTextFocused, requestInsertStitch } from '@/lib/client/patternIns
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, glyphHeight } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './SymbolPalette.module.css';
+import { FoldHead } from '@/components/common/FoldHead';
 import { useTranslations } from 'next-intl';
 import { parseJson, useStoredState } from '@/hooks/useStoredState';
 
@@ -103,13 +104,7 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
         <div className={styles.title}>{t('paletteTitle')}</div>
         {groups.map((g) => (
           <section key={g.id} className={styles.group}>
-            <button type="button" className={styles.groupHead} aria-expanded={!!open[g.id]} onClick={() => toggle(g.id)}>
-              <span className={styles.caret} aria-hidden>
-                ▸
-              </span>
-              {g.title}
-              <small>{g.syms.length}</small>
-            </button>
+            <FoldHead open={!!open[g.id]} onToggle={() => toggle(g.id)} title={g.title} count={g.syms.length} />
             {open[g.id] && (
               <div className={styles.grid}>
                 {g.syms.map(item)}
