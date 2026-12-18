@@ -121,12 +121,6 @@ html[data-theme='dark'] {
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--scroll-thumb-hover);
 }
-/* 화면 모드를 바꾼 순간 맥 크롬 등이 스크롤바를 기본 모양으로 그리는 것 → useTheme 이 이 클래스를 잠깐 붙여 다시 그리게 한다 */
-html.scrollbar-refresh::-webkit-scrollbar,
-html.scrollbar-refresh ::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-}
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
