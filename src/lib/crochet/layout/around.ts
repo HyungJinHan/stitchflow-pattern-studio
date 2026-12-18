@@ -11,6 +11,11 @@ import type { AroundInfo, ChartLayout, InsertSlot, LayoutOptions, PlacedChain, P
 //  - 좌표 v: 오른쪽 끝 0 → 왼쪽으로 늘어 한 바퀴 1. 부모 구간은 이음선 여백을 빼기 전 v 로 물려준다 (원형 도식과 같은 방식)
 
 const frac = (v: number) => v - Math.floor(v);
+/** 0~1 로 접고, 1 에 아주 가까우면 0 (오른쪽 끝) */
+const wrapV = (v: number) => {
+  const f = frac(v);
+  return 1 - f < 1e-9 ? 0 : f;
+};
 
 /** 도식 x 에 가장 가까운 단 시작 자리 (오른쪽에서 몇 코째). 이음선 x = W·(1 − (k−1)/base) 의 거꾸로.
  *  가운데 생략으로 그렸으면 보이는 칸 경계 가운데 가장 가까운 곳 */
@@ -37,6 +42,19 @@ export function seamXAt(k: number, around: Pick<AroundInfo, 'width' | 'base' | '
     return e == null || Number.isNaN(e) ? null : e;
   }
   return around.width * (1 - (k - 1) / around.base);
+}
+
+/** 단 시작 자리 k 에 가장 가까운 «설 수 있는 자리» (한 바퀴로 돈다). stops 가 없으면 그대로 */
+export function nearestStop(k: number, stops: number[] | undefined, base: number): number {
+  if (!stops?.length) return k;
+  let best = stops[0];
+  let dist = Infinity;
+  for (const s of stops) {
+    const d0 = Math.abs(s - k);
+    const d = Math.min(d0, base - d0);
+    if (d < dist) [best, dist] = [s, d];
+  }
+  return best;
 }
 
 /** 한 줄 그리기 기본값: 한 바퀴가 24코를 넘으면 가운데 생략 */
@@ -81,10 +99,30 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
     const yTop = yBase - thick;
     const yMid = (yBase + yTop) / 2;
     const moveN = r > 0 && round.moveBy ? clamp(round.moveBy, 1, baseN - 1) : 0;
+    // 이전 단 코 사이(부모 경계)에만 단을 시작할 수 있다. 이전 단 콧수가 칸 수와 다르면(늘리기 · 줄이기 뒤)
+    //  칸 경계가 코 한가운데에 떨어질 수 있으니, 가장 가까운 코 사이로 붙인다 — 안 그러면 기둥이 코 위에 겹친다
+    const bounds = parents.map((p) => frac(p.a));
+    const onBound = (v: number) => bounds.some((b) => { const d = Math.abs(frac(v) - b); return Math.min(d, 1 - d) < 1e-6; });
+    const stops: number[] = [];
+    if (bounds.length) for (let k = 1; k <= baseN; k++) if (onBound((k - 1) / baseN)) stops.push(k);
+    const snap = (v: number) => {
+      if (!bounds.length || onBound(v)) return wrapV(v);
+      if (stops.length) return (nearestStop(Math.round(frac(v) * baseN) + 1, stops, baseN) - 1) / baseN;
+      let best = bounds[0];
+      let dist = Infinity;
+      for (const b of bounds) {
+        const d0 = Math.abs(frac(v) - b);
+        const d = Math.min(d0, 1 - d0);
+        if (d < dist) [best, dist] = [b, d];
+      }
+      return wrapV(best);
+    };
     let v0: number;
-    if (round.from != null) v0 = startV(round.from);
-    else if (moveN) v0 = curV = frac(prevV + moveN / baseN);
-    else v0 = curV;
+    if (round.from != null) v0 = snap(startV(round.from));
+    else if (moveN) v0 = curV = snap(prevV + moveN / baseN);
+    else v0 = snap(curV);
+    const kOf = (v: number) => (Math.round(wrapV(v) * baseN) % baseN) + 1;
+    const prevFrom = kOf(prevV);
     // 이전 단 코 머리에 뜬 이동 빼뜨기(●): 이전 단 시작 자리부터 ← 로 N코
     const moves: PlacedChain[] = [];
     for (let i = 0; i < moveN; i++) moves.push({ x: xOfV(prevV + (i + 0.5) / baseN), y: yBase - 1, rot: 0 });
@@ -144,7 +182,7 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
     }
 
     const edgeX = W + colGap * 1.3;
-    const fromNow = clamp(Math.round(v0 * baseN) + 1, 1, baseN);
+    const fromNow = kOf(v0);
     out.push({
       r,
       number: round.number,
@@ -165,7 +203,9 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
         own: round.from != null,
         line: round.line,
         // 빼뜨기로 옮긴 단: 끌면 «빼뜨기 N코로 이동» 의 N 을 고친다 (이전 단 시작 자리부터 센다)
-        ...(moveN && round.from == null ? { move: { prevFrom: clamp(Math.round(frac(v0 - moveN / baseN) * baseN) + 1, 1, baseN) } } : {}),
+        ...(moveN && round.from == null ? { move: { prevFrom } } : {}),
+        // 끌기 · ← → 키가 설 수 있는 자리 (모든 칸이면 생략)
+        ...(stops.length && stops.length < baseN ? { stops } : {}),
       },
     });
 
