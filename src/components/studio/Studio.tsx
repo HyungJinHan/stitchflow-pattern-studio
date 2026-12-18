@@ -2,7 +2,7 @@
 
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
@@ -21,6 +21,7 @@ import { useChartActions } from '@/hooks/useChartActions';
 import { useChartExport, type ExportKind } from '@/hooks/useChartExport';
 import { useProjectStore } from '@/hooks/useProjectStore';
 import { useShortcutKeys } from '@/hooks/useShortcutKeys';
+import { zoomFit, zoomStep, zoomWheel } from '@/lib/client/zoom';
 import { useEditHistory } from '@/hooks/useEditHistory';
 import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
@@ -134,7 +135,33 @@ export function Studio({ projectId }: { projectId: string }) {
     show(t('reverted'));
   };
 
-  useShortcutKeys({ save: () => void save(), print: () => print.setOpen(true), undo: history.undo, redo: history.redo, revert: () => void revert(), help: () => setKeysOpen(true) });
+  const fitZoom = () => {
+    const el = stageRef.current;
+    if (el && layout && el.clientWidth > 0) setZoom(zoomFit(el.clientWidth, el.clientHeight, layout.viewBox[2], layout.viewBox[3]));
+  };
+  useShortcutKeys({
+    save: () => void save(),
+    print: () => print.setOpen(true),
+    undo: history.undo,
+    redo: history.redo,
+    revert: () => void revert(),
+    help: () => setKeysOpen(true),
+    zoomIn: () => setZoom((z) => zoomStep(z, 1)),
+    zoomOut: () => setZoom((z) => zoomStep(z, -1)),
+    zoomFit: fitZoom,
+  });
+  // 도식 위 Ctrl(⌘)+휠 · 트랙패드 벌리기: 브라우저 화면 확대 대신 도식만 (passive 가 아니어야 막을 수 있다)
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      setZoom((z) => zoomWheel(z, e.deltaY));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [part?.id, mobileTab, setZoom]);
 
   /** 프리셋으로 도안 시작 (빈 도안의 시작 카드) — 쓴 글이 있으면 먼저 묻는다 */
   const applyPreset = async (key: string) => {

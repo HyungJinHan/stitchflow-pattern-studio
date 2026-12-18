@@ -69,5 +69,10 @@ describe('단축키', () => {
     expect(shortcutText('save', true)).toBe('⌘S');
     expect(shortcutText('print', true)).toBe('⌘P');
     expect(shortcutText('help', true)).toBe('Shift + /');
+    expect(shortcutText('zoomIn', false)).toBe('Ctrl + +');
+    expect(shortcutText('zoomOut', false)).toBe('Ctrl + -');
+    expect(shortcutText('zoomFit', false)).toBe('Ctrl+0');
+    expect(shortcutText('zoomWheel', false)).toBe('Ctrl + 휠');
+    expect(shortcutText('zoomWheel', true)).toBe('⌘ + 휠');
   });
 });

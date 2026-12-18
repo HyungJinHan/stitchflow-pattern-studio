@@ -11,7 +11,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
   const t = useTranslations('shortcutsDialog');
   const mac = useIsMac();
   return (
-    <Dialog open={open} onClose={onClose} title={t('title')}>
+    <Dialog open={open} onClose={onClose} title={t('title')} medium>
       <table className={styles.keys}>
         <tbody>
           {SHORTCUTS.map((s) => (
