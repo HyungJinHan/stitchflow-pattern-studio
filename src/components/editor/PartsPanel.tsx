@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { AroundView, FlatDir, JoinMode, Part, Shape } from '@/lib/crochet/types';
+import { PART_FOLD_OVER, visibleParts } from '@/lib/client/partFold';
 import styles from './Panel.module.css';
 
 interface Props {
@@ -160,12 +161,15 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
   );
 }
 
-/** 파츠 탭 — 작품 파츠 칸과 «크게 쓰기» 화면에서 같이 쓴다 */
+/** 파츠 탭 — 작품 파츠 칸과 «크게 쓰기» 화면에서 같이 쓴다. 많으면 «+ N개 더» 로 접는다 */
 export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; activeId: string; onSelect: (id: string) => void; label?: string }) {
   const t = useTranslations('parts');
+  const [open, setOpen] = useState(false);
+  const foldable = parts.length > PART_FOLD_OVER;
+  const shown = foldable && !open ? visibleParts(parts, activeId) : parts;
   return (
     <div className={styles.tabs} role="group" aria-label={label ?? t('pick')}>
-      {parts.map((p) => (
+      {shown.map((p) => (
         <button
           key={p.id}
           type="button"
@@ -176,6 +180,11 @@ export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; 
           {p.name || t('unnamed')} <small>×{p.qty}</small>
         </button>
       ))}
+      {foldable && (
+        <button type="button" className={`${styles.tab} ${styles.tabMore}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? t('foldLess') : t('foldMore', { n: parts.length - shown.length })}
+        </button>
+      )}
     </div>
   );
 }

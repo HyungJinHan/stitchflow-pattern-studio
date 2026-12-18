@@ -38,6 +38,17 @@
   color: var(--text);
   font-weight: 600;
 }
+/* «+ N개 더» · «접기»: 파츠 칩과 헷갈리지 않게 바탕 없이 점선 · 파란 글자 (12-18 형진님) */
+.tabMore {
+  background: transparent;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+  font-weight: 500;
+}
+.tabMore:hover {
+  background: var(--accent-soft);
+}
 
 .row {
   display: flex;

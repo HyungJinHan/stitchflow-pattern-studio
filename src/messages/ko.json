@@ -246,6 +246,8 @@
     }
   },
   "parts": {
+    "foldMore": "+ {n}개 더 ▾",
+    "foldLess": "접기 ▴",
     "title": "작품 파츠",
     "add": "+ 파츠",
     "settings": "설정",
