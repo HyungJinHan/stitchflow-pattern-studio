@@ -36,9 +36,12 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       <h3 className={styles.keysHead}>{t('onChart')}</h3>
       <table className={styles.keys}>
         <tbody>
-          {MOUSE_HINTS.map((m) => (
-            <tr key={m.what}>
-              <td className={styles.keyCell}>{m.what}</td>
+          {MOUSE_HINTS.map((m, i) => (
+            <tr key={i}>
+              <td className={styles.keyCell}>
+                {m.what}
+                {m.keys && <Keys keys={(mac && m.macKeys) || m.keys} large className="ml-2" />}
+              </td>
               <td>{m.how}</td>
             </tr>
           ))}

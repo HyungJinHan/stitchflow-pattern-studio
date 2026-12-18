@@ -5,6 +5,7 @@ import { Minus, Plus } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/common/Hint';
+import { Keys } from '@/components/common/Keys';
 import { useIsMac } from '@/hooks/useIsMac';
 import { shortcutKeys, type ShortcutId } from '@/lib/client/shortcuts';
 import { zoomStep } from '@/lib/client/zoom';
@@ -72,7 +73,11 @@ export function ChartToolbar(p: Props) {
             </Button>
           </>
         ) : p.useYarn ? (
-          <>{t.rich('paintHelp', { b: (c) => <b>{c}</b>, kbd: (c) => <kbd>{c}</kbd> })}</>
+          <>{t.rich('paintHelp', {
+              b: (c) => <b>{c}</b>,
+              alt: () => <Keys keys={[mac ? '⌥' : 'Alt', '클릭']} />,
+              shift: () => <Keys keys={[mac ? '⇧' : 'Shift', '클릭']} />,
+            })}</>
         ) : (
           <>{t('editHelp')}</>
         )}
