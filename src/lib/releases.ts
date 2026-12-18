@@ -40,6 +40,22 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.13.2',
+    date: '2026-12-18',
+    title: '도식을 잡고 옮기기',
+    sections: [
+      {
+        kind: 'new',
+        items: [
+          {
+            title: '도식 잡고 옮기기',
+            text: '도식 위에서 휠 버튼을 누른 채 끌면 도식을 잡고 옮길 수 있어요. 휠 버튼이 없으면 스페이스를 누른 채 끌어도 돼요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.13.1',
     date: '2026-12-18',
     title: '화면 모드 전환 다듬기 · 업데이트 알림',
