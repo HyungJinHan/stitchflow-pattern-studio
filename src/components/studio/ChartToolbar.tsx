@@ -79,7 +79,7 @@ export function ChartToolbar(p: Props) {
               shift: () => <Keys keys={[mac ? '⇧' : 'Shift', '클릭']} />,
             })}</>
         ) : (
-          <>{t('editHelp')}</>
+          <span className={styles.helpGroups}>{t.rich('editHelp', { b: (c) => <b>{c}</b>, sep: () => <span className={styles.helpSep} aria-hidden /> })}</span>
         )}
       </div>
     </div>
