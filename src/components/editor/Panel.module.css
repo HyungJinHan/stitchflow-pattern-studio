@@ -519,6 +519,14 @@
   height: 32px;
   text-align: center;
   font-weight: 700;
+  /* 브라우저 기본 위아래 화살표를 숨긴다 — 옆 − + 버튼이 같은 일을 하고, 화살표 자리 때문에 숫자가 왼쪽으로 쏠렸다 (12-18 형진님) */
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.startFromInput::-webkit-inner-spin-button,
+.startFromInput::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 .seg {
   display: flex;
