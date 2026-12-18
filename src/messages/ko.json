@@ -432,6 +432,9 @@
     "copy": "복사",
     "copied": "복사됨 ✓",
     "copyTip": "도안 글 복사하기",
+    "copiedToast": "도안 글을 복사했어요",
+    "pasteHint": "서술형 도안 칸을 누르고 {keys} 로 붙여 넣으세요",
+    "copyFailed": "복사하지 못했어요. 글을 끌어 골라 직접 복사해 주세요",
     "kind": {
       "question": "문의",
       "bug": "버그",
