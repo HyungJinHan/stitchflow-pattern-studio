@@ -13,6 +13,7 @@ import { IssueDialog } from '@/components/dialogs/IssueDialog';
 import { useInquiryBadge } from '@/hooks/useInquiryBadge';
 import { Copyright } from '@/components/common/Copyright';
 import { WhatsNewDialog } from '@/components/dialogs/WhatsNewDialog';
+import { UpdateToast } from '@/components/common/UpdateToast';
 import { useReleaseNotice } from '@/hooks/useReleaseNotice';
 import { toast } from 'sonner';
 import { GalleryHeader } from './GalleryHeader';
@@ -141,6 +142,7 @@ export function Gallery() {
         onDone={(m) => toast.success(m)}
       />
       <WhatsNewDialog open={news.open} onClose={news.close} />
+      <UpdateToast open={news.toast} onMore={news.show} onClose={news.dismissToast} />
       <NewProjectDialog open={picking} busy={busy} onClose={() => setPicking(false)} onPick={(key) => void create(key)} />
     </div>
   );
