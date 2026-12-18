@@ -55,5 +55,5 @@ export const config = {
   // brand/ (워터마크 · 모닉 아이콘) 은 공개 저장소에도 있는 그림이라 로그인 전 화면(카피라이트)에서도 보이게 둔다
   // landing/ 은 소개 화면의 작업 화면 그림 (예시 도안이라 공개해도 된다)
   // robots.txt · sitemap.xml 은 검색 로봇이 로그인 없이 읽어야 한다
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|brand/|landing/).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml|brand/|landing/).*)'],
 };

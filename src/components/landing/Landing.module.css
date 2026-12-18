@@ -25,12 +25,10 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-size: 17px;
   font-weight: 800;
-}
-.logo > span {
-  font-size: 21px;
+  line-height: 1;
 }
 
 /* ── 첫 화면 ── */
