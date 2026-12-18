@@ -4,7 +4,8 @@ import type { Part, StitchId } from '@/lib/crochet/types';
 
 /** 소개 페이지 체험(미니 편집기)의 한도 — 도안을 다 그려 가져가지 못하게 작게 */
 export const TRY_MAX_ROUNDS = 15;
-export const TRY_MAX_CHARS = 300;
+// 도식에서 기호를 넣으면 «(짧은뜨기 1, 늘리기 1) x 6» 이 코마다 풀려 글이 길어진다 — 머리(263자)도 몇 번은 고칠 수 있게
+export const TRY_MAX_CHARS = 600;
 /** 체험에서 쓰는 기초 기호 7개 (팔레트 순서) */
 export const TRY_STITCHES: readonly StitchId[] = ['sc', 'hdc', 'dc', 'ch', 'sl', 'inc', 'dec'];
 

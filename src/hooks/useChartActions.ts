@@ -11,7 +11,8 @@ import { useTranslations } from 'next-intl';
 /** 도안 위 동작(클릭 · 끌어 놓기 · 삭제 · 새 단)을 파츠 도안 글에 반영한다 */
 export function useChartActions(
   part: Part | null,
-  updatePart: (id: string, patch: Partial<Part>, label?: string) => void,
+  /** false 를 돌려주면 받지 않은 것 — 그때는 알림을 띄우지 않는다 (체험 한도) */
+  updatePart: (id: string, patch: Partial<Part>, label?: string) => void | boolean,
   show: (msg: string) => void,
   /** 실 색상을 켰을 때만 색 — 코를 누르면 칠하기, 기호를 놓으면 바꾸며 칠하기 */
   color: string | undefined,
@@ -21,7 +22,7 @@ export function useChartActions(
     (fn: (s: EditState) => EditState, msg?: string) => {
       if (!part) return;
       const next = fn({ text: part.text, colors: part.colors });
-      updatePart(part.id, next);
+      if (updatePart(part.id, next) === false) return;
       if (msg) show(msg);
     },
     [part, updatePart, show],

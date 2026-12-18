@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_PROJECT } from './bear';
+import { insertStitch, replaceStitch } from '@/lib/crochet/edit';
 import { TRY_MAX_CHARS, tryLimit } from './tryLimits';
 
 const parts = DEMO_PROJECT.data.parts;
@@ -26,6 +27,13 @@ describe('체험 한도', () => {
   });
   it('기초가 아닌 기호는 syms', () => {
     expect(tryLimit('시작: 매직링\n1단: 두길긴뜨기 6코 (6코)', parts, head.id)).toBe('syms');
+  });
+  it('도식에서 기호를 넣거나 바꿔도 예시 파츠는 한도 안', () => {
+    for (const p of parts) {
+      const s = { text: p.text, colors: p.colors };
+      expect(tryLimit(insertStitch(s, 2, 0, 'sc').text, parts, p.id), p.name).toBeNull();
+      expect(tryLimit(replaceStitch(s, 2, 0, 'hdc').text, parts, p.id), p.name).toBeNull();
+    }
   });
   it('15단까지는 된다', () => {
     expect(tryLimit(head.text + '\n15단: 짧은뜨기 6코 (6코)', parts, head.id)).toBeNull();
