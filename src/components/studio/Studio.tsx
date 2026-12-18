@@ -39,6 +39,7 @@ import { CompactDialog } from '@/components/dialogs/CompactDialog';
 import { memoLines } from '@/lib/crochet/parser';
 import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { Part, StitchId } from '@/lib/crochet/types';
+import { DEMO_PROJECT } from '@/lib/demo/bear';
 import { useWatermark } from '@/lib/client/watermark';
 import { ChartToolbar } from './ChartToolbar';
 import { Header } from './Header';
@@ -49,10 +50,13 @@ import { StudioSkeleton } from './StudioSkeleton';
 import { WorkCard } from './WorkCard';
 import styles from './Studio.module.css';
 
-/** 작품 화면: 왼쪽 파츠 · 도안 글, 오른쪽 기호 도안 */
-export function Studio({ projectId }: { projectId: string }) {
+/**
+ * 작품 화면: 왼쪽 파츠 · 도안 글, 오른쪽 기호 도안
+ * trial 이면 체험(/try): 예시 «곰돌이 인형» 을 열고 저장 · 사진 · 문의 · 계정은 숨기며 서버에 아무것도 보내지 않는다.
+ */
+export function Studio({ projectId, trial = false }: { projectId: string; trial?: boolean }) {
   const router = useRouter();
-  const store = useProjectStore(projectId);
+  const store = useProjectStore(projectId, trial ? DEMO_PROJECT : undefined);
   const { theme, toggle: toggleTheme } = useTheme();
   const show = (msg: string) => toast(msg);
   const confirm = useConfirm();
@@ -63,10 +67,10 @@ export function Studio({ projectId }: { projectId: string }) {
   const [useYarn, setUseYarn] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const [issueOpen, setIssueOpen] = useState(false);
-  const inquiryCount = useInquiryBadge();
+  const inquiryCount = useInquiryBadge(!trial);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
-  const news = useReleaseNotice();
+  const news = useReleaseNotice(!trial);
   const [guide, setGuide] = useState<GuideTopic | null>(null);
   /** «크게 쓰기» — 왼쪽은 서술형 도안만, 화면 반씩 */
   const [wide, setWide] = useState(false);
@@ -232,11 +236,19 @@ export function Studio({ projectId }: { projectId: string }) {
           canRedo={history.canRedo}
           onNavigate={(href) => guard(() => router.push(href))}
           guard={guard}
+          trial={trial}
         />
+        {trial && (
+          <div className={styles.trialBar} role="note">
+            <b>{t('trialTitle')}</b>
+            <span>{t('trialBody')}</span>
+            <a href="/login">{t('trialLogin')}</a>
+          </div>
+        )}
 
         <div className={`${styles.workspace} ${wide ? styles.wide : ''}`} data-tab={mobileTab}>
           <aside className={styles.left}>
-            {!wide && (
+            {!wide && !trial && (
               <div className={styles.paneWork}>
                 <WorkCard project={project} onOpen={() => setPhotoOpen(true)} />
               </div>
@@ -380,23 +392,27 @@ export function Studio({ projectId }: { projectId: string }) {
         onPrint={print.printWith}
       />
 
-      <IssueDialog
-        open={issueOpen}
-        onClose={() => setIssueOpen(false)}
-        patternContext={`[${project.title}] ${part.name} (${SHAPE_LABEL[part.shape]})\n${part.text}`}
-        onDone={show}
-      />
-      <PhotoDialog
-        open={photoOpen}
-        onClose={() => setPhotoOpen(false)}
-        project={project}
-        onUpdated={(p) => {
-          store.setProject((cur) => (cur ? { ...cur, photoUrl: p.photoUrl, thumbUrl: p.thumbUrl, updatedAt: p.updatedAt } : cur));
-          toast.success(t('photoSaved'));
-        }}
-      />
+      {!trial && (
+        <>
+          <IssueDialog
+            open={issueOpen}
+            onClose={() => setIssueOpen(false)}
+            patternContext={`[${project.title}] ${part.name} (${SHAPE_LABEL[part.shape]})\n${part.text}`}
+            onDone={show}
+          />
+          <PhotoDialog
+            open={photoOpen}
+            onClose={() => setPhotoOpen(false)}
+            project={project}
+            onUpdated={(p) => {
+              store.setProject((cur) => (cur ? { ...cur, photoUrl: p.photoUrl, thumbUrl: p.thumbUrl, updatedAt: p.updatedAt } : cur));
+              toast.success(t('photoSaved'));
+            }}
+          />
+        </>
+      )}
 
-      <ShortcutsDialog open={keysOpen} onClose={() => setKeysOpen(false)} />
+      <ShortcutsDialog open={keysOpen} onClose={() => setKeysOpen(false)} trial={trial} />
       <WhatsNewDialog open={news.open} onClose={news.close} />
       <LeaveDialog open={leave.open} busy={leave.busy} onStay={leave.stay} onDiscardAndGo={leave.discardAndGo} onSaveAndGo={leave.saveAndGo} />
 

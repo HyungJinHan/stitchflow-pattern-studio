@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { MessageSquare, Plus, Sparkles } from 'lucide-react';
+import { Info, MessageSquare, Plus, Sparkles } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { LATEST_RELEASE } from '@/lib/releases';
 import { HelpMenu } from '@/components/common/HelpMenu';
 import { ProfileMenu } from '@/components/common/ProfileMenu';
@@ -35,6 +36,7 @@ export function GalleryHeader({
 }) {
   const t = useTranslations('gallery');
   const th = useTranslations('header');
+  const router = useRouter();
   return (
     <header className={styles.top}>
       <div className={styles.brand}>
@@ -56,6 +58,7 @@ export function GalleryHeader({
           items={[
             { icon: Sparkles, label: th('whatsNew'), shortcut: `v${LATEST_RELEASE.version}`, dot: newsDot, onSelect: onWhatsNew },
             { icon: MessageSquare, label: th('issue'), count: inquiryCount, countHint: th('issueNew'), onSelect: onIssue },
+            { icon: Info, label: th('about'), onSelect: () => router.push('/about') },
           ]}
         />
         <ProfileMenu
