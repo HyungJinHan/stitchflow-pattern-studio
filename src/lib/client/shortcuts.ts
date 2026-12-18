@@ -46,15 +46,15 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'help', label: '단축키 보기', desc: '이 창을 엽니다', key: '?', shift: true, hint: 'Shift + /', inInput: false },
 ];
 
-/** 도안 위 마우스 조작 (단축키 창 아래쪽에 함께 보인다) */
-export const MOUSE_HINTS: { what: string; how: string }[] = [
+/** 도안 위 마우스 조작 (단축키 창 아래쪽에 함께 보인다). 키를 같이 누르면 keys 를 키 상자로 그린다 */
+export const MOUSE_HINTS: { what: string; keys?: string[]; macKeys?: string[]; how: string }[] = [
   { what: '코 클릭', how: '기호를 차례로 바꿉니다' },
   { what: '코 우클릭', how: '코를 지웁니다' },
   { what: '기호를 끌어 코 위에 놓기', how: '그 기호로 바꿉니다' },
   { what: '기호를 끌어 코 사이 + 에 놓기', how: '코를 끼워 넣습니다' },
   { what: '기호를 끌어 바깥 점선에 놓기', how: '새 단을 만듭니다' },
-  { what: '칠하기 모드에서 Alt(⌥)+클릭', how: '같은 기호를 모두 칠합니다' },
-  { what: '칠하기 모드에서 Shift+클릭', how: '앞에 누른 코부터 여기까지 칠합니다' },
+  { what: '칠하기 모드에서', keys: ['Alt', '클릭'], macKeys: ['⌥', '클릭'], how: '같은 기호를 모두 칠합니다' },
+  { what: '칠하기 모드에서', keys: ['Shift', '클릭'], macKeys: ['⇧', '클릭'], how: '앞에 누른 코부터 여기까지 칠합니다' },
 ];
 
 export function isMac(platform: string): boolean {
