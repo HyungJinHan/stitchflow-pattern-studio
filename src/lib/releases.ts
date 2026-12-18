@@ -40,6 +40,39 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.13.1',
+    date: '2026-12-18',
+    title: '화면 모드 전환 다듬기 · 업데이트 알림',
+    sections: [
+      {
+        kind: 'new',
+        items: [
+          {
+            title: '업데이트 알림',
+            text: '작은 업데이트가 있으면 화면 위에 폭죽과 함께 짧은 알림이 떠요. «자세히» 를 누르면 새 소식을 볼 수 있어요.',
+          },
+        ],
+      },
+      {
+        kind: 'ui',
+        items: [
+          {
+            title: '화면 모드 바꾸기',
+            text: '밝은 화면과 어두운 화면을 바꿀 때 이전 화면이 서서히 사라지며 부드럽게 바뀌어요.',
+          },
+        ],
+      },
+      {
+        kind: 'fix',
+        items: [
+          {
+            text: '맥 크롬에서 화면 모드를 바꾸면 스크롤바 뒤에 회색 띠가 남다가 스크롤해야 사라지던 문제를 고쳤어요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.13.0',
     date: '2026-12-18',
     title: '소개 페이지 · 새 아이콘 · 로그인 화면 꾸미기',
