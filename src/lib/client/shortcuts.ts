@@ -88,7 +88,10 @@ export function shortcutText(id: ShortcutId, mac: boolean): string {
   const s = SHORTCUTS.find((x) => x.id === id);
   if (!s) return '';
   if (s.hint) return s.hint;
-  return keysOf(s, mac).join(mac ? '' : '+');
+  const keys = keysOf(s, mac);
+  if (mac) return keys.join('');
+  // «Ctrl++» 처럼 붙으면 읽기 어려워 기호 키가 있으면 띄어 씁니다
+  return keys.join(keys.some((k) => k === '+' || k === '-') ? ' + ' : '+');
 }
 
 interface KeyLike {
