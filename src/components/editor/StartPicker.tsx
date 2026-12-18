@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import type { Shape } from '@/lib/crochet/types';
 import styles from './Panel.module.css';
+import { FoldHead } from '@/components/common/FoldHead';
 import { parseJson, useStoredState } from '@/hooks/useStoredState';
 
 /** 빈 도안의 시작 고르기 — 모양별 섹션 (key 는 PRESETS 키, join 은 다리 잇기 시작 줄) */
@@ -43,14 +44,15 @@ export function StartPicker({ shape, onPick }: { shape: Shape; onPick: (key: Sta
           const id = `start-${g.key}`;
           return (
             <div key={g.key} className={styles.startGroup}>
-              <button type="button" className={styles.startHead} aria-expanded={isOpen} aria-controls={id} onPointerDown={keepFocus} onClick={() => toggle(g.key)}>
-                <span className={styles.startChev} aria-hidden>
-                  {isOpen ? '▾' : '▸'}
-                </span>
-                <b>{t(`startGroup.${g.key}`)}</b>
-                <span className={styles.startCount}>{g.items.length}</span>
-                {!isOpen && <span className={styles.startPeek}>{g.items.map((k) => t(`startChip.${k}`)).join(' · ')}</span>}
-              </button>
+              <FoldHead
+                open={isOpen}
+                onToggle={() => toggle(g.key)}
+                controls={id}
+                onPointerDown={keepFocus}
+                title={t(`startGroup.${g.key}`)}
+                count={g.items.length}
+                peek={g.items.map((k) => t(`startChip.${k}`)).join(' · ')}
+              />
               {isOpen && (
                 <div id={id} className={styles.startChips} role="group" aria-label={t(`startGroup.${g.key}`)}>
                   {g.items.map((key) => (

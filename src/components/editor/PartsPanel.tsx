@@ -10,6 +10,7 @@ import { SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { AroundView, FlatDir, JoinMode, Part, Shape } from '@/lib/crochet/types';
 import { PART_FOLD_OVER, visibleParts } from '@/lib/client/partFold';
 import { Stepper } from '@/components/common/Stepper';
+import { Segmented } from '@/components/common/Segmented';
 import styles from './Panel.module.css';
 
 interface Props {
@@ -246,13 +247,16 @@ function AroundViewField({ view, keep, onChange }: { view: AroundView; keep: num
       <span className={styles.startFromLabel} data-tip={t('aroundViewTip')}>
         {t('aroundView')}
       </span>
-      <div className={styles.seg} role="group" aria-label={t('aroundView')}>
-        {(['fold', 'full'] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={view === v} className={view === v ? styles.segOn : ''} onClick={() => view !== v && onChange({ aroundView: v })}>
-            {t(v === 'fold' ? 'aroundFold' : 'aroundFull')}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        fill
+        label={t('aroundView')}
+        value={view}
+        onChange={(v) => onChange({ aroundView: v })}
+        options={[
+          { value: 'fold', label: t('aroundFold') },
+          { value: 'full', label: t('aroundFull') },
+        ]}
+      />
       {view === 'fold' && (
         <span className={styles.startFromCtl}>
           {t('foldKeep')}

@@ -442,6 +442,7 @@
     "copiedToast": "도안 글을 복사했어요",
     "pasteHint": "서술형 도안 칸을 누르고 {keys} 로 붙여 넣으세요",
     "copyFailed": "복사하지 못했어요. 글을 끌어 골라 직접 복사해 주세요",
+    "kindLabel": "문의 종류",
     "kind": {
       "question": "문의",
       "bug": "버그",
@@ -458,10 +459,23 @@
       "closed": "해결됨",
       "all": "전체"
     },
-    "filterEmpty": {
-      "active": "진행 중인 문의가 없어요.",
-      "closed": "해결된 문의가 없어요.",
-      "all": "아직 문의가 없어요. «새 문의 쓰기»로 남겨 주세요."
+    "empty": {
+      "title": "아직 남긴 문의가 없어요",
+      "body": "뜨다가 막히는 곳, 이상한 동작, 바라는 기능을 편하게 남겨 주세요.",
+      "bodyReply": "답변이 달리면 도움말 버튼에 숫자로 알려 드려요.",
+      "pick": "어떤 이야기인가요?",
+      "kindDesc": {
+        "question": "사용법이 궁금할 때",
+        "bug": "화면이 이상하게 움직일 때",
+        "feature": "이런 게 있으면 좋겠을 때",
+        "pattern": "표기를 어떻게 적을지 헷갈릴 때"
+      },
+      "kindAttach": "{desc} · 지금 파츠 도안을 붙여 보내요",
+      "activeTitle": "진행 중인 문의가 없어요",
+      "activeBody": "남긴 문의는 모두 해결됐어요.",
+      "closedTitle": "아직 해결된 문의가 없어요",
+      "closedBody": "답변이 끝나 닫힌 문의가 여기에 모여요.",
+      "show": "{name} {n}개 보기"
     },
     "prefillOpened": "GitHub 새 이슈 페이지를 열었습니다. 내용 확인 후 Submit 을 눌러 주세요.",
     "created": "문의 #{number} 이 등록되었습니다.",

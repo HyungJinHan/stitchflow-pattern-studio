@@ -13,29 +13,6 @@
   gap: 8px;
 }
 
-.segment {
-  display: flex;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  overflow: hidden;
-}
-.segment button {
-  flex: 1;
-  padding: 6px;
-  border: none;
-  background: var(--panel-2);
-  color: var(--muted);
-  font-size: 12.5px;
-  cursor: pointer;
-}
-.segment button + button {
-  border-left: 1px solid var(--border);
-}
-.segOn {
-  background: var(--accent-soft) !important;
-  color: var(--text) !important;
-  font-weight: 700;
-}
 
 .check {
   font-size: 12.5px;
