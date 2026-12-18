@@ -6,7 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/common/Hint';
 import { useIsMac } from '@/hooks/useIsMac';
-import { keysOf, SHORTCUTS, type ShortcutId } from '@/lib/client/shortcuts';
+import { shortcutKeys, type ShortcutId } from '@/lib/client/shortcuts';
 import { zoomStep } from '@/lib/client/zoom';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
@@ -31,7 +31,7 @@ interface Props {
 export function ChartToolbar(p: Props) {
   const t = useTranslations('toolbar');
   const mac = useIsMac();
-  const keys = (id: ShortcutId) => keysOf(SHORTCUTS.find((s) => s.id === id)!, mac);
+  const keys = (id: ShortcutId) => shortcutKeys(id, mac);
   const wheel = (dir: string) => keys('zoomWheel').map((k) => (k === '휠' ? `휠 ${dir}` : k));
   return (
     <div className={styles.toolbar}>

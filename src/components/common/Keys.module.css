@@ -1,0 +1,46 @@
+/* 키 상자 [Ctrl] + [S] — Keys.tsx */
+.keys {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  letter-spacing: normal;
+}
+.one {
+  display: inline-flex;
+  align-items: center;
+}
+.plus {
+  margin: 0 3px;
+  color: var(--muted);
+}
+.keys kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+/* 말풍선(어두운 바탕) */
+.dark .plus {
+  color: inherit;
+  opacity: 0.6;
+}
+.dark kbd {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.1);
+  color: inherit;
+}
+/* 단축키 창 */
+.large kbd {
+  min-width: 22px;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 18px;
+}

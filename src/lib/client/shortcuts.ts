@@ -84,16 +84,12 @@ export function keysOf(s: Shortcut, mac: boolean): string[] {
   return out;
 }
 
-/** 말풍선 · 메뉴에 넣을 한 줄 표기, 예: 'Ctrl+Alt+Z' (윈도우) · '⌥⌘Z' (맥) */
-export function shortcutText(id: ShortcutId, mac: boolean): string {
+/** 말풍선 · 메뉴에 보일 키 묶음 (Keys 상자로 그린다), 예: ['Ctrl', 'Alt', 'Z'] · ['⌥', '⌘', 'Z'] · ['Shift', '/'] */
+export function shortcutKeys(id: ShortcutId, mac: boolean): string[] {
   const s = SHORTCUTS.find((x) => x.id === id);
-  if (!s) return '';
-  if (s.hint) return s.hint;
-  const keys = keysOf(s, mac);
-  if (s.show === '휠') return keys.join(' + ');
-  if (mac) return keys.join('');
-  // «Ctrl++» 처럼 붙으면 읽기 어려워 기호 키가 있으면 띄어 씁니다
-  return keys.join(keys.some((k) => k === '+' || k === '-') ? ' + ' : '+');
+  if (!s) return [];
+  if (s.hint) return s.hint.split(' + ');
+  return keysOf(s, mac);
 }
 
 interface KeyLike {

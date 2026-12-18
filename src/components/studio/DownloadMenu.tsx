@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Hint } from '@/components/common/Hint';
 import { useIsMac } from '@/hooks/useIsMac';
-import { shortcutText } from '@/lib/client/shortcuts';
+import { shortcutKeys } from '@/lib/client/shortcuts';
+import { Keys } from '@/components/common/Keys';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -62,7 +63,7 @@ export function DownloadMenu({
           <Printer />
           <span className="whitespace-nowrap">{t('print')}</span>
           <DropdownMenuShortcut className="tracking-normal">
-            {t('printDesc')} <span className="ml-1">{shortcutText('print', mac)}</span>
+            {t('printDesc')} <Keys keys={shortcutKeys('print', mac)} className="ml-1.5" />
           </DropdownMenuShortcut>
         </DropdownMenuItem>
       </DropdownMenuContent>

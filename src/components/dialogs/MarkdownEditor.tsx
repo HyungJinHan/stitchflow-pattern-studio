@@ -47,7 +47,7 @@ export function MarkdownEditor({ value, onChange, placeholder, maxLength, compac
   const [tab, setTab] = useState<'write' | 'preview'>('write');
   const ref = useRef<HTMLTextAreaElement>(null);
   const mac = useIsMac();
-  const mod = mac ? '⌘' : 'Ctrl+';
+  const mod = mac ? '⌘' : 'Ctrl';
 
   const apply = (kind: FormatKind) => {
     const ta = ref.current;
@@ -88,7 +88,7 @@ export function MarkdownEditor({ value, onChange, placeholder, maxLength, compac
         {tab === 'write' && (
           <div className={s.editorTools} role="toolbar" aria-label={tr('toolsLabel')}>
             {TOOLS.map((t) => (
-              <Hint key={t.kind} label={tr(`tool.${t.kind}`)} shortcut={t.key ? `${mod}${t.key}` : undefined}>
+              <Hint key={t.kind} label={tr(`tool.${t.kind}`)} shortcut={t.key ? [mod, t.key.toUpperCase()] : undefined}>
                 <button
                   type="button"
                   className={cn(s.editorTool, t.gap && s.editorGap)}

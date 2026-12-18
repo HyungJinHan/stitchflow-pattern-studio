@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Hint } from '@/components/common/Hint';
 import { useIsMac } from '@/hooks/useIsMac';
-import { shortcutText } from '@/lib/client/shortcuts';
+import { shortcutKeys } from '@/lib/client/shortcuts';
 import { LATEST_RELEASE } from '@/lib/releases';
 import type { ExportKind } from '@/hooks/useChartExport';
 import type { useProjectStore } from '@/hooks/useProjectStore';
@@ -96,12 +96,12 @@ export function Header(p: Props) {
       <div className={styles.actions}>
         {/* 누를 때 글칸 커서를 빼앗지 않는다 (휴대폰 자판이 내려가지 않게) */}
         <div className={styles.history} role="group" aria-label={t('historyGroup')}>
-          <Hint wrap label={p.canUndo ? t('undo') : t('undoNone')} shortcut={p.canUndo ? shortcutText('undo', mac) : undefined}>
+          <Hint wrap label={p.canUndo ? t('undo') : t('undoNone')} shortcut={p.canUndo ? shortcutKeys('undo', mac) : undefined}>
             <Button variant="ghost" size="icon" onPointerDown={(e) => e.preventDefault()} onClick={p.onUndo} disabled={!p.canUndo} aria-label={t('undo')}>
               <Undo2 />
             </Button>
           </Hint>
-          <Hint wrap label={p.canRedo ? t('redo') : t('redoNone')} shortcut={p.canRedo ? shortcutText('redo', mac) : undefined}>
+          <Hint wrap label={p.canRedo ? t('redo') : t('redoNone')} shortcut={p.canRedo ? shortcutKeys('redo', mac) : undefined}>
             <Button variant="ghost" size="icon" onPointerDown={(e) => e.preventDefault()} onClick={p.onRedo} disabled={!p.canRedo} aria-label={t('redo')}>
               <Redo2 />
             </Button>
@@ -120,7 +120,7 @@ export function Header(p: Props) {
         <Hint
           wrap
           label={dirty ? t('revertHint') : t('revertNone')}
-          shortcut={dirty ? shortcutText('revert', mac) : undefined}
+          shortcut={dirty ? shortcutKeys('revert', mac) : undefined}
         >
           <Button
             variant="ghost"
@@ -132,7 +132,7 @@ export function Header(p: Props) {
             <History />
           </Button>
         </Hint>
-        <Hint wrap label={dirty ? t('save') : t('saveNone')} shortcut={dirty ? shortcutText('save', mac) : undefined}>
+        <Hint wrap label={dirty ? t('save') : t('saveNone')} shortcut={dirty ? shortcutKeys('save', mac) : undefined}>
           {/* 휴대폰에서는 아이콘만 (제목 자리를 남긴다) */}
           <Button onClick={p.onSave} disabled={!dirty || busy} aria-label={t('save')} className="max-sm:size-8 max-sm:px-0 max-sm:has-[>svg]:px-0">
             <Save className="sm:hidden" />
@@ -144,7 +144,7 @@ export function Header(p: Props) {
         <HelpMenu
           hint={t('helpHint')}
           items={[
-            { icon: Keyboard, label: t('shortcuts'), shortcut: shortcutText('help', mac), onSelect: p.onShortcuts },
+            { icon: Keyboard, label: t('shortcuts'), keys: shortcutKeys('help', mac), onSelect: p.onShortcuts },
             { icon: BookOpen, label: t('guide'), onSelect: p.onGuide },
             { icon: Sparkles, label: t('whatsNew'), shortcut: `v${LATEST_RELEASE.version}`, dot: p.newsDot, onSelect: p.onWhatsNew },
             { icon: MessageSquare, label: t('issue'), count: p.inquiryCount, countHint: t('issueNew'), onSelect: p.onIssue },
