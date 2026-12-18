@@ -4,6 +4,7 @@ import { Check, PenLine, Target } from 'lucide-react';
 import { Copyright } from '@/components/common/Copyright';
 import { Button } from '@/components/ui/button';
 import { FeatureTour } from './FeatureTour';
+import { BrandMark } from '@/components/common/BrandMark';
 import { TryEditor } from './TryEditor';
 import { SHOT } from './shot';
 import styles from './Landing.module.css';
@@ -26,7 +27,7 @@ export async function Landing({ loggedIn }: { loggedIn: boolean }) {
     <div className={styles.page}>
       <header className={styles.nav}>
         <span className={styles.logo}>
-          <span aria-hidden>🧶</span>
+          <BrandMark size={26} />
           {t('brand')}
         </span>
         {loggedIn ? (

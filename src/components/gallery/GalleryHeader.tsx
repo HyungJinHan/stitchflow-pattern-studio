@@ -1,5 +1,6 @@
 'use client';
 
+import { BrandMark } from '@/components/common/BrandMark';
 import { useTranslations } from 'next-intl';
 import { Info, MessageSquare, Plus, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -40,7 +41,10 @@ export function GalleryHeader({
   return (
     <header className={styles.top}>
       <div className={styles.brand}>
-        <span className={styles.logo}>{t('appName')}</span>
+        <span className={styles.logo}>
+          <BrandMark size={22} />
+          {t('appName')}
+        </span>
         <span className={styles.sub}>{t('appSub')}</span>
         {config?.storage === 'file' && (
           <span className={styles.devBadge} data-tip={th('localBadgeTip')}>

@@ -1,5 +1,6 @@
 'use client';
 
+import { BrandMark } from '@/components/common/BrandMark';
 import { Button } from '@/components/ui/button';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { StitchGlyph } from '@/components/chart/StitchGlyph';
@@ -136,9 +137,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
 
         <div ref={body} className={styles.body} onScroll={spy}>
           <header className={styles.page}>
-            <div className={styles.pageIcon} aria-hidden>
-              🧶
-            </div>
+            <BrandMark size={48} className={styles.pageIcon} />
             <h2 className={styles.pageTitle}>서술형 도안 작성법</h2>
             <p className={styles.pageLead}>한 줄에 한 단씩 글로 적으면 도식으로 그려 줍니다. 예시의 «+ 넣기» 를 누르면 도안 입력란에 바로 들어갑니다.</p>
           </header>
