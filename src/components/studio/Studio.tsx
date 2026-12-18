@@ -38,7 +38,7 @@ import { sameStitches } from '@/lib/crochet/compact';
 import { CompactDialog } from '@/components/dialogs/CompactDialog';
 import { memoLines } from '@/lib/crochet/parser';
 import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
-import type { StitchId } from '@/lib/crochet/types';
+import type { Part, StitchId } from '@/lib/crochet/types';
 import { useWatermark } from '@/lib/client/watermark';
 import { ChartToolbar } from './ChartToolbar';
 import { Header } from './Header';
@@ -57,6 +57,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const show = (msg: string) => toast(msg);
   const confirm = useConfirm();
   const t = useTranslations('studio');
+  const tp = useTranslations('parts');
   const [tool, setTool] = useState<StitchId | null>(null);
   const [yarn, setYarn] = useState('#2563eb');
   const [useYarn, setUseYarn] = useState(false);
@@ -91,6 +92,15 @@ export function Studio({ projectId }: { projectId: string }) {
 
   /** 도식 변경의 실행 취소 · 다시 실행 (Ctrl/⌘+Z · Ctrl/⌘+Shift+Z) */
   const history = useEditHistory(parts, updatePart, show, (id) => setData((d) => (d.activePartId === id ? d : { ...d, activePartId: id })));
+  /** 파츠 설정 변경의 되돌리기 알림 이름 (예: «모양 바꾸기») */
+  const settingLabel = (patch: Partial<Part>) => {
+    const key = Object.keys(patch)[0];
+    const what =
+      key === 'foldKeep' ? t('foldKeepLabel')
+      : key === 'shape' || key === 'flatDir' || key === 'join' || key === 'qty' || key === 'aroundView' ? tp(key)
+      : null;
+    return what ? t('settingLabel', { what }) : undefined;
+  };
   const onChartAction = useChartActions(part, history.record, show, useYarn ? yarn : undefined);
   const { exporting, exportChart } = useChartExport(svgRef);
 
@@ -246,7 +256,11 @@ export function Studio({ projectId }: { projectId: string }) {
                   return { parts, activePartId: parts[0].id };
                 })
               }
-              onChange={updatePart}
+              onChange={(id, patch) => {
+                // 이름은 글자마다 기록하면 번거로워 기록 밖 · 나머지 설정은 도식이 바뀌니 되돌리기에 남긴다
+                if ('name' in patch) updatePart(id, patch);
+                else history.record(id, patch, settingLabel(patch));
+              }}
               startLabel={startLabel(parsed, part)}
               startFrom={
                 part.shape === 'flat' && part.flatDir === 'round' && layout.around
