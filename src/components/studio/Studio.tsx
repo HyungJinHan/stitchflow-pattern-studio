@@ -12,6 +12,7 @@ import { PhotoDialog } from '@/components/dialogs/PhotoDialog';
 import { WhatsNewDialog } from '@/components/dialogs/WhatsNewDialog';
 import { UpdateToast } from '@/components/common/UpdateToast';
 import { useReleaseNotice } from '@/hooks/useReleaseNotice';
+import { usePanDrag } from '@/hooks/usePanDrag';
 import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
 import type { GuideTopic } from '@/components/dialogs/GuideDialog';
 import { useConfirm } from '@/components/ui/confirm';
@@ -173,6 +174,9 @@ export function Studio({ projectId }: { projectId: string }) {
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, [part?.id, mobileTab, setZoom]);
+
+  // 휠 버튼 · 스페이스를 누른 채 끌어 도식 옮기기
+  usePanDrag(stageRef, [part?.id, mobileTab]);
 
   /** 프리셋으로 도안 시작 (빈 도안의 시작 카드) — 쓴 글이 있으면 먼저 묻는다 */
   const applyPreset = async (key: string) => {

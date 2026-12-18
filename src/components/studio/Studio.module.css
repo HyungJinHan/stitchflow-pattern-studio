@@ -195,6 +195,16 @@
   padding: 24px;
   background: var(--bg);
 }
+/* 잡고 옮기기 (usePanDrag): 스페이스를 누르고 있으면 펼친 손, 끄는 동안 쥔 손 */
+.stage[data-pan='ready'],
+.stage[data-pan='ready'] * {
+  cursor: grab !important;
+}
+.stage[data-pan='grab'],
+.stage[data-pan='grab'] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
 .stage > svg {
   background: var(--svg-bg);
   border: 1px solid var(--border);
