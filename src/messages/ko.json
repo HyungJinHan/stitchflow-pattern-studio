@@ -347,7 +347,10 @@
     "undoneWhat": "실행 취소 · {what} · {name}",
     "redoneWhat": "다시 실행 · {what} · {name}",
     "compactLabel": "반복 줄여 쓰기",
-    "presetLabel": "시작 카드 · {label}"
+    "presetLabel": "시작 카드 · {label}",
+    "settingLabel": "{what} 바꾸기",
+    "foldKeepLabel": "기둥 양옆 코 수",
+    "unfoldLabel": "모두 그리기로 펼치기"
   },
   "gallery": {
     "searchPlaceholder": "작품 이름이나 파츠 이름으로 찾기",
