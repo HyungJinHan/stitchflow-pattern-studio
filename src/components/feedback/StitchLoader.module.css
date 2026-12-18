@@ -12,6 +12,13 @@
   gap: 8px;
 }
 
+.mark {
+  animation: none;
+}
+.mark .stitch line {
+  stroke: var(--accent);
+}
+
 .svg {
   overflow: visible;
 }
