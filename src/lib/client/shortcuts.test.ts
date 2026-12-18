@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isMac, keysOf, matchShortcut, shortcutText, SHORTCUTS } from './shortcuts';
+import { isMac, keysOf, matchShortcut, shortcutKeys, SHORTCUTS } from './shortcuts';
 
 const ev = (o: Partial<{ key: string; code: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }>) => ({
   key: '',
@@ -62,17 +62,14 @@ describe('단축키', () => {
     expect(matchShortcut(ev({ code: 'KeyP', metaKey: true }), true, false)?.id).toBe('print');
   });
 
-  it('말풍선 · 메뉴용 한 줄 표기: 윈도우는 Ctrl+…, 맥은 ⌥⌘…', () => {
-    expect(shortcutText('revert', false)).toBe('Ctrl+Alt+Z');
-    expect(shortcutText('revert', true)).toBe('⌥⌘Z');
-    expect(shortcutText('save', false)).toBe('Ctrl+S');
-    expect(shortcutText('save', true)).toBe('⌘S');
-    expect(shortcutText('print', true)).toBe('⌘P');
-    expect(shortcutText('help', true)).toBe('Shift + /');
-    expect(shortcutText('zoomIn', false)).toBe('Ctrl + +');
-    expect(shortcutText('zoomOut', false)).toBe('Ctrl + -');
-    expect(shortcutText('zoomFit', false)).toBe('Ctrl+0');
-    expect(shortcutText('zoomWheel', false)).toBe('Ctrl + 휠');
-    expect(shortcutText('zoomWheel', true)).toBe('⌘ + 휠');
+  it('말풍선 · 메뉴용 키 묶음: 윈도우는 Ctrl · Alt, 맥은 ⌥ · ⌘', () => {
+    expect(shortcutKeys('revert', false)).toEqual(['Ctrl', 'Alt', 'Z']);
+    expect(shortcutKeys('revert', true)).toEqual(['⌥', '⌘', 'Z']);
+    expect(shortcutKeys('save', false)).toEqual(['Ctrl', 'S']);
+    expect(shortcutKeys('print', true)).toEqual(['⌘', 'P']);
+    expect(shortcutKeys('help', true)).toEqual(['Shift', '/']);
+    expect(shortcutKeys('zoomIn', false)).toEqual(['Ctrl', '+']);
+    expect(shortcutKeys('zoomFit', true)).toEqual(['⌘', '0']);
+    expect(shortcutKeys('zoomWheel', false)).toEqual(['Ctrl', '휠']);
   });
 });

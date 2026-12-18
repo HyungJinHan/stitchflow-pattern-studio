@@ -6,7 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/common/Hint';
 import { useIsMac } from '@/hooks/useIsMac';
-import { shortcutText } from '@/lib/client/shortcuts';
+import { shortcutKeys, type ShortcutId } from '@/lib/client/shortcuts';
 import { zoomStep } from '@/lib/client/zoom';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
@@ -31,6 +31,8 @@ interface Props {
 export function ChartToolbar(p: Props) {
   const t = useTranslations('toolbar');
   const mac = useIsMac();
+  const keys = (id: ShortcutId) => shortcutKeys(id, mac);
+  const wheel = (dir: string) => keys('zoomWheel').map((k) => (k === '휠' ? `휠 ${dir}` : k));
   return (
     <div className={styles.toolbar}>
       <div className={styles.group}>
@@ -48,13 +50,13 @@ export function ChartToolbar(p: Props) {
         </label>
         <span className={styles.sep} />
         <span className={styles.zoomGroup}>
-          <Hint label={t('zoomOut')} ways={[{ how: t('byKey'), keys: shortcutText('zoomOut', mac) }, { how: t('byMouse'), keys: `${shortcutText('zoomWheel', mac)} ↓` }]}>
+          <Hint label={t('zoomOut')} ways={[{ how: t('byKey'), keys: keys('zoomOut') }, { how: t('byMouse'), keys: wheel('↓') }]}>
             <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => zoomStep(z, -1))} aria-label={t('zoomOut')}>
               <Minus />
             </Button>
           </Hint>
           <span className={styles.zoom}>{Math.round(p.zoom * 100)}%</span>
-          <Hint label={t('zoomIn')} ways={[{ how: t('byKey'), keys: shortcutText('zoomIn', mac) }, { how: t('byMouse'), keys: `${shortcutText('zoomWheel', mac)} ↑` }]}>
+          <Hint label={t('zoomIn')} ways={[{ how: t('byKey'), keys: keys('zoomIn') }, { how: t('byMouse'), keys: wheel('↑') }]}>
             <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => zoomStep(z, 1))} aria-label={t('zoomIn')}>
               <Plus />
             </Button>

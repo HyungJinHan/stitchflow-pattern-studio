@@ -2,6 +2,7 @@
 
 import { useIsMac } from '@/hooks/useIsMac';
 import { keysOf, MOUSE_HINTS, SHORTCUTS } from '@/lib/client/shortcuts';
+import { Keys } from '@/components/common/Keys';
 import { Dialog } from './Dialog';
 import styles from './Dialog.module.css';
 import { useTranslations } from 'next-intl';
@@ -17,22 +18,10 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
           {SHORTCUTS.map((s) => (
             <tr key={s.id}>
               <td className={styles.keyCell}>
-                {keysOf(s, mac).map((k, i) => (
-                  <span key={i}>
-                    {i > 0 && <span className={styles.keyPlus}>+</span>}
-                    <kbd>{k}</kbd>
-                  </span>
-                ))}
+                <Keys keys={keysOf(s, mac)} large />
                 {s.hint && (
                   <span className={styles.keyHint}>
-                    (
-                    {s.hint.split(' + ').map((k, i) => (
-                      <span key={i}>
-                        {i > 0 && <span className={styles.keyPlus}>+</span>}
-                        <kbd>{k}</kbd>
-                      </span>
-                    ))}
-                    )
+                    (<Keys keys={s.hint.split(' + ')} large />)
                   </span>
                 )}
               </td>
