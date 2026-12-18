@@ -127,3 +127,10 @@
     min-width: 52px;
   }
 }
+/* 소개 페이지 체험: 맨 아래 안내 한 줄 */
+.note {
+  margin: 10px 8px 4px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}

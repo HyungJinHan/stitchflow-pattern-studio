@@ -7,15 +7,15 @@ import { Dialog } from './Dialog';
 import styles from './Dialog.module.css';
 import { useTranslations } from 'next-intl';
 
-/** ⌨ 단축키 창: 키보드 단축키 + 도안 위 마우스 조작 (체험에서는 저장 · 되돌리기 줄을 뺀다) */
-export function ShortcutsDialog({ open, onClose, trial }: { open: boolean; onClose: () => void; trial?: boolean }) {
+/** ⌨ 단축키 창: 키보드 단축키 + 도안 위 마우스 조작 */
+export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTranslations('shortcutsDialog');
   const mac = useIsMac();
   return (
     <Dialog open={open} onClose={onClose} title={t('title')} medium>
       <table className={styles.keys}>
         <tbody>
-          {SHORTCUTS.filter((s) => !trial || (s.id !== 'save' && s.id !== 'revert')).map((s) => (
+          {SHORTCUTS.map((s) => (
             <tr key={s.id}>
               <td className={styles.keyCell}>
                 <Keys keys={keysOf(s, mac)} large />
@@ -47,7 +47,7 @@ export function ShortcutsDialog({ open, onClose, trial }: { open: boolean; onClo
           ))}
         </tbody>
       </table>
-      {!trial && <p className={styles.dim}>{t('saveNote')}</p>}
+      <p className={styles.dim}>{t('saveNote')}</p>
     </Dialog>
   );
 }

@@ -5,15 +5,15 @@ import { authDisabled, SESSION_COOKIE, sessionSecret, verifySession } from '@/li
 
 /**
  * 접근 제어 (Next.js 16 proxy, 구 middleware)
- *  - 로그인 안 됨: / 는 소개(랜딩), /about · /try · /login 은 그대로, 나머지는 /login
- *  - 로그인함: / 는 작품 목록, /about 은 소개(버튼만 «뜨개노트로 이동»), /try · /login 은 작품 목록으로
+ *  - 로그인 안 됨: / 는 소개(랜딩), /about · /login 은 그대로, 나머지는 /login
+ *  - 로그인함: / 는 작품 목록, /about 은 소개(버튼만 «뜨개노트로 이동»), /login 은 작품 목록으로
  *  - 비밀번호 변경이 필요한 계정 → /account/password 만 열어 준다
  * 여기서는 쿠키 서명만 본다(빠름). 비밀번호 버전 대조(DB)는 API 의 requireUser 가 한다.
  * 로컬 개발에서 AUTH_DISABLED=true 면 통과 (운영에서는 무시).
  */
 const PUBLIC = ['/api/auth/login', '/api/auth/logout', '/api/health'];
 /** 로그인 전에만 쓰는 화면 (로그인하면 작품 목록으로) */
-const GUEST = ['/login', '/try'];
+const GUEST = ['/login'];
 const CHANGE_PASSWORD = ['/account/password', '/api/auth/password', '/api/auth/me'];
 
 const match = (list: string[], p: string) => list.some((x) => p === x || p.startsWith(`${x}/`));

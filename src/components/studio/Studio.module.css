@@ -94,39 +94,6 @@
 .saveErr {
   color: var(--err);
 }
-.trialBadge {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
-}
-/* 체험 안내 띠 (머리말 아래) */
-.trialBar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 20px;
-  font-size: 13px;
-  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
-}
-.trialBar span {
-  color: var(--muted);
-}
-.trialBar a {
-  margin-left: auto;
-  flex: none;
-  font-size: 12.5px;
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.trialBar a:hover {
-  color: var(--text);
-}
 .devBadge {
   font-size: 11px;
   padding: 2px 8px;
@@ -376,14 +343,8 @@
   }
   .logo,
   .devBadge,
-  .trialBadge,
-  .brand .vsep,
-  .trialBar span {
+  .brand .vsep {
     display: none;
-  }
-  .trialBar {
-    padding: 6px 12px;
-    font-size: 12.5px;
   }
   /* 실행 취소 · 다시 실행이 늘어 제목 자리가 남도록 줄인다 (저장 안 됨은 «저장» 버튼 색으로 보인다) */
   .actions {

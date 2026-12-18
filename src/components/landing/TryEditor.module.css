@@ -1,0 +1,194 @@
+/* 소개 페이지 체험 — 고정 크기 미니 편집기 (12-18 목업 9-③) */
+.frame {
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, calc(100% - 32px));
+  height: 640px;
+  margin: 0 auto;
+  overflow: hidden;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 22px 50px rgba(15, 23, 42, 0.18);
+}
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+}
+.bar i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--border);
+}
+.bar span {
+  margin-left: 8px;
+}
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.label {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.tabs {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs > div {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+.tabs button {
+  flex: none;
+  white-space: nowrap;
+}
+.history {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  min-height: 0;
+}
+.left {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+}
+.left > section {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.summary {
+  flex: none;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.summary b {
+  color: var(--text);
+}
+.right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.stageWrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.stageWrap > div:first-child {
+  flex: 1;
+}
+/* 도식 위에만 옅게 «뜨개노트 체험» (글 · 팔레트에는 없다) */
+.watermark {
+  position: absolute;
+  inset: -40px;
+  display: grid;
+  grid-template-columns: repeat(6, 180px);
+  grid-auto-rows: 90px;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  transform: rotate(-24deg);
+}
+.watermark span {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--muted);
+  opacity: 0.16;
+}
+.stageWrap:has(.watermark) {
+  overflow: hidden;
+}
+.mobileNav {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .frame {
+    height: 620px;
+  }
+  .label {
+    display: none;
+  }
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .left {
+    border-right: 0;
+  }
+  .body[data-tab='chart'] .left,
+  .body[data-tab='text'] .right {
+    display: none;
+  }
+  .mobileNav {
+    display: flex;
+    flex: none;
+    border-top: 1px solid var(--border);
+  }
+  .mobileNav button {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0;
+    border: 0;
+    background: var(--panel);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .mobileNav button + button {
+    border-left: 1px solid var(--border);
+  }
+  .mobileNav button[aria-pressed='true'] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+/* 종이로 뽑을 때는 체험 칸을 뺀다 */
+@media print {
+  .frame {
+    display: none;
+  }
+}

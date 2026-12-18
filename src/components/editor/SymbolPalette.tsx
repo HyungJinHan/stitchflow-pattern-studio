@@ -15,6 +15,10 @@ interface Props {
   onToolChange: (t: StitchId | null) => void;
   /** 지금 파트 도안에서 쓴 기호 (맨 위에 따로 모은다) */
   used?: StitchId[];
+  /** 이 기호만 보인다 (소개 페이지 체험: 기초 7개) — «이 도안» 묶음 없이 */
+  only?: readonly StitchId[];
+  /** 팔레트 맨 아래 안내 한 줄 */
+  note?: string;
 }
 
 const OPEN_KEY = 'stitchflow:paletteOpen';
@@ -36,7 +40,7 @@ const parseOpen = (raw: string): Record<string, boolean> | undefined => {
  *  - 서술형 도안 칸에 커서가 있을 때 누르면 커서 자리에 뜨기 이름을 넣는다 (문의 #40)
  *  - 좁은 화면(휴대폰)은 이모지 키보드처럼 위에 분류 탭, 아래에 고른 분류의 기호 한 줄 (12-14 형진님 권장안)
  */
-export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
+export function SymbolPalette({ tool, onToolChange, used = [], only, note }: Props) {
   const t = useTranslations('editor');
   const [open, setOpen] = useStoredState(OPEN_KEY, DEFAULT_OPEN, parseOpen, JSON.stringify);
   /** null = 아직 고른 적 없음 → «이 도안»(없으면 «기본») */
@@ -45,7 +49,9 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
   const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !o[id] }));
 
   const usedSyms = ALL_SYMS.filter((s) => used.includes(s));
-  const groups = [...(usedSyms.length ? [{ id: 'used', title: t('paletteUsed'), syms: usedSyms }] : []), ...STITCH_GROUPS];
+  const groups = only
+    ? STITCH_GROUPS.map((g) => ({ ...g, syms: g.syms.filter((s) => only.includes(s)) })).filter((g) => g.syms.length > 0)
+    : [...(usedSyms.length ? [{ id: 'used', title: t('paletteUsed'), syms: usedSyms }] : []), ...STITCH_GROUPS];
   const current = groups.find((g) => g.id === tab) ?? groups[0];
 
   const item = (sym: StitchId) => (
@@ -112,6 +118,7 @@ export function SymbolPalette({ tool, onToolChange, used = [] }: Props) {
             )}
           </section>
         ))}
+        {note && <p className={styles.note}>{note}</p>}
       </div>
     </>
   );

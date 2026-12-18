@@ -47,23 +47,19 @@ interface Props {
   onNavigate: (href: string) => void;
   /** 저장 안 된 내용이 있으면 먼저 묻고 action 을 한다 */
   guard: (action: () => void | Promise<void>) => void;
-  /** 체험(/try): 저장 · 되돌리기 · 문의 · 계정 메뉴를 숨기고, 왼쪽은 «🧶 뜨개노트»(소개로) */
-  trial?: boolean;
 }
 
 /**
  * 작품 화면 머리말 (Canva · Google Docs 방식)
  * 왼쪽: 작품 목록 · 제목 / 오른쪽: 실행 취소 · 다시 실행 · 저장 상태 · 저장한 상태로 · 저장 · 내려받기 · 도움말 · 프로필
- * 체험: 왼쪽 «🧶 뜨개노트» · 제목 · «체험 중» / 오른쪽: 실행 취소 · 다시 실행 · 내려받기 · 도움말
  */
 export function Header(p: Props) {
   const { store } = p;
   const t = useTranslations('header');
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
-    if (p.trial) return;
     api.me().then(setMe).catch(() => undefined);
-  }, [p.trial]);
+  }, []);
   const { project, config, saveState, dirty } = store;
   if (!project) return null;
   const busy = saveState === 'saving';
@@ -72,29 +68,16 @@ export function Header(p: Props) {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
-        {p.trial ? (
-          <Hint label={t('homeHint')}>
-            <Button variant="ghost" size="sm" className="gap-1.5 px-2" onClick={() => p.onNavigate('/')} aria-label={t('home')}>
-              <span aria-hidden className="text-[17px]">
-                🧶
-              </span>
-              <span className="font-extrabold max-sm:hidden">{t('home')}</span>
-            </Button>
-          </Hint>
-        ) : (
-          <Hint label={t('backHint')}>
-            <Button variant="ghost" size="sm" className="max-sm:has-[>svg]:px-1.5" onClick={() => p.onNavigate('/')} aria-label={t('back')}>
-              <ChevronLeft />
-              <span className="max-sm:hidden">{t('back')}</span>
-            </Button>
-          </Hint>
-        )}
+        <Hint label={t('backHint')}>
+          <Button variant="ghost" size="sm" className="max-sm:has-[>svg]:px-1.5" onClick={() => p.onNavigate('/')} aria-label={t('back')}>
+            <ChevronLeft />
+            <span className="max-sm:hidden">{t('back')}</span>
+          </Button>
+        </Hint>
         <span className={styles.vsep} />
-        {!p.trial && (
-          <span className={styles.logo} aria-hidden>
-            🧶
-          </span>
-        )}
+        <span className={styles.logo} aria-hidden>
+          🧶
+        </span>
         <Input
           className="h-8 w-[320px] min-w-0 shrink text-ellipsis border-transparent bg-transparent px-2 text-[15px] font-bold shadow-none hover:border-input focus-visible:bg-background dark:bg-transparent"
           value={project.title}
@@ -103,11 +86,7 @@ export function Header(p: Props) {
           aria-label={t('titleLabel')}
           data-tip={t('titleTip')}
         />
-        {p.trial ? (
-          <span className={styles.trialBadge} data-tip={t('trialBadgeTip')}>
-            {t('trialBadge')}
-          </span>
-        ) : config?.storage === 'file' && (
+        {config?.storage === 'file' && (
           <span className={styles.devBadge} data-tip={t('localBadgeTip')}>
             {t('localBadge')}
           </span>
@@ -129,8 +108,6 @@ export function Header(p: Props) {
           </Hint>
         </div>
         <span className={styles.vsep} />
-        {!p.trial && (
-          <>
         <span
           className={cn(styles.save, saveState === 'error' ? styles.saveErr : (saveState === 'offline' || saveState === 'dirty') && styles.saveWait)}
           data-tip={store.error ?? undefined}
@@ -162,25 +139,19 @@ export function Header(p: Props) {
             <span className="max-sm:hidden">{t('save')}</span>
           </Button>
         </Hint>
-          </>
-        )}
         <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} />
         <span className={styles.vsep} />
         <HelpMenu
-          hint={p.trial ? t('trialHelpHint') : t('helpHint')}
+          hint={t('helpHint')}
           items={[
             { icon: Keyboard, label: t('shortcuts'), keys: shortcutKeys('help', mac), onSelect: p.onShortcuts },
             { icon: BookOpen, label: t('guide'), onSelect: p.onGuide },
             { icon: Sparkles, label: t('whatsNew'), shortcut: `v${LATEST_RELEASE.version}`, dot: p.newsDot, onSelect: p.onWhatsNew },
-            ...(p.trial
-              ? []
-              : [
-                  { icon: MessageSquare, label: t('issue'), count: p.inquiryCount, countHint: t('issueNew'), onSelect: p.onIssue },
-                  { icon: Info, label: t('about'), onSelect: () => p.onNavigate('/about') },
-                ]),
+            { icon: MessageSquare, label: t('issue'), count: p.inquiryCount, countHint: t('issueNew'), onSelect: p.onIssue },
+            { icon: Info, label: t('about'), onSelect: () => p.onNavigate('/about') },
           ]}
         />
-        {!p.trial && <ProfileMenu
+        <ProfileMenu
           me={me}
           theme={p.theme}
           onToggleTheme={p.onToggleTheme}
@@ -191,7 +162,7 @@ export function Header(p: Props) {
               location.href = '/login';
             })
           }
-        />}
+        />
       </div>
     </header>
   );

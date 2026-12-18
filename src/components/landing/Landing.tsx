@@ -4,6 +4,7 @@ import { Check, PenLine, Target } from 'lucide-react';
 import { Copyright } from '@/components/common/Copyright';
 import { Button } from '@/components/ui/button';
 import { FeatureTour } from './FeatureTour';
+import { TryEditor } from './TryEditor';
 import { SHOT } from './shot';
 import styles from './Landing.module.css';
 
@@ -15,12 +16,12 @@ const FLOW = [
 
 /**
  * 소개(랜딩) — 12-18 형진님 목업 9.
- * 첫 화면(무엇을 하는 앱인지 · 체험 버튼) → 뜨개노트는(세 단계) → 작업 화면 둘러보기(스크롤 투어) → 직접 고쳐 보세요.
- * 회원가입이 없어 큰 버튼은 «체험해 보기» 하나. 로그인한 분에게는 모두 «뜨개노트로 이동» 으로 바꾼다.
+ * 첫 화면(무엇을 하는 앱인지 · 체험 버튼) → 뜨개노트는(세 단계) → 작업 화면 둘러보기(스크롤 투어) → 직접 고쳐 보세요(페이지 안 미니 편집기).
+ * 회원가입이 없어 큰 버튼은 «체험해 보기 ↓» 하나(맨 아래 체험 칸으로 내려간다). 로그인한 분에게는 «뜨개노트로 이동» 으로 바꾼다.
  */
 export async function Landing({ loggedIn }: { loggedIn: boolean }) {
   const t = await getTranslations('landing');
-  const main = loggedIn ? { href: '/', label: t('go') } : { href: '/try', label: t('try') };
+  const main = loggedIn ? { href: '/', label: t('go') } : { href: '#try', label: t('try') };
   return (
     <div className={styles.page}>
       <header className={styles.nav}>
@@ -53,7 +54,7 @@ export async function Landing({ loggedIn }: { loggedIn: boolean }) {
             </Button>
             {!loggedIn && (
               <p className={styles.small}>
-                {t('haveAccount')} <Link href="/login">{t('login')}</Link>
+                {t('haveAccount')} <Link href="/login">{t('heroLogin')}</Link>
               </p>
             )}
           </div>
@@ -92,14 +93,18 @@ export async function Landing({ loggedIn }: { loggedIn: boolean }) {
           </div>
         </section>
 
-        <section className={`${styles.sect} ${styles.cta}`}>
+        <section id="try" className={`${styles.sect} ${styles.cta}`}>
           <div className={styles.inner}>
-            <h2>{loggedIn ? t('go') : t('ctaTitle')}</h2>
-            <p className={styles.lead}>{loggedIn ? t('ctaGoBody') : t('ctaBody')}</p>
-            <Button asChild size="lg" className={styles.big}>
-              <Link href={main.href}>{main.label}</Link>
-            </Button>
-            {!loggedIn && (
+            <h2>{t('ctaTitle')}</h2>
+            <p className={styles.lead}>{t('ctaBody')}</p>
+          </div>
+          <TryEditor />
+          <div className={styles.inner}>
+            {loggedIn ? (
+              <Button asChild size="lg" className={styles.big}>
+                <Link href="/">{t('go')}</Link>
+              </Button>
+            ) : (
               <p className={styles.small}>
                 {t('invite')} <Link href="/login">{t('login')}</Link>
               </p>

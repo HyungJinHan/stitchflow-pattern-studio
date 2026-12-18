@@ -19,9 +19,8 @@ type Patch = { title?: string; data?: ProjectData };
  * 편집은 즉시 화면(로컬 상태)에만 반영하고, **«저장»(또는 Ctrl/⌘+S)을 눌러야 서버에 저장한다** (12-14 형진님).
  * 자동 저장은 하지 않는다 — 바꿔 본 내용을 «되돌리기»나 새로고침으로 버릴 수 있게.
  * 저장 안 된 내용이 있으면 dirty 가 true 이고, 화면을 떠날 때 묻는다 (Studio 쪽).
- * demo 를 주면 체험(/try): 서버에 묻지 않고 그 작품을 열고, 바꿔도 저장할 것으로 치지 않는다(저장 · 떠날 때 묻기 없음).
  */
-export function useProjectStore(projectIdParam: string, demo?: Project) {
+export function useProjectStore(projectIdParam: string) {
   const t = useTranslations('studio');
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
@@ -79,7 +78,6 @@ export function useProjectStore(projectIdParam: string, demo?: Project) {
 
   /** 바뀐 내용을 저장 대기로 표시만 한다 (서버에는 «저장» 때) */
   const markDirty = useCallback((patch: Patch) => {
-    if (demo) return;
     const next = { ...pending.current, ...patch };
     if (saved.current && !hasChanges(saved.current, next)) {
       // 보기만 바꿨거나(파츠 고르기) 원래대로 돌려놓았다 → 저장할 것 없음
@@ -92,7 +90,7 @@ export function useProjectStore(projectIdParam: string, demo?: Project) {
     pending.current = next;
     setSaveState('dirty');
     setDirty(true);
-  }, [demo]);
+  }, []);
 
   /** 마지막으로 저장한 제목 · 도안으로 되돌린다 (완성 사진은 그대로) */
   const revert = useCallback(() => {
@@ -123,12 +121,6 @@ export function useProjectStore(projectIdParam: string, demo?: Project) {
 
   // 최초 로드
   useEffect(() => {
-    if (demo) {
-      projectId.current = demo.id;
-      saved.current = { title: demo.title, data: demo.data };
-      setProject(demo);
-      return;
-    }
     (async () => {
       try {
         const [cfg, p, list] = await Promise.all([api.config(), api.getProject(projectIdParam), api.listProjects()]);
@@ -145,7 +137,7 @@ export function useProjectStore(projectIdParam: string, demo?: Project) {
         setError(missing ? t('projectMissing') : e instanceof Error ? e.message : String(e));
       }
     })();
-  }, [projectIdParam, attempt, demo]);
+  }, [projectIdParam, attempt]);
 
   // 저장을 눌렀는데 끊겨 있었다면, 다시 연결될 때 저장한다
   useEffect(() => {
