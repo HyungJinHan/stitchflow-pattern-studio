@@ -3,6 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
+import { Hint } from '@/components/common/Hint';
+import { useIsMac } from '@/hooks/useIsMac';
+import { shortcutText } from '@/lib/client/shortcuts';
+import { zoomStep } from '@/lib/client/zoom';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './Studio.module.css';
@@ -25,6 +29,7 @@ interface Props {
 /** 도안 위 도구 줄: 실 색상 · 빼뜨기 표시 · 확대 (보기 설정) */
 export function ChartToolbar(p: Props) {
   const t = useTranslations('toolbar');
+  const mac = useIsMac();
   return (
     <div className={styles.toolbar}>
       <div className={styles.group}>
@@ -42,13 +47,17 @@ export function ChartToolbar(p: Props) {
         </label>
         <span className={styles.sep} />
         <span className={styles.zoomGroup}>
-          <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.max(0.5, +(z - 0.2).toFixed(1)))} aria-label={t('zoomOut')}>
-            −
-          </Button>
+          <Hint label={t('zoomOut')} shortcut={shortcutText('zoomOut', mac)}>
+            <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => zoomStep(z, -1))} aria-label={t('zoomOut')}>
+              −
+            </Button>
+          </Hint>
           <span className={styles.zoom}>{Math.round(p.zoom * 100)}%</span>
-          <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => Math.min(4, +(z + 0.2).toFixed(1)))} aria-label={t('zoomIn')}>
-            +
-          </Button>
+          <Hint label={t('zoomIn')} shortcut={shortcutText('zoomIn', mac)}>
+            <Button variant="outline" size="sm" onClick={() => p.onZoom((z) => zoomStep(z, 1))} aria-label={t('zoomIn')}>
+              +
+            </Button>
+          </Hint>
         </span>
       </div>
       <div className={styles.help}>
