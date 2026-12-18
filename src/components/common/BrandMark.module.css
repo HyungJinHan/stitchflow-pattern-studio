@@ -1,0 +1,31 @@
+/* 판 · 매직링 · 코 색 — 밝은 화면은 짙은 판, 어두운 화면은 밝은 판 (12-18 목업 11 T3) */
+.mark {
+  --mark-tile: #1e293b;
+  --mark-ring: #e5e7eb;
+  --mark-stitch: #60a5fa;
+  flex: none;
+  display: block;
+}
+:global(html[data-theme='dark']) .mark {
+  --mark-tile: #f1f5f9;
+  --mark-ring: #1e293b;
+  --mark-stitch: #2563eb;
+}
+.tile {
+  fill: var(--mark-tile);
+}
+.ring {
+  fill: none;
+  stroke: var(--mark-ring);
+  stroke-width: 1.35;
+}
+.chain {
+  fill: none;
+  stroke: #ef4444;
+  stroke-width: 1.55;
+}
+.stitch line {
+  stroke: var(--mark-stitch);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}

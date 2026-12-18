@@ -1,8 +1,9 @@
 'use client';
 
-import { BookOpen, ChevronLeft, History, Keyboard, MessageSquare, Redo2, Save, Sparkles, Undo2 } from 'lucide-react';
+import { BookOpen, ChevronLeft, History, Info, Keyboard, MessageSquare, Redo2, Save, Sparkles, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { BrandMark } from '@/components/common/BrandMark';
 import { HelpMenu } from '@/components/common/HelpMenu';
 import { ProfileMenu } from '@/components/common/ProfileMenu';
 import { Button } from '@/components/ui/button';
@@ -75,9 +76,7 @@ export function Header(p: Props) {
           </Button>
         </Hint>
         <span className={styles.vsep} />
-        <span className={styles.logo} aria-hidden>
-          🧶
-        </span>
+        <BrandMark size={22} className={styles.logo} />
         <Input
           className="h-8 w-[320px] min-w-0 shrink text-ellipsis border-transparent bg-transparent px-2 text-[15px] font-bold shadow-none hover:border-input focus-visible:bg-background dark:bg-transparent"
           value={project.title}
@@ -148,6 +147,7 @@ export function Header(p: Props) {
             { icon: BookOpen, label: t('guide'), onSelect: p.onGuide },
             { icon: Sparkles, label: t('whatsNew'), shortcut: `v${LATEST_RELEASE.version}`, dot: p.newsDot, onSelect: p.onWhatsNew },
             { icon: MessageSquare, label: t('issue'), count: p.inquiryCount, countHint: t('issueNew'), onSelect: p.onIssue },
+            { icon: Info, label: t('about'), onSelect: () => p.onNavigate('/about') },
           ]}
         />
         <ProfileMenu

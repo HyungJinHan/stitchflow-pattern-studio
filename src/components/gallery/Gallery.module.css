@@ -27,8 +27,12 @@
   flex-wrap: wrap;
 }
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 800;
   font-size: 15px;
+  line-height: 1;
 }
 .sub {
   color: var(--muted);
