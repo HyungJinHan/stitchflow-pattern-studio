@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchShortcut } from './shortcuts';
-import { zoomFit, zoomStep, zoomWheel } from './zoom';
+import { zoomFit, zoomPinch, zoomStep, zoomWheel } from './zoom';
 
 const key = (code: string, o: Partial<{ ctrl: boolean; meta: boolean; shift: boolean }> = {}) => ({
   key: '', code, ctrlKey: !!o.ctrl, metaKey: !!o.meta, altKey: false, shiftKey: !!o.shift,
@@ -23,5 +23,13 @@ describe('도식 확대 · 축소 단축키', () => {
     expect(zoomWheel(1, -100)).toBeGreaterThan(1);
     expect(zoomWheel(1, 100)).toBeLessThan(1);
     expect(zoomFit(1048, 648, 500, 300)).toBe(2);
+  });
+
+  it('두 손가락: 벌린 만큼 키우고 한도 안에서', () => {
+    expect(zoomPinch(1, 1.5)).toBe(1.5);
+    expect(zoomPinch(1, 0.5)).toBe(0.5);
+    expect(zoomPinch(2, 3)).toBe(4);
+    expect(zoomPinch(1, 0.1)).toBe(0.5);
+    expect(zoomPinch(1.2, 1.03)).toBe(1.25);
   });
 });

@@ -40,6 +40,30 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.13.3',
+    date: '2026-12-18',
+    title: '폰에서 도식 확대 · 안내 줄 다듬기',
+    sections: [
+      {
+        kind: 'ui',
+        items: [
+          {
+            title: '도식 위 안내 줄',
+            text: '«기호 끌어 놓기» 와 «마우스» 로 나눠서 무엇을 하면 어떻게 되는지 알아보기 쉬워졌어요.',
+          },
+        ],
+      },
+      {
+        kind: 'fix',
+        items: [
+          {
+            text: '폰에서 두 손가락으로 벌리면 화면 전체가 커지던 것을, 도식만 커지게 고쳤어요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.13.2',
     date: '2026-12-18',
     title: '도식을 잡고 옮기기',
