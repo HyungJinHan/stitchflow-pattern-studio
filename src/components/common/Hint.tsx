@@ -8,8 +8,11 @@ interface Props {
   label: ReactNode;
   /** 단축키 표기 (흐리게 괄호로), 예: 'Ctrl+S' · '⌘S' */
   shortcut?: string;
-  /** 단축키가 여러 가지일 때: 이름 아래 줄마다 «키보드 Ctrl + +» 처럼 (12-18 형진님) */
-  ways?: { how: string; keys: string }[];
+  /**
+   * 단축키가 여러 가지일 때: 이름 아래 줄마다 «키보드 [Ctrl] + [+]» 처럼.
+   * 키는 단축키 창처럼 상자에 넣어 이음표 + 와 키 + 가 헷갈리지 않게 한다 (12-18 형진님)
+   */
+  ways?: { how: string; keys: string[] }[];
   /** 꺼진(disabled) 버튼은 마우스 이벤트를 받지 않아 span 으로 감싸서 띄운다 */
   wrap?: boolean;
   /**
@@ -48,7 +51,16 @@ export function Hint({ label, shortcut, ways, wrap, suppress = false, side = 'bo
             {ways.map((w) => (
               <span key={w.how} className="contents">
                 <span className="opacity-70">{w.how}</span>
-                <span>{w.keys}</span>
+                <span>
+                  {w.keys.map((k, i) => (
+                    <span key={i}>
+                      {i > 0 && <span className="mx-1 opacity-60">+</span>}
+                      <kbd className="inline-block min-w-[18px] rounded border border-white/30 border-b-2 bg-white/10 px-1 text-center font-sans text-[11px] leading-4">
+                        {k}
+                      </kbd>
+                    </span>
+                  ))}
+                </span>
               </span>
             ))}
           </span>
