@@ -27,15 +27,15 @@
   line-height: 16px;
   text-align: center;
 }
-/* 말풍선(어두운 바탕) */
+/* 말풍선: 바탕(bg-foreground)과 반대 색 상자라 키가 또렷하다 (12-18 형진님) */
 .dark .plus {
   color: inherit;
-  opacity: 0.6;
+  opacity: 0.7;
 }
 .dark kbd {
-  border-color: rgb(255 255 255 / 0.3);
-  background: rgb(255 255 255 / 0.1);
-  color: inherit;
+  border-color: color-mix(in srgb, var(--text) 25%, var(--panel));
+  background: var(--panel);
+  color: var(--text);
 }
 /* 단축키 창 */
 .large kbd {
