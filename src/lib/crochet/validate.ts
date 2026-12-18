@@ -126,9 +126,10 @@ export function validatePattern(
           messages.push(`이전 단은 ${avail}코인데 ${consumed}코를 뜨고 ${r.leave}코를 남긴다고 적었습니다 (${used - avail}코 초과).`);
         }
       } else {
-        // 같은 쪽으로 가는 단은 앞서 남겨 둔 코까지 이어서 뜰 수 있다
+        // 같은 쪽으로 가는 단은 앞서 남겨 둔 코까지 이어서 뜰 수 있다 (왕복이 아니면 쪽을 가리지 않고 콧수만 센다)
         const side = idx % 2;
-        const reach = shortRows ? pending.filter((p) => p.side === side).reduce((n, p) => n + p.n, 0) : 0;
+        const mine = (p: { side: number }) => !shortRows || p.side === side;
+        const reach = pending.filter(mine).reduce((n, p) => n + p.n, 0);
         if (consumed < avail) {
           bump('warn');
           messages.push(`이전 단 ${avail}코 중 ${consumed}코만 떴습니다 (${avail - consumed}코 남음).`);
@@ -143,7 +144,7 @@ export function validatePattern(
           // 남겨 둔 코를 가까운 것부터 쓴다
           let take = consumed - avail;
           for (let k = pending.length - 1; k >= 0 && take > 0; k--) {
-            if (pending[k].side !== side) continue;
+            if (!mine(pending[k])) continue;
             const use = Math.min(take, pending[k].n);
             pending[k].n -= use;
             take -= use;
@@ -180,8 +181,8 @@ export function validatePattern(
     }
 
     if (r.leave) {
-      if (shortRows) pending.push({ side: idx % 2, n: r.leave });
-      else {
+      pending.push({ side: idx % 2, n: r.leave });
+      if (!shortRows) {
         bump('warn');
         messages.push(leaveHint);
       }

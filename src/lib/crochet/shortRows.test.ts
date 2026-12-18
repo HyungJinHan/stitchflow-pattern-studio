@@ -39,6 +39,11 @@ describe('단 중간에서 돌아오기 «N코 남기고 돌아서기»', () => 
   it('왕복이 아니면 콧수만 세고 그림에 안 나온다고 알려 준다', () => {
     const rep = validatePattern(parsePattern(SR), { shape: 'flat', join: 'joined', flatDir: 'oneway' });
     expect(rep.rounds[1].messages.join()).toContain('«왕복» 에서만');
+    // 콧수는 그대로 센다: 남겨 둔 4코까지 이어 뜬 4단은 오류가 아니다 (12-18 형진님 확인)
+    for (const o of [{ shape: 'flat', join: 'joined', flatDir: 'oneway' }, { shape: 'flat', join: 'joined', flatDir: 'round' }, { shape: 'circle', join: 'joined' }] as const) {
+      const r = validatePattern(parsePattern(SR), o);
+      expect(r.rounds[3].status, JSON.stringify(o)).toBe('ok');
+    }
   });
 
   it('왕복 그림: 남긴 자리는 비우고, 4단은 남긴 4코까지 이어 뜬다', () => {
