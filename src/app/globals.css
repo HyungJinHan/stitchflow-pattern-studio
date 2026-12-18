@@ -133,7 +133,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Noto Sans KR', 'Segoe UI', Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
-  transition: background 0.2s, color 0.2s;
+  /* 배경을 서서히 바꾸지 않는다 — 맥 크롬이 스크롤바 길을 바뀌는 도중의 색으로 칠한 채 두는 문제 (12-18) */
 }
 
 /* base 층 — Tailwind 글꼴 클래스(font-mono 등)가 이기도록 */
