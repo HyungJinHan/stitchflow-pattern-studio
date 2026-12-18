@@ -128,8 +128,11 @@
   position: absolute;
   width: 34px;
   height: 34px;
-  opacity: 0.16;
+  opacity: 0.28;
   animation: drift 14s ease-in-out infinite;
+}
+:global(html[data-theme='dark']) .float svg {
+  opacity: 0.36; /* 어두운 바탕에서는 같은 진하기가 더 흐려 보여서 조금 더 */
 }
 @keyframes drift {
   0%,

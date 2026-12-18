@@ -16,8 +16,10 @@ import { useTranslations } from 'next-intl';
 
 /** 배경에 흐리게 떠다니는 기호 — [기호, 가로 %, 세로 %] (목업 10-②) */
 const FLOAT: [StitchId, number, number][] = [
-  ['sc', 8, 18], ['inc', 16, 70], ['dec', 24, 38], ['ch', 12, 86], ['hdc', 84, 14], ['sc', 90, 48],
-  ['inc', 78, 80], ['dec', 70, 30], ['ch', 92, 72], ['hdc', 30, 90], ['sc', 60, 10], ['inc', 40, 8],
+  ['sc', 6, 12], ['inc', 18, 6], ['dec', 30, 16], ['ch', 44, 7], ['hdc', 58, 12], ['sc', 72, 5], ['inc', 86, 14], ['dc', 95, 6],
+  ['ch', 4, 34], ['hdc', 16, 46], ['dec', 26, 30], ['sc', 78, 32], ['inc', 90, 40], ['ch', 96, 26],
+  ['dc', 8, 62], ['sc', 22, 72], ['inc', 12, 88], ['dec', 74, 66], ['ch', 88, 78], ['hdc', 94, 92],
+  ['sc', 34, 90], ['inc', 48, 95], ['dc', 62, 88], ['dec', 80, 94], ['ch', 28, 56], ['sc', 70, 50],
 ];
 
 export function LoginForm() {
@@ -33,8 +35,8 @@ export function LoginForm() {
       <ThemeToggle className={styles.themeCorner} />
       <div className={styles.float} aria-hidden>
         {FLOAT.map(([sym, x, y], i) => (
-          <svg key={i} viewBox="-14 -14 28 28" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(-i * 1.3).toFixed(1)}s` }}>
-            <StitchGlyph sym={sym} h={sym === 'hdc' ? 20 : 14} spread={14} />
+          <svg key={i} viewBox="-14 -14 28 28" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(-i * 0.9).toFixed(1)}s` }}>
+            <StitchGlyph sym={sym} h={sym === 'hdc' || sym === 'dc' ? 20 : 14} spread={14} />
           </svg>
         ))}
       </div>
