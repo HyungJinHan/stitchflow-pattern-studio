@@ -457,8 +457,8 @@
   .tourSticky {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    align-content: start;
-    padding-top: 12px;
+    /* 폰에서도 남은 화면 세로 가운데 (내용이 화면보다 길면 위에 붙여 잘리지 않게) */
+    align-content: safe center;
   }
   .cap h3,
   .tourStatic h3 {
