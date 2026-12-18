@@ -546,7 +546,10 @@
     "latest": "최신",
     "date": "{y}년 {m}월 {d}일",
     "more": "이전 소식 {count}개를 포함한 ",
-    "all": "전체 업데이트 내역은 GitHub 릴리스에서 볼 수 있어요 ›"
+    "all": "전체 업데이트 내역은 GitHub 릴리스에서 볼 수 있어요 ›",
+    "toastTitle": "v{version}로 업데이트됐어요",
+    "toastMore": "자세히",
+    "toastClose": "닫기"
   },
   "help": {
     "label": "도움말",
