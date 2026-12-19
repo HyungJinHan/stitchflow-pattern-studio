@@ -8,7 +8,7 @@ const OWNER = 'HyungJinHan';
 /** GitHub 공개 아바타 (프로필 사진을 바꾸면 따라 바뀜) — 사용자 번호 주소라 이름이 바뀌어도 유지된다. s=40: 작은 크기로 받기 */
 const AVATAR = 'https://avatars.githubusercontent.com/u/104360734?s=40&v=4';
 /** 함께하는 곳 «모닉손뜨개» — 워터마크 털실 공을 흰 배경 원형 아이콘으로 (public/brand/monic.png) */
-const PARTNER = { icon: '/brand/monic.png', href: 'https://www.instagram.com/jhs7304/' };
+const PARTNER = { icon: '/brand/monic.png', href: 'https://www.instagram.com/monique_1_hee/' };
 
 /** 눌러서 이동하는 이름 — 점선 밑줄 (올리면 실선) */
 const LINK = 'underline decoration-dotted decoration-from-font underline-offset-[3px] group-hover:decoration-solid';
