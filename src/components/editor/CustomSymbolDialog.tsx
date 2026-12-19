@@ -29,6 +29,7 @@ import {
   centerParts,
   snapGuides,
   roughBox,
+  extentOf,
   STROKE_HALF,
   type BoxOf,
   type LocalBox,
@@ -89,7 +90,6 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     });
     if (added) setMeasuredVersion((v) => v + 1);
   });
-  const [guide, setGuide] = useState<{ gx: boolean; gy: boolean } | null>(null);
   const drag = useRef<{ i: number; x0: number; y0: number; px: number; py: number; moved: boolean } | null>(null);
 
   /** 바꾸기 (되돌리기 기록을 남긴다) */
@@ -186,7 +186,6 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
       boxFor,
     );
     const { x, y } = g;
-    setGuide(g.gx || g.gy ? { gx: g.gx, gy: g.gy } : null);
     if (!d.moved) {
       if (x === draft.parts[d.i].x && y === draft.parts[d.i].y) return;
       history.current = [...history.current.slice(-49), draft];
@@ -196,7 +195,6 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   };
   const onPieceUp = () => {
     drag.current = null;
-    setGuide(null);
   };
 
   // 이름 겹침
@@ -245,6 +243,9 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   };
 
   const selPart = sel !== null ? draft.parts[sel] : null;
+  // 고른 조각이 가운데 · 바닥에 맞아 있으면 그 선을 진하게 (끌 때도, 맞춤 버튼 뒤에도)
+  const selExt = selPart && draft.kind === 'parts' ? extentOf(selPart, boxFor) : null;
+  const guide = selExt ? { gx: Math.abs((selExt.minX + selExt.maxX) / 2) < 0.15, gy: Math.abs(selExt.maxY - BASELINE) < 0.15 } : null;
   const legendText = draft.kind === 'letter' && draft.desc ? `${draft.name || '…'} · ${draft.desc}` : t('legendCounts', { name: draft.name || '…', a: draft.consume, b: draft.produce });
 
   return (
