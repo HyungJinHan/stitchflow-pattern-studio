@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { Project, ProjectData } from '@/lib/crochet/types';
 import { toProjectSummary } from '@/lib/crochet/summary';
 import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
+import { keepShowcase, splitShowcase, toShowcaseItem, type Showcase, type ShowcaseItem } from '@/lib/showcase';
 import type { PhotoResult, PhotoUpload, ProjectRepository, ProjectSummary } from './repository';
 
 const extOf = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
@@ -58,13 +59,10 @@ async function save(rows: Stored[]): Promise<void> {
   await fs.rename(tmp, DB);
 }
 
-const toProject = (r: Stored): Project => ({
-  id: r.id,
-  title: r.title,
-  data: r.data,
-  ...photoUrls(r.id, r.photo),
-  updatedAt: r.updatedAt,
-});
+const toProject = (r: Stored): Project => {
+  const { data, showcase } = splitShowcase(r.data);
+  return { id: r.id, title: r.title, data, ...photoUrls(r.id, r.photo), showcase, updatedAt: r.updatedAt };
+};
 
 export class FileRepository implements ProjectRepository {
   readonly kind = 'file' as const;
@@ -94,7 +92,7 @@ export class FileRepository implements ProjectRepository {
     const row = rows.find((x) => x.id === id);
     if (!row) return null;
     if (patch.title !== undefined) row.title = patch.title;
-    if (patch.data !== undefined) row.data = patch.data;
+    if (patch.data !== undefined) row.data = keepShowcase(patch.data, splitShowcase(row.data).showcase);
     row.updatedAt = new Date().toISOString();
     await save(rows);
     return toProject(row);
@@ -135,6 +133,23 @@ export class FileRepository implements ProjectRepository {
     await removeFiles(row.photo);
     row.photo = null;
     await save(rows);
+  }
+
+  async setShowcase(id: string, showcase: Showcase): Promise<Project | null> {
+    const rows = await load();
+    const row = rows.find((x) => x.id === id);
+    if (!row) return null;
+    row.data = keepShowcase(splitShowcase(row.data).data, showcase);
+    row.updatedAt = new Date().toISOString();
+    await save(rows);
+    return toProject(row);
+  }
+
+  async listShowcase(): Promise<ShowcaseItem[]> {
+    return (await load())
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map(toShowcaseItem)
+      .filter((x): x is ShowcaseItem => x !== null);
   }
 
   async ping(): Promise<void> {}

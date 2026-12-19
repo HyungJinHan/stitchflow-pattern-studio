@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SHOWCASE_INTRO_MAX } from './showcase';
 
 // API 요청 본문 검증 스키마 (클라이언트·서버 공용)
 
@@ -28,6 +29,11 @@ export const createProjectSchema = z.object({
 export const updateProjectSchema = z.object({
   title: z.string().min(1).max(100).optional(),
   data: projectDataSchema.optional(),
+});
+
+export const showcaseSchema = z.object({
+  on: z.boolean(),
+  intro: z.string().max(SHOWCASE_INTRO_MAX).default(''),
 });
 
 export const issueSchema = z.object({

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { apiTranslator } from '@/i18n/api';
 import { LOCALE_COOKIE } from '@/i18n/config';
+import { SHOP, SITE_URL } from '@/lib/site';
 import { authDisabled, SESSION_COOKIE, sessionSecret, verifySession } from '@/lib/server/session';
 
 /**
@@ -11,16 +12,29 @@ import { authDisabled, SESSION_COOKIE, sessionSecret, verifySession } from '@/li
  * 여기서는 쿠키 서명만 본다(빠름). 비밀번호 버전 대조(DB)는 API 의 requireUser 가 한다.
  * 로컬 개발에서 AUTH_DISABLED=true 면 통과 (운영에서는 무시).
  */
-const PUBLIC = ['/api/auth/login', '/api/auth/logout', '/api/health'];
+const PUBLIC = ['/api/auth/login', '/api/auth/logout', '/api/health', '/shop', '/api/shop'];
 /** 로그인 전에만 쓰는 화면 (로그인하면 작품 목록으로) */
 const GUEST = ['/login'];
 const CHANGE_PASSWORD = ['/account/password', '/api/auth/password', '/api/auth/me'];
 
 const match = (list: string[], p: string) => list.some((x) => p === x || p.startsWith(`${x}/`));
 
+/** 공방 사이트 주소(monique.co.kr)로 들어왔는가 */
+const isShopHost = (host: string | null) => !!host && SHOP.hosts.includes(host.split(':')[0].toLowerCase());
+
 export async function proxy(req: NextRequest) {
-  if (authDisabled()) return NextResponse.next();
   const { pathname } = req.nextUrl;
+  // 공방 사이트: 첫 주소는 공방 화면, 사진만 함께 열고 나머지 주소는 뜨개노트(stitch.monique.co.kr)로 보낸다
+  if (isShopHost(req.headers.get('host'))) {
+    if (pathname === '/') {
+      const url = req.nextUrl.clone();
+      url.pathname = '/shop';
+      return NextResponse.rewrite(url);
+    }
+    if (match(['/shop', '/api/shop'], pathname)) return NextResponse.next();
+    return NextResponse.redirect(new URL(pathname + req.nextUrl.search, SITE_URL));
+  }
+  if (authDisabled()) return NextResponse.next();
   if (match(PUBLIC, pathname)) return NextResponse.next();
 
   const secret = sessionSecret();

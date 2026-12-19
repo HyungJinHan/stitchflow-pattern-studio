@@ -246,7 +246,7 @@ export function Studio({ projectId }: { projectId: string }) {
           <aside className={styles.left}>
             {!wide && (
               <div className={styles.paneWork}>
-                <WorkCard project={project} onOpen={() => setPhotoOpen(true)} />
+                <WorkCard project={project} onOpen={() => setPhotoOpen(true)} onShowcase={(showcase) => store.setProject((cur) => (cur ? { ...cur, showcase } : cur))} />
               </div>
             )}
             {!wide && <PartsPanel

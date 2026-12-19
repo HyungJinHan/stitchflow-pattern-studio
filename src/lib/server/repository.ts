@@ -2,6 +2,7 @@ import 'server-only';
 import type { ProjectSummary } from '@/lib/crochet/summary';
 import type { Project, ProjectData } from '@/lib/crochet/types';
 import type { PhotoSize } from '@/lib/photo';
+import type { Showcase, ShowcaseItem } from '@/lib/showcase';
 import { hasSupabase } from './env';
 import { FileRepository } from './repository.file';
 import { SupabaseRepository } from './repository.supabase';
@@ -35,6 +36,10 @@ export interface ProjectRepository {
   /** size='thumb' 인데 썸네일이 없으면 원본을 준다 */
   getPhoto(id: string, size?: PhotoSize): Promise<PhotoResult | null>;
   removePhoto(id: string): Promise<void>;
+  /** 공방 사이트에 보이기 켜고 끄기 · 짧은 소개 */
+  setShowcase(id: string, showcase: Showcase): Promise<Project | null>;
+  /** 공방 사이트에 나갈 작품 (켰고 사진이 있는 것, 최근 고친 순) */
+  listShowcase(): Promise<ShowcaseItem[]>;
   ping(): Promise<void>;
 }
 
