@@ -29,6 +29,7 @@ import {
   centerParts,
   snapGuides,
   roughBox,
+  STROKE_HALF,
   type BoxOf,
   type LocalBox,
 } from '@/lib/crochet/custom';
@@ -56,8 +57,8 @@ const VIEW = 16;
 
 /** 그려진 모양은 기호 종류 · 사슬 수로만 달라진다 */
 const boxKey = (p: CustomPart) => `${p.sym}:${p.n ?? 1}`;
-/** 선택 테두리 여백 (선 굵기만큼) */
-const PAD = 1;
+/** 선택 테두리 여백 */
+const PAD = 0.4;
 
 /** 내 기호 만들기 · 고치기 창 (목업 16) */
 export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose, onSave }: Props) {
@@ -82,7 +83,8 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
       if (!part || !glyph || measured.current.has(boxKey(part))) return;
       const bb = glyph.getBBox();
       if (!bb.width && !bb.height) return;
-      measured.current.set(boxKey(part), { x: bb.x, y: bb.y, w: bb.width, h: bb.height });
+      // getBBox 는 선 가운데까지만 잰다 → 선 굵기 절반을 더해 눈에 보이는 테두리로
+      measured.current.set(boxKey(part), { x: bb.x - STROKE_HALF, y: bb.y - STROKE_HALF, w: bb.width + STROKE_HALF * 2, h: bb.height + STROKE_HALF * 2 });
       added = true;
     });
     if (added) setMeasuredVersion((v) => v + 1);

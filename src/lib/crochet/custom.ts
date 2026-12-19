@@ -160,10 +160,13 @@ export interface LocalBox {
 }
 export type BoxOf = (p: CustomPart) => LocalBox;
 
-/** 재지 못했을 때의 어림 (가운데 기준) */
+/** 기호 선 굵기의 절반 — 둥근 끝이 이만큼 더 나온다 (StitchGlyph SW 1.7) */
+export const STROKE_HALF = 0.85;
+
+/** 재지 못했을 때의 어림 (가운데 기준, 선 굵기 포함) */
 export const roughBox: BoxOf = (p) => {
   const { w, h } = sizeOf({ ...p, scale: 1 });
-  return { x: -w / 2, y: -h / 2, w, h };
+  return { x: -w / 2 - STROKE_HALF, y: -h / 2 - STROKE_HALF, w: w + STROKE_HALF * 2, h: h + STROKE_HALF * 2 };
 };
 
 /** 크기 · 뒤집기 · 기울기 · 자리를 모두 넣은 실제 차지 범위 */
@@ -185,8 +188,8 @@ export function extentOf(p: CustomPart, boxOf: BoxOf = roughBox): { minX: number
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
 }
 
-/** 바닥선: 보통 기호(18)를 가운데에 두었을 때 아래 끝 (목업 18) */
-export const BASELINE = 9;
+/** 바닥선: 보통 기호(18)를 가운데에 두었을 때 눈에 보이는 아래 끝 (선 끝 둥근 부분까지, 목업 18) */
+export const BASELINE = 9 + STROKE_HALF;
 
 /** 조각 맞춤 (목업 18): 좌우 가운데 · 위아래 가운데 · 바닥 — 그려진 모양 기준 */
 export function alignPart(p: CustomPart, how: 'x' | 'y' | 'base', boxOf: BoxOf = roughBox): CustomPart {
