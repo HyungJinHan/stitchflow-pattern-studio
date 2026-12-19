@@ -13,6 +13,10 @@
   -webkit-font-smoothing: antialiased;
   color-scheme: light;
 }
+/* 위 메뉴 «작품» · «공방 이야기» 를 누르면 부드럽게 내려가게 (소개 화면과 같은 방식) */
+:global(html):has(.page) {
+  scroll-behavior: smooth;
+}
 .page a {
   color: inherit;
   text-decoration: none;
@@ -412,6 +416,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :global(html):has(.page) {
+    scroll-behavior: auto;
+  }
   .card .photo {
     transition: none;
   }
