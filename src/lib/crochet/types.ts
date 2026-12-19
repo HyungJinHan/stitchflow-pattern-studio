@@ -1,11 +1,17 @@
 import type { Showcase } from '@/lib/showcase';
-export type StitchId =
+/** 앱에 들어 있는 기호 */
+export type BuiltinId =
   | 'ch' | 'sl' | 'sc' | 'hdc' | 'dc' | 'tr'
   | 'inc' | 'inc3' | 'dec' | 'sc3tog'
   | 'hdc_inc' | 'hdc_dec' | 'dc_inc' | 'dc_dec'
   | 'dc_inc3' | 'dc3tog' | 'rsc' | 'fpdc' | 'bpdc' | 'fpdc_inc' | 'bpdc_inc' | 'fpdc_x' | 'bpdc_x'
   | 'hdc_bob3' | 'hdc_bob4' | 'dc_bob3' | 'dc_bob4' | 'dc_bob5' | 'hdc_pop4' | 'hdc_pop5' | 'dc_pop4' | 'dc_pop5'
   | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'shell_ch' | 'pine7' | 'dc_v';
+
+/** 형진님이 직접 만든 기호 (내 기호) — «u_» 로 시작 */
+export type CustomId = `u_${string}`;
+
+export type StitchId = BuiltinId | CustomId;
 
 /** 이랑뜨기: 뒷이랑(back) / 앞이랑(front) */
 export type LoopMod = 'back' | 'front';
@@ -145,6 +151,43 @@ export interface Part {
 export interface ProjectData {
   parts: Part[];
   activePartId: string;
+  /** 이 작품에 쓴 내 기호의 복사본 — 내 기호 목록에서 지워도 도식이 깨지지 않게 (저장할 때 채운다) */
+  symbols?: CustomSymbol[];
+}
+
+/** 내 기호의 조각 하나 — 앱 기호를 옮기고 · 키우고 · 돌려서 붙인다 (좌표는 기호 칸 30×30 기준, 가운데 0) */
+export interface CustomPart {
+  sym: BuiltinId;
+  /** 사슬처럼 같은 조각을 세로로 몇 개 쌓는지 (기본 1) */
+  n?: number;
+  x: number;
+  y: number;
+  /** 크기 (1 = 100%) */
+  scale: number;
+  /** 기울기 (도) */
+  rot: number;
+  /** 좌우 뒤집기 */
+  flip?: boolean;
+}
+
+/** 내 기호 (조합 기호) */
+export interface CustomSymbol {
+  id: CustomId;
+  name: string;
+  /** 서술형 도안 · 기호 목록에 쓰는 짧은 이름 */
+  short: string;
+  /** parts = 기호 붙이기, letter = 원 안 글자 */
+  kind: 'parts' | 'letter';
+  /** 앞에 있는 조각이 아래(먼저 그림) */
+  parts: CustomPart[];
+  letter?: string;
+  /** 범례에 나오는 설명 */
+  desc?: string;
+  consume: number;
+  produce: number;
+  height: number;
+  /** 기호 목록 분류: '' = 내 기호, 앱 분류 id (basic …), 또는 «cat:이름» = 직접 만든 분류 */
+  group: string;
 }
 
 export interface Project {

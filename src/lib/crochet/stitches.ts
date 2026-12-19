@@ -1,4 +1,4 @@
-import type { StitchId, StitchToken } from './types';
+import type { BuiltinId, CustomId, StitchId, StitchToken } from './types';
 
 export interface StitchInfo {
   name: string;
@@ -20,6 +20,7 @@ export interface StitchInfo {
 // counted : 단 콧수 합계에 포함되는지 (사슬·빼뜨기는 구조용이라 제외)
 // spaces  : 코 안의 사슬 공간 (사슬 조개뜨기 가운데 사슬 1 처럼)
 
+/** 앱 기호 + 등록된 내 기호 (registerCustomEntries 가 «u_…» 칸을 채운다) */
 export const STITCHES: Record<StitchId, StitchInfo> = {
   ch:     { name: '사슬뜨기',           short: '사슬',   label: '○',  consume: 0, produce: 1, height: 1, counted: false },
   sl:     { name: '빼뜨기',             short: '빼뜨기', label: '●',  consume: 1, produce: 1, height: 0, counted: false },
@@ -84,16 +85,20 @@ export interface StitchGroup {
   syms: StitchId[];
 }
 
+// 순서 = 기호 목록 순서 (내 기호 만들기 목업 16: 기본 → 늘리기 · 줄이기 → 걸어뜨기 → 교차뜨기 → 구슬 · 팝콘 → 무늬 · 장식)
 export const STITCH_GROUPS: StitchGroup[] = [
   { id: 'basic', title: '기본', syms: ['sc', 'hdc', 'dc', 'tr', 'ch', 'sl', 'rsc', 'sk'] },
   { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'sc3tog', 'hdc_inc', 'hdc_dec', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog'] },
-  { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob3', 'hdc_bob4', 'dc_bob3', 'dc_bob4', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop4', 'dc_pop5'] },
   { id: 'post', title: '걸어뜨기', syms: ['fpdc', 'bpdc', 'fpdc_inc', 'bpdc_inc', 'fpdc_x', 'bpdc_x'] },
-  { id: 'pattern', title: '무늬 · 장식', syms: ['dc_v', 'shell5', 'shell_ch', 'pine7', 'xdc', 'picot', 'picot_sl'] },
+  { id: 'cross', title: '교차뜨기', syms: ['xdc'] },
+  { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob3', 'hdc_bob4', 'dc_bob3', 'dc_bob4', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop4', 'dc_pop5'] },
+  { id: 'pattern', title: '무늬 · 장식', syms: ['dc_v', 'shell5', 'shell_ch', 'pine7', 'picot', 'picot_sl'] },
 ];
 
-/** 전체 기호 (분류 순서) */
-export const ALL_SYMS: StitchId[] = STITCH_GROUPS.flatMap((g) => g.syms);
+/** 전체 앱 기호 (분류 순서) */
+export const ALL_SYMS: BuiltinId[] = STITCH_GROUPS.flatMap((g) => g.syms as BuiltinId[]);
+
+const groupSyms = (id: string) => STITCH_GROUPS.find((g) => g.id === id)?.syms ?? [];
 
 /**
  * 도안 기호를 클릭할 때 바뀌는 순서 — 같은 순환 안에서만 돈다.
@@ -101,9 +106,9 @@ export const ALL_SYMS: StitchId[] = STITCH_GROUPS.flatMap((g) => g.syms);
  */
 const CYCLES: StitchId[][] = [
   ['sc', 'inc', 'dec', 'hdc', 'hdc_inc', 'dc', 'dc_inc', 'inc3', 'hdc_dec', 'dc_dec', 'tr', 'ch', 'sl', 'dc_inc3', 'dc3tog', 'rsc', 'sk', 'sc3tog'],
-  STITCH_GROUPS[2].syms,
-  STITCH_GROUPS[3].syms,
-  STITCH_GROUPS[4].syms,
+  groupSyms('cluster'),
+  groupSyms('post'),
+  [...groupSyms('pattern'), ...groupSyms('cross')],
 ];
 
 export function nextStitch(sym: StitchId): StitchId {
@@ -119,7 +124,7 @@ export function glyphHeight(sym: StitchId, small = false): number {
 
 // 서술형 텍스트 → 기호 키. 긴 이름부터 매칭해야 '짧은뜨기 늘리기'가 '짧은뜨기'로 잘못 잡히지 않는다.
 // 공백을 제거한 문자열 기준으로 비교한다.
-const ALIASES: [string, StitchId][] = [
+const BUILTIN_ALIASES: [string, StitchId][] = [
   // «1길 · 2길» 표기 (일본식 책) — 12-14
   ['2길긴뜨기', 'tr'], ['1길긴뜨기', 'dc'],
   ['1길긴뜨기1코늘려뜨기', 'dc_inc'], ['1길긴뜨기늘려뜨기', 'dc_inc'], ['한길긴뜨기1코늘려뜨기', 'dc_inc'],
@@ -178,7 +183,48 @@ const ALIASES: [string, StitchId][] = [
   ['사슬뜨기', 'ch'], ['사슬', 'ch'], ['ch', 'ch'],
   ['빼뜨기', 'sl'], ['빼기', 'sl'], ['sl', 'sl'], ['slst', 'sl'],
 ];
-ALIASES.sort((a, b) => b[0].length - a[0].length);
+BUILTIN_ALIASES.sort((a, b) => b[0].length - a[0].length);
+/** 앱 이름 + 내 기호 이름 (내 기호를 등록할 때마다 다시 만든다) */
+let ALIASES: [string, StitchId][] = BUILTIN_ALIASES;
+/** 내 기호를 등록할 때마다 1씩 — 파서의 정규식 · 화면 계산이 다시 만들어지게 */
+let customVersion = 0;
+
+export function symbolsVersion(): number {
+  return customVersion;
+}
+
+/** 앱에 들어 있는 기호인지 */
+export function isBuiltin(sym: string): sym is BuiltinId {
+  return !sym.startsWith('u_') && sym in STITCHES;
+}
+
+/** 이 낱말이 앱 기호 이름으로 이미 쓰이는지 (공백 · 대소문자 무시) */
+export function builtinAliasOf(word: string): StitchId | null {
+  const w = word.replace(/\s+/g, '').toLowerCase();
+  for (const [a, sym] of BUILTIN_ALIASES) if (a === w) return sym;
+  return null;
+}
+
+/**
+ * 내 기호를 기호 표 · 서술형 이름에 등록한다 (전에 등록한 내 기호는 모두 바뀐다).
+ * 앞에 있는 것이 이름을 먼저 차지한다. 앱 기호 이름과 겹치는 이름은 읽지 않는다.
+ */
+export function registerCustomEntries(entries: { id: CustomId; info: StitchInfo; names: string[] }[]): void {
+  for (const k of Object.keys(STITCHES)) if (k.startsWith('u_')) delete STITCHES[k as CustomId];
+  const extra: [string, StitchId][] = [];
+  const taken = new Set(BUILTIN_ALIASES.map(([a]) => a));
+  for (const e of entries) {
+    STITCHES[e.id] = e.info;
+    for (const n of e.names) {
+      const w = n.replace(/\s+/g, '').toLowerCase();
+      if (!w || taken.has(w)) continue;
+      taken.add(w);
+      extra.push([w, e.id]);
+    }
+  }
+  ALIASES = [...BUILTIN_ALIASES, ...extra].sort((a, b) => b[0].length - a[0].length);
+  customVersion++;
+}
 
 export function aliasPattern(): string {
   // 정규식 alternation (공백 허용: 글자 사이 \s*)

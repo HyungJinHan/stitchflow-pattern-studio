@@ -5,6 +5,8 @@ import { api, ApiError, type AppConfig, type ProjectSummary } from '@/lib/client
 import { defaultProjectData } from '@/lib/crochet/presets';
 import { alignRingStarts, applyPartPatch } from '@/lib/crochet/ringStart';
 import type { Part, Project, ProjectData } from '@/lib/crochet/types';
+import { usedCustomSymbols } from '@/lib/crochet/custom';
+import { reloadSymbols } from '@/hooks/useCustomSymbols';
 import { oneAtATime } from '@/lib/client/oneAtATime';
 import { hasChanges } from '@/lib/client/unsaved';
 import { useTranslations } from 'next-intl';
@@ -52,7 +54,11 @@ export function useProjectStore(projectIdParam: string) {
     pending.current = null;
     setSaveState('saving');
     try {
-      const res = await api.updateProject(id, patch);
+      // 이 작품에 쓴 내 기호를 함께 저장한다 (목록에서 지워도 도식이 깨지지 않게)
+      const symbols = patch.data ? usedCustomSymbols(patch.data) : [];
+      const send = patch.data ? { ...patch, data: { ...patch.data, symbols: symbols.length ? symbols : undefined } } : patch;
+      const res = await api.updateProject(id, send);
+      if (patch.data) void reloadSymbols();
       waitOnline.current = false;
       if (saved.current) saved.current = { title: res.title, data: patch.data ?? saved.current.data };
       const more = pending.current !== null;

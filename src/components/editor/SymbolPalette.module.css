@@ -134,3 +134,103 @@
   line-height: 1.5;
   color: var(--muted);
 }
+
+/* 내 기호: 칸 오른쪽 위 ★ (목업 16) */
+.item {
+  position: relative;
+}
+.star {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  font-size: 10px;
+  font-style: normal;
+  color: #f59e0b;
+}
+.make {
+  grid-column: 1 / -1;
+  flex-shrink: 0;
+  border: 1.5px dashed var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.make:hover {
+  background: var(--accent-soft);
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+.mSearch {
+  margin: 0 8px 6px;
+  padding: 6px 10px;
+}
+.search.mSearch input {
+  font-size: 16px; /* 아이폰 확대 방지 */
+}
+.search[data-on] {
+  border-color: var(--accent);
+}
+.search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+.search button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 2px;
+}
+.menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 170px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+}
+.menu button {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.menu button:hover {
+  background: var(--accent-soft);
+}
+.menu hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
+.danger {
+  color: #dc2626 !important;
+}

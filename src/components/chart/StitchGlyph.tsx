@@ -1,4 +1,5 @@
-import type { LoopMod, StitchId } from '@/lib/crochet/types';
+import { customOf, isCustom } from '@/lib/crochet/custom';
+import type { CustomPart, CustomSymbol, LoopMod, StitchId } from '@/lib/crochet/types';
 
 interface Props {
   sym: StitchId;
@@ -30,6 +31,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       </g>
     );
   }
+  if (isCustom(sym)) return <CustomGlyph symbol={customOf(sym)} h={h} color={color} />;
   const sp = spread / 2;
   const line = (x1: number, y1: number, x2: number, y2: number, k?: string | number) => (
     <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={SW} strokeLinecap="round" />
@@ -347,5 +349,54 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
         <path d={`M-5,${base + 5} Q0,${base} 5,${base + 5}`} fill="none" stroke={color} strokeWidth={1.3} />
       )}
     </>
+  );
+}
+
+/** 내 기호 조각 하나의 세로 길이 (기호 칸 30 기준) */
+export function partHeight(p: Pick<CustomPart, 'sym' | 'n'>): number {
+  if (p.sym === 'ch') return 6.5 * Math.max(1, p.n ?? 1);
+  return p.sym === 'sl' || p.sym === 'sk' ? 8 : 18;
+}
+
+/** 내 기호 조각 하나 (만들기 창의 미리보기도 같이 쓴다) */
+export function CustomPartGlyph({ part, color = 'currentColor' }: { part: CustomPart; color?: string }) {
+  const sx = part.scale * (part.flip ? -1 : 1);
+  return (
+    <g transform={`translate(${part.x} ${part.y}) rotate(${part.rot}) scale(${sx} ${part.scale})`}>
+      {part.sym === 'ch' ? (
+        <StitchGlyph sym="ch" standing={Math.max(1, part.n ?? 1)} h={partHeight(part)} color={color} />
+      ) : (
+        <StitchGlyph sym={part.sym} h={partHeight(part)} color={color} />
+      )}
+    </g>
+  );
+}
+
+/**
+ * 내 기호 — 조각을 붙인 모양 또는 원 안 글자. 좌표는 기호 칸(30×30, h=18) 기준이라 h 에 맞춰 늘린다.
+ * 목록 · 작품에서 모두 지워져 모양을 모르면 «?» 를 그린다.
+ */
+export function CustomGlyph({ symbol, h = 18, color = 'currentColor', fitWidth = true }: { symbol: CustomSymbol | null; h?: number; color?: string; fitWidth?: boolean }) {
+  const k = h / 18;
+  if (!symbol || symbol.kind === 'letter' || symbol.parts.length === 0) {
+    const text = symbol ? (symbol.kind === 'letter' ? symbol.letter || '?' : symbol.short.slice(0, 1)) : '?';
+    return (
+      <g transform={`scale(${k})`}>
+        <circle r={8.5} fill="none" stroke={color} strokeWidth={1.4} />
+        <text y={text.length > 1 ? 3.6 : 4.2} textAnchor="middle" fontSize={text.length > 1 ? 9 : 11.5} fontWeight={700} fill={color} style={{ fontFamily: 'inherit' }}>
+          {text}
+        </text>
+      </g>
+    );
+  }
+  // 도식 칸보다 넓으면 줄인다 (앱 기호의 늘리기 폭 정도까지)
+  const half = Math.max(...symbol.parts.map((p) => Math.abs(p.x) + (p.sym === 'ch' ? 3.6 : 6) * p.scale));
+  const fit = fitWidth && half > 8 ? 8 / half : 1;
+  return (
+    <g transform={`scale(${k * fit})`}>
+      {symbol.parts.map((p, i) => (
+        <CustomPartGlyph key={i} part={p} color={color} />
+      ))}
+    </g>
   );
 }

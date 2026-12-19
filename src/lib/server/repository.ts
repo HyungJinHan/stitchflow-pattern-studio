@@ -1,6 +1,6 @@
 import 'server-only';
 import type { ProjectSummary } from '@/lib/crochet/summary';
-import type { Project, ProjectData } from '@/lib/crochet/types';
+import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import type { PhotoSize } from '@/lib/photo';
 import type { Showcase, ShowcaseItem } from '@/lib/showcase';
 import { hasSupabase } from './env';
@@ -41,6 +41,27 @@ export interface ProjectRepository {
   /** 공방 사이트에 나갈 작품 (켰고 사진이 있는 것, 최근 고친 순) */
   listShowcase(): Promise<ShowcaseItem[]>;
   ping(): Promise<void>;
+  /** 내 기호 목록 (만든 순) — 모든 작품에서 쓴다 */
+  listSymbols(): Promise<CustomSymbol[]>;
+  /** 내 기호 만들기 · 고치기 (같은 id 면 덮어쓴다) */
+  saveSymbol(symbol: CustomSymbol): Promise<CustomSymbol>;
+  removeSymbol(id: string): Promise<void>;
+  /** 내 기호마다 그 기호를 쓰는 작품 제목 (저장된 작품의 복사본 기준) */
+  symbolUsage(): Promise<Record<string, string[]>>;
+}
+
+/** DB 에 내 기호 표가 아직 없을 때 (마이그레이션 0003 전) */
+export class SymbolsTableMissing extends Error {
+  constructor() {
+    super('symbolsTableMissing');
+  }
+}
+
+/** 작품 복사본(symbols)으로 쓰는 곳을 센다 */
+export function usageOf(rows: { title: string; symbols?: { id: string }[] | null }[]): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const r of rows) for (const s of r.symbols ?? []) (out[s.id] ??= []).push(r.title);
+  return out;
 }
 
 let instance: ProjectRepository | null = null;
