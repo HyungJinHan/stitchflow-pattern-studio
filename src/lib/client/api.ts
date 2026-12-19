@@ -60,6 +60,8 @@ export const api = {
     if (thumb) form.append('thumb', thumb, 'thumb.jpg');
     return request<Project>(`/api/projects/${id}/photo`, { method: 'POST', body: form });
   },
+  setShowcase: (id: string, showcase: { on: boolean; intro: string }) =>
+    request<Project>(`/api/projects/${id}/showcase`, json('PUT', showcase)),
   deletePhoto: (id: string) => request<Project>(`/api/projects/${id}/photo`, { method: 'DELETE' }),
   listIssues: () => request<{ repo: string | null; api: boolean; issues: IssueSummary[]; error: string | null }>('/api/issues'),
   createIssue: (input: IssueInput) =>

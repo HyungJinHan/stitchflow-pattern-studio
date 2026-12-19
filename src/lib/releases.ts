@@ -40,6 +40,34 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.14.0',
+    date: '2026-12-19',
+    title: '공방 사이트 열기',
+    sections: [
+      {
+        kind: 'new',
+        items: [
+          {
+            title: '공방 사이트 (monique.co.kr)',
+            text: '모닉손뜨개 소개와 완성 작품을 모아 보여 주는 공방 사이트가 생겼어요. 누구나 로그인 없이 볼 수 있어요.',
+          },
+          {
+            title: '공방 사이트에 보이기',
+            text: '작품 화면의 완성 사진 아래 스위치를 켜면 그 작품이 공방 사이트에 올라가요. 사진 · 이름 · 짧은 소개만 나가고 도안은 나가지 않아요. 사진 속 촬영 위치 같은 정보는 지워서 보여 줘요.',
+          },
+        ],
+      },
+      {
+        kind: 'fix',
+        items: [
+          {
+            text: '화면 아래 «모닉손뜨개» 인스타그램 주소를 새 계정(monique_1_hee)으로 바꿨어요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.13.3',
     date: '2026-12-18',
     title: '폰에서 도식 확대 · 안내 줄 다듬기',

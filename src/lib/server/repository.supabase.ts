@@ -4,6 +4,7 @@ import { toProjectSummary } from '@/lib/crochet/summary';
 import type { Project, ProjectData } from '@/lib/crochet/types';
 import { env } from './env';
 import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
+import { keepShowcase, splitShowcase, toShowcaseItem, type Showcase, type ShowcaseItem } from '@/lib/showcase';
 import type { PhotoResult, PhotoUpload, ProjectRepository, ProjectSummary } from './repository';
 
 /** Vercel 함수 응답 한도(4.5MB)보다 큰 예전 사진은 signed URL 로 넘긴다 */
@@ -18,13 +19,10 @@ interface Row {
   updated_at: string;
 }
 
-const toProject = (r: Row): Project => ({
-  id: r.id,
-  title: r.title,
-  data: r.data,
-  ...photoUrls(r.id, r.photo_path),
-  updatedAt: r.updated_at,
-});
+const toProject = (r: Row): Project => {
+  const { data, showcase } = splitShowcase(r.data);
+  return { id: r.id, title: r.title, data, ...photoUrls(r.id, r.photo_path), showcase, updatedAt: r.updated_at };
+};
 
 /**
  * Supabase(Postgres) 저장소.
@@ -62,6 +60,11 @@ export class SupabaseRepository implements ProjectRepository {
   }
 
   async update(id: string, patch: { title?: string; data?: ProjectData }): Promise<Project | null> {
+    if (patch.data) {
+      // 도안 저장은 공방 사이트 설정을 건드리지 않는다 — 저장돼 있던 값을 그대로 붙인다
+      const showcase = await this.showcaseOf(id);
+      patch = { ...patch, data: keepShowcase(patch.data, showcase) };
+    }
     const { data: row, error } = await this.db.from('projects').update(patch).eq('id', id).select('*').maybeSingle();
     if (error) throw error;
     return row ? toProject(row as Row) : null;
@@ -130,6 +133,35 @@ export class SupabaseRepository implements ProjectRepository {
   async removePhoto(id: string): Promise<void> {
     await this.removeFiles(await this.photoPath(id));
     await this.db.from('projects').update({ photo_path: null }).eq('id', id);
+  }
+
+  private async showcaseOf(id: string): Promise<Showcase | null> {
+    const { data, error } = await this.db.from('projects').select('showcase:data->showcase').eq('id', id).maybeSingle();
+    if (error) throw error;
+    return (data as { showcase: Showcase | null } | null)?.showcase ?? null;
+  }
+
+  async setShowcase(id: string, showcase: Showcase): Promise<Project | null> {
+    const { data: cur, error } = await this.db.from('projects').select('data').eq('id', id).maybeSingle();
+    if (error) throw error;
+    if (!cur) return null;
+    const data = keepShowcase(splitShowcase((cur as { data: ProjectData }).data).data, showcase);
+    const { data: row, error: e2 } = await this.db.from('projects').update({ data }).eq('id', id).select('*').maybeSingle();
+    if (e2) throw e2;
+    return row ? toProject(row as Row) : null;
+  }
+
+  async listShowcase(): Promise<ShowcaseItem[]> {
+    const { data, error } = await this.db
+      .from('projects')
+      .select('id,title,data,photo_path,updated_at')
+      .eq('data->showcase->>on', 'true')
+      .not('photo_path', 'is', null)
+      .order('updated_at', { ascending: false });
+    if (error) throw error;
+    return ((data ?? []) as Row[])
+      .map((r) => toShowcaseItem({ id: r.id, title: r.title, data: r.data, photo: r.photo_path, updatedAt: r.updated_at }))
+      .filter((x): x is ShowcaseItem => x !== null);
   }
 
   async ping(): Promise<void> {

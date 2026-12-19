@@ -84,7 +84,18 @@
     "hasPhoto": "도안 인쇄 때 함께 나와요",
     "noPhoto": "아직 사진이 없어요",
     "view": "보기 · 바꾸기",
-    "upload": "사진 올리기"
+    "upload": "사진 올리기",
+    "showcase": "공방 사이트에 보이기",
+    "showcaseHelp": "monique.co.kr 작품 모음에 사진 · 이름 · 짧은 소개만 나와요. 도안은 나오지 않아요.",
+    "showcaseNeedPhoto": "완성 사진을 올리면 켤 수 있어요.",
+    "showcaseIntro": "짧은 소개",
+    "showcaseIntroHint": "(선택 · {max}자)",
+    "showcaseIntroPlaceholder": "예) 여름에 들기 좋은 면사 바구니 가방",
+    "showcaseView": "공방 사이트에서 보기",
+    "showcaseOn": "공방 사이트에 보여요",
+    "showcaseOff": "공방 사이트에서 내렸어요",
+    "showcaseSaved": "소개를 저장했어요",
+    "showcaseFail": "공방 사이트 설정을 저장하지 못했어요"
   },
   "offline": {
     "back": "다시 연결됐어요. 고친 내용을 저장할게요.",
@@ -539,7 +550,18 @@
     "delete": "사진 삭제",
     "uploading": "올리는 중…",
     "replace": "사진 바꾸기",
-    "upload": "사진 올리기"
+    "upload": "사진 올리기",
+    "showcase": "공방 사이트에 보이기",
+    "showcaseHelp": "monique.co.kr 작품 모음에 사진 · 이름 · 짧은 소개만 나와요. 도안은 나오지 않아요.",
+    "showcaseNeedPhoto": "완성 사진을 올리면 켤 수 있어요.",
+    "showcaseIntro": "짧은 소개",
+    "showcaseIntroHint": "(선택 · {max}자)",
+    "showcaseIntroPlaceholder": "예) 여름에 들기 좋은 면사 바구니 가방",
+    "showcaseView": "공방 사이트에서 보기",
+    "showcaseOn": "공방 사이트에 보여요",
+    "showcaseOff": "공방 사이트에서 내렸어요",
+    "showcaseSaved": "소개를 저장했어요",
+    "showcaseFail": "공방 사이트 설정을 저장하지 못했어요"
   },
   "news": {
     "title": "새 소식",
@@ -665,7 +687,8 @@
     "photoSize": "5MB 이하 사진만 올릴 수 있습니다.",
     "thumbType": "썸네일 형식이 올바르지 않습니다.",
     "thumbSize": "썸네일이 너무 큽니다.",
-    "issueNotFound": "문의를 찾을 수 없습니다."
+    "issueNotFound": "문의를 찾을 수 없습니다.",
+    "showcaseNeedsPhoto": "완성 사진을 먼저 올려 주세요."
   },
   "landing": {
     "brand": "뜨개노트",

@@ -1,3 +1,4 @@
+import type { Showcase } from '@/lib/showcase';
 export type StitchId =
   | 'ch' | 'sl' | 'sc' | 'hdc' | 'dc' | 'tr'
   | 'inc' | 'inc3' | 'dec' | 'sc3tog'
@@ -153,5 +154,7 @@ export interface Project {
   photoUrl: string | null;
   /** 목록 카드용 작은 사진 (없으면 photoUrl 과 같다) */
   thumbUrl?: string | null;
+  /** 공방 사이트에 보이기 (켠 적 없으면 null) */
+  showcase?: Showcase | null;
   updatedAt: string;
 }
