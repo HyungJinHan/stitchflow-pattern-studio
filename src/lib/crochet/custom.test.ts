@@ -97,6 +97,11 @@ describe('맞춤 (목업 18)', () => {
     expect(alignPart(dc, 'base').y).toBe(0);
     expect(alignPart({ ...dc, sym: 'sl' }, 'base').y).toBe(5);
   });
+  it('기울여도 실제 아래 끝을 바닥에 맞춘다', () => {
+    // 한길(폭 10 · 높이 18)을 90° 눕히면 높이가 10 → 가운데가 바닥에서 5 위
+    expect(alignPart({ ...dc, rot: 90 }, 'base').y).toBe(4);
+    expect(alignPart({ ...dc, rot: 30 }, 'base').y).toBeLessThan(0);
+  });
   it('전체 가운데로는 간격을 지킨다', () => {
     const out = centerParts([{ ...dc, x: 2 }, { ...dc, x: 12 }]);
     expect(out.map((p) => p.x)).toEqual([-5, 5]);
