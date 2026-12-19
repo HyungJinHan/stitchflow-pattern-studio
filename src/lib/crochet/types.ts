@@ -2,7 +2,7 @@ export type StitchId =
   | 'ch' | 'sl' | 'sc' | 'hdc' | 'dc' | 'tr'
   | 'inc' | 'inc3' | 'dec' | 'sc3tog'
   | 'hdc_inc' | 'hdc_dec' | 'dc_inc' | 'dc_dec'
-  | 'dc_inc3' | 'dc3tog' | 'rsc' | 'fpdc' | 'bpdc' | 'fpdc_inc' | 'bpdc_inc'
+  | 'dc_inc3' | 'dc3tog' | 'rsc' | 'fpdc' | 'bpdc' | 'fpdc_inc' | 'bpdc_inc' | 'fpdc_x' | 'bpdc_x'
   | 'hdc_bob3' | 'hdc_bob4' | 'dc_bob3' | 'dc_bob4' | 'dc_bob5' | 'hdc_pop4' | 'hdc_pop5' | 'dc_pop4' | 'dc_pop5'
   | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'shell_ch' | 'pine7' | 'dc_v';
 

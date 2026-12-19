@@ -44,6 +44,9 @@ export const STITCHES: Record<StitchId, StitchInfo> = {
   bpdc:     { name: '한길긴뜨기 뒤걸어뜨기',    short: '뒤걸어',  label: 'Ŧ뒤', consume: 1, produce: 1, height: 3, counted: true },
   // 문의 #75 (12-15): 가방 바닥 — 한 자리에 앞걸어뜨기 2코 (앞걸어뜨기 위에는 늘 앞걸어뜨기)
   fpdc_inc: { name: '앞걸어뜨기 2코 늘려뜨기',  short: '앞걸어늘', label: 'Ŧ앞∨', consume: 1, produce: 2, height: 3, counted: true },
+  // X자뜨기처럼 2자리를 교차해 뜨되, 두 코 모두 기둥을 감아 뜬다 (1코 건너 걸어뜨기 → 건너뛴 코에 걸어뜨기)
+  fpdc_x:   { name: '앞걸어 X자뜨기',           short: '앞걸어X', label: 'Ŧ앞✕', consume: 2, produce: 2, height: 3, counted: true },
+  bpdc_x:   { name: '뒤걸어 X자뜨기',           short: '뒤걸어X', label: 'Ŧ뒤✕', consume: 2, produce: 2, height: 3, counted: true },
   bpdc_inc: { name: '뒤걸어뜨기 2코 늘려뜨기',  short: '뒤걸어늘', label: 'Ŧ뒤∨', consume: 1, produce: 2, height: 3, counted: true },
   // 구슬뜨기 · 팝콘뜨기: 한 자리에 여러 코를 떠서 1코로 모은다
   hdc_bob3: { name: '긴뜨기 3코 구슬뜨기',      short: '긴구슬3', label: '◯T3', consume: 1, produce: 1, height: 2, counted: true },
@@ -85,7 +88,7 @@ export const STITCH_GROUPS: StitchGroup[] = [
   { id: 'basic', title: '기본', syms: ['sc', 'hdc', 'dc', 'tr', 'ch', 'sl', 'rsc', 'sk'] },
   { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'sc3tog', 'hdc_inc', 'hdc_dec', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog'] },
   { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob3', 'hdc_bob4', 'dc_bob3', 'dc_bob4', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop4', 'dc_pop5'] },
-  { id: 'post', title: '걸어뜨기', syms: ['fpdc', 'bpdc', 'fpdc_inc', 'bpdc_inc'] },
+  { id: 'post', title: '걸어뜨기', syms: ['fpdc', 'bpdc', 'fpdc_inc', 'bpdc_inc', 'fpdc_x', 'bpdc_x'] },
   { id: 'pattern', title: '무늬 · 장식', syms: ['dc_v', 'shell5', 'shell_ch', 'pine7', 'xdc', 'picot', 'picot_sl'] },
 ];
 
@@ -149,6 +152,8 @@ const ALIASES: [string, StitchId][] = [
   ['건너뛰기', 'sk'], ['건너뛰고', 'sk'], ['건너뛰어', 'sk'], ['skip', 'sk'],
   ['피코뜨기', 'picot'], ['피코', 'picot'], ['picot', 'picot'],
   ['피코빼뜨기', 'picot_sl'], ['빼뜨기피코', 'picot_sl'],
+  ['앞걸어x자뜨기', 'fpdc_x'], ['앞걸어뜨기x자뜨기', 'fpdc_x'], ['x자앞걸어뜨기', 'fpdc_x'], ['앞걸어교차뜨기', 'fpdc_x'], ['교차앞걸어뜨기', 'fpdc_x'],
+  ['뒤걸어x자뜨기', 'bpdc_x'], ['뒤걸어뜨기x자뜨기', 'bpdc_x'], ['x자뒤걸어뜨기', 'bpdc_x'], ['뒤걸어교차뜨기', 'bpdc_x'], ['교차뒤걸어뜨기', 'bpdc_x'],
   ['x자뜨기', 'xdc'], ['x자교차뜨기', 'xdc'], ['교차뜨기', 'xdc'], ['한길긴뜨기교차뜨기', 'xdc'],
   // 표기는 하나만 (12-17 «도안 표기는 정해진 하나만»)
   ['v뜨기', 'dc_v'],

@@ -255,6 +255,26 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       ];
       break;
     }
+    case 'fpdc_x':
+    case 'bpdc_x': {
+      // X자뜨기 두 다리 + 다리 아래마다 갈고리 — 두 코 모두 기둥을 감아 뜬다
+      const k = sym === 'fpdc_x' ? -1 : 1;
+      const b0 = base - 3;
+      const hook = (x: number, key: string) => (
+        <path key={key} d={`M${x},${b0} q0,4 ${3.5 * k},4 q${2 * k},0 ${2 * k},-3`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />
+      );
+      body = [
+        line(-sp, b0, sp, top, 'a'),
+        line(sp, b0, -sp, top, 'b'),
+        bar(-sp, top, 6, 'c'),
+        bar(sp, top, 6, 'd'),
+        ...slashes(-sp, b0, sp, top, 1, 'l'),
+        ...slashes(sp, b0, -sp, top, 1, 'r'),
+        hook(-sp, 'hl'),
+        hook(sp, 'hr'),
+      ];
+      break;
+    }
     case 'hdc_bob3':
       body = cluster(3, false, false);
       break;
