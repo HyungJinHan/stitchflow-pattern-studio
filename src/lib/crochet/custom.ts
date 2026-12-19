@@ -151,6 +151,15 @@ export function arrangeParts(parts: CustomPart[], how: Arrange): CustomPart[] {
 }
 
 /** 격자 반 칸(0.5)에 맞춘다 */
+/** 기울인 조각이 실제로 차지하는 상자 (맞춤 · 안내선용) */
+export function boundsOf(p: Pick<CustomPart, 'sym' | 'n' | 'scale' | 'rot'>): { w: number; h: number } {
+  const { w, h } = sizeOf(p);
+  const r = ((p.rot || 0) * Math.PI) / 180;
+  const c = Math.abs(Math.cos(r));
+  const sn = Math.abs(Math.sin(r));
+  return { w: w * c + h * sn, h: w * sn + h * c };
+}
+
 /** 바닥선: 보통 기호(18)를 가운데에 두었을 때 아래 끝 (목업 18) */
 export const BASELINE = 9;
 
@@ -158,21 +167,21 @@ export const BASELINE = 9;
 export function alignPart(p: CustomPart, how: 'x' | 'y' | 'base'): CustomPart {
   if (how === 'x') return { ...p, x: 0 };
   if (how === 'y') return { ...p, y: 0 };
-  return { ...p, y: quarter(BASELINE - sizeOf(p).h / 2) };
+  return { ...p, y: quarter(BASELINE - boundsOf(p).h / 2) };
 }
 
 /** 조각끼리 간격은 그대로 두고 묶음 전체를 좌우 가운데로 */
 export function centerParts(parts: CustomPart[]): CustomPart[] {
   if (!parts.length) return parts;
-  const min = Math.min(...parts.map((p) => p.x - sizeOf(p).w / 2));
-  const max = Math.max(...parts.map((p) => p.x + sizeOf(p).w / 2));
+  const min = Math.min(...parts.map((p) => p.x - boundsOf(p).w / 2));
+  const max = Math.max(...parts.map((p) => p.x + boundsOf(p).w / 2));
   const dx = quarter(-(min + max) / 2);
   return dx ? parts.map((p) => ({ ...p, x: quarter(p.x + dx) })) : parts;
 }
 
 /** 끌 때 가운데 · 바닥에 가까우면 붙인다. 붙은 안내선을 같이 돌려준다 */
 export function snapGuides(p: CustomPart, x: number, y: number, near = 1): { x: number; y: number; gx: boolean; gy: boolean } {
-  const half = sizeOf(p).h / 2;
+  const half = boundsOf(p).h / 2;
   const gx = Math.abs(x) <= near;
   const gy = Math.abs(y + half - BASELINE) <= near;
   return { x: gx ? 0 : x, y: gy ? quarter(BASELINE - half) : y, gx, gy };
