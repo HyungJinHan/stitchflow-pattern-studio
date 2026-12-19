@@ -32,6 +32,9 @@ import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useFitZoom } from '@/hooks/useFitZoom';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { usePartAnalysis } from '@/hooks/usePartAnalysis';
+import { useCustomSymbols } from '@/hooks/useCustomSymbols';
+import { addCustomCopies } from '@/lib/crochet/custom';
+import { symbolsVersion } from '@/lib/crochet/stitches';
 import { usePrint } from '@/hooks/usePrint';
 import { useViewportHeight } from '@/hooks/useViewportHeight';
 import { chartInfo, chartLegend, lastStitches, startLabel } from '@/lib/crochet/chartMeta';
@@ -89,7 +92,11 @@ export function Studio({ projectId }: { projectId: string }) {
   const part = project ? (project.data.parts.find((p) => p.id === project.data.activePartId) ?? project.data.parts[0]) : null;
 
   const parts = project?.data.parts;
-  const { parsed, layout, report, roundLines, usedSyms, joinTargets, compact, compactFresh } = usePartAnalysis(part, parts);
+  const customSymbols = useCustomSymbols();
+  // 작품에 복사해 둔 내 기호를 먼저 등록한다 (목록에서 지운 기호도 그대로 그린다) — 같은 내용이면 아무 일도 안 한다
+  addCustomCopies(project?.data.symbols);
+  const symVersion = symbolsVersion();
+  const { parsed, layout, report, roundLines, usedSyms, joinTargets, compact, compactFresh } = usePartAnalysis(part, parts, symVersion);
   const [compactOpen, setCompactOpen] = useState(false);
   const [zoom, setZoom] = useFitZoom(stageRef, layout, part ? `${part.id}:${part.shape}` : '', mobileTab);
 
@@ -336,7 +343,7 @@ export function Studio({ projectId }: { projectId: string }) {
             />
 
             <div className={styles.canvasBody}>
-              <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} />
+              <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} custom={customSymbols} />
               <div className={styles.stage} ref={stageRef}>
                 <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} highlight={focusRound} paint={useYarn ? yarn : null} />
               </div>

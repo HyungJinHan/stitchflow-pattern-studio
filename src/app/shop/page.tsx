@@ -111,8 +111,9 @@ export default async function ShopPage() {
       </section>
 
       <section className={styles.story} id="story">
-        <div className={styles.inner}>
-          <Tile item={works[3]} tone="t5" />
+        {/* 첫 화면 3장과 겹치지 않는 네 번째 작품 사진이 있을 때만 사진 칸을 둔다 — 없으면 글만 가운데에 */}
+        <div className={`${styles.inner} ${works[3] ? '' : styles.storyText}`}>
+          {works[3] && <Tile item={works[3]} tone="t5" />}
           <div>
             <div className={styles.kicker}>공방 이야기</div>
             <h2 className={styles.storyTitle}>실 한 타래에서 시작해요</h2>

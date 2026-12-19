@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** 크게 벌어지는 무늬 기호는 조금 크게 */
-const BIG = new Set(['dc_v', 'shell5', 'shell_ch', 'pine7', 'xdc']);
+const BIG = new Set(['dc_v', 'shell5', 'shell_ch', 'pine7', 'xdc', 'fpdc_x', 'bpdc_x']);
 
 /**
  * 서술형 도안 «기호» 보기 (문의 #40, 12-15 형진님 목업 확정)

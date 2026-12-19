@@ -7,6 +7,7 @@ import type { ProjectSummary } from '@/lib/client/api';
 import { layoutPart } from '@/lib/crochet/layout';
 import { parsePattern } from '@/lib/crochet/parser';
 import { previewContext } from '@/lib/crochet/summary';
+import { useCustomSymbols } from '@/hooks/useCustomSymbols';
 import { useLocale, useTranslations } from 'next-intl';
 import styles from './Gallery.module.css';
 
@@ -70,6 +71,8 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
 /** 완성 사진이 있으면 사진, 없으면 첫 파츠의 기호 도안 미리보기 */
 function Thumb({ item }: { item: ProjectSummary }) {
   const t = useTranslations('gallery');
+  // 내 기호 목록을 불러오면 미리보기를 다시 그린다
+  const { version } = useCustomSymbols();
   const layout = useMemo(() => {
     if (item.photoUrl || !item.preview) return null;
     try {
@@ -77,7 +80,8 @@ function Thumb({ item }: { item: ProjectSummary }) {
     } catch {
       return null;
     }
-  }, [item.photoUrl, item.preview]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.photoUrl, item.preview, version]);
 
   if (item.photoUrl) {
     return (

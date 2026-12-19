@@ -1,14 +1,17 @@
 import 'server-only';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { toProjectSummary } from '@/lib/crochet/summary';
-import type { Project, ProjectData } from '@/lib/crochet/types';
+import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import { env } from './env';
 import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
 import { keepShowcase, splitShowcase, toShowcaseItem, type Showcase, type ShowcaseItem } from '@/lib/showcase';
-import type { PhotoResult, PhotoUpload, ProjectRepository, ProjectSummary } from './repository';
+import { SymbolsTableMissing, usageOf, type PhotoResult, type PhotoUpload, type ProjectRepository, type ProjectSummary } from './repository';
 
 /** Vercel 함수 응답 한도(4.5MB)보다 큰 예전 사진은 signed URL 로 넘긴다 */
 const MAX_INLINE_BYTES = 4 * 1024 * 1024;
+/** 표가 없을 때 PostgREST 오류 (마이그레이션 0003 전) */
+const missingTable = (e: { code?: string } | null) => !!e && (e.code === 'PGRST205' || e.code === '42P01');
+
 const extOf = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
 
 interface Row {
@@ -167,5 +170,31 @@ export class SupabaseRepository implements ProjectRepository {
   async ping(): Promise<void> {
     const { error } = await this.db.from('projects').select('id', { head: true, count: 'exact' });
     if (error) throw error;
+  }
+
+  async listSymbols(): Promise<CustomSymbol[]> {
+    const { data, error } = await this.db.from('custom_symbols').select('data').order('created_at', { ascending: true });
+    if (missingTable(error)) throw new SymbolsTableMissing();
+    if (error) throw error;
+    return ((data ?? []) as { data: CustomSymbol }[]).map((r) => r.data);
+  }
+
+  async saveSymbol(symbol: CustomSymbol): Promise<CustomSymbol> {
+    const { error } = await this.db.from('custom_symbols').upsert({ id: symbol.id, data: symbol });
+    if (missingTable(error)) throw new SymbolsTableMissing();
+    if (error) throw error;
+    return symbol;
+  }
+
+  async removeSymbol(id: string): Promise<void> {
+    const { error } = await this.db.from('custom_symbols').delete().eq('id', id);
+    if (missingTable(error)) throw new SymbolsTableMissing();
+    if (error) throw error;
+  }
+
+  async symbolUsage(): Promise<Record<string, string[]>> {
+    const { data, error } = await this.db.from('projects').select('title, symbols:data->symbols');
+    if (error) throw error;
+    return usageOf((data ?? []) as { title: string; symbols: { id: string }[] | null }[]);
   }
 }
