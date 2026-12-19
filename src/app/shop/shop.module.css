@@ -1,0 +1,418 @@
+/* 공방 사이트 (monique.co.kr) — 뜨개노트 화면 모드와 상관없이 늘 밝은 색 */
+.page {
+  --bg: #fbf8f3;
+  --paper: #ffffff;
+  --ink: #2b2622;
+  --sub: #7a6f66;
+  --line: #e9e1d6;
+  --brand: #b4583a;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Noto Sans KR', 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+}
+.page a {
+  color: inherit;
+  text-decoration: none;
+}
+.inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+/* 위 메뉴 */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--line);
+  background: rgba(251, 248, 243, 0.92);
+  backdrop-filter: blur(8px);
+}
+.nav .inner {
+  display: flex;
+  align-items: center;
+  height: 68px;
+  gap: 28px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.logo i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.logo img {
+  width: 22px;
+  height: 22px;
+}
+.links {
+  display: flex;
+  gap: 22px;
+  margin-left: auto;
+  font-size: 14.5px;
+  color: var(--sub);
+}
+.page .links a:hover {
+  color: var(--ink);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 600;
+  transition: filter 0.15s;
+}
+.btn:hover {
+  filter: brightness(0.96);
+}
+.page .fill {
+  background: var(--brand);
+  color: #fff;
+}
+.line {
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.nav .btn {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+
+/* 첫 화면 */
+.hero .inner {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 56px;
+  align-items: center;
+  padding-top: 72px;
+  padding-bottom: 80px;
+}
+.kicker {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--brand);
+  letter-spacing: 0.04em;
+}
+.hero h1 {
+  margin: 12px 0 18px;
+  font-size: 46px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.lead {
+  margin: 0 0 30px;
+  font-size: 17px;
+  line-height: 1.8;
+  color: var(--sub);
+}
+.cta {
+  display: flex;
+  gap: 10px;
+}
+.collage {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 14px;
+  height: 440px;
+}
+.collage > :first-child {
+  grid-row: span 2;
+}
+
+/* 사진 칸 */
+.ph {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ball {
+  width: 30%;
+  max-width: 96px;
+  opacity: 0.55;
+  /* 그림의 흰 바탕이 파스텔 칸 색에 녹아들게 */
+  mix-blend-mode: multiply;
+}
+.t1 { background: #efe5d8; }
+.t2 { background: #e4ece3; }
+.t3 { background: #f1e1de; }
+.t4 { background: #e3e8f1; }
+.t5 { background: #f3ead2; }
+.t6 { background: #ebe3ef; }
+
+/* 작품 모음 */
+.works {
+  padding: 72px 0 80px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 68px;
+}
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+.page h2 {
+  margin: 6px 0 0;
+  font-size: 30px;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+.head p {
+  margin: 0;
+  color: var(--sub);
+  font-size: 14.5px;
+}
+.empty {
+  margin: 0;
+  padding: 40px 0;
+  color: var(--sub);
+  font-size: 15.5px;
+}
+.page .empty a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 26px;
+}
+.card {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: zoom-in;
+  scroll-margin-top: 90px;
+}
+.card .ph {
+  aspect-ratio: 4 / 3.4;
+}
+.card .photo {
+  transition: transform 0.3s;
+}
+.card:hover .photo {
+  transform: scale(1.03);
+}
+.card b {
+  display: block;
+  margin: 14px 0 4px;
+  font-size: 16.5px;
+}
+.card span {
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.card:target .ph {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
+
+/* 크게 보기 */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(30, 24, 20, 0.82);
+}
+.viewer figure {
+  margin: 0;
+  max-width: min(960px, 100%);
+}
+.viewer img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 140px);
+  margin: 0 auto;
+  border-radius: 12px;
+}
+.viewer figcaption {
+  margin-top: 12px;
+  text-align: center;
+  color: #fff;
+}
+.viewer figcaption b {
+  display: block;
+  font-size: 16px;
+}
+.viewer figcaption span {
+  font-size: 14px;
+  opacity: 0.8;
+}
+.viewerClose {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  cursor: pointer;
+}
+
+/* 공방 이야기 */
+.story .inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: center;
+  padding-top: 80px;
+  padding-bottom: 80px;
+}
+.story {
+  scroll-margin-top: 68px;
+}
+.story .ph {
+  height: 360px;
+}
+.page .storyTitle {
+  margin-bottom: 18px;
+}
+.story p {
+  margin: 0 0 14px;
+  font-size: 16px;
+  line-height: 1.85;
+  color: var(--sub);
+}
+
+/* 아래 */
+.footer {
+  border-top: 1px solid var(--line);
+}
+.footer .inner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-top: 34px;
+  padding-bottom: 40px;
+  font-size: 13.5px;
+  color: var(--sub);
+}
+.page .footer a:hover {
+  color: var(--ink);
+}
+.tool {
+  margin-left: auto;
+}
+.page .tool a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .inner {
+    padding: 0 20px;
+  }
+  .links {
+    display: none;
+  }
+  .nav .btn {
+    margin-left: auto;
+  }
+  .hero .inner {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-top: 40px;
+    padding-bottom: 48px;
+  }
+  .hero h1 {
+    font-size: 32px;
+  }
+  .lead {
+    font-size: 15.5px;
+  }
+  .collage {
+    height: 300px;
+  }
+  .works {
+    padding: 48px 0 56px;
+  }
+  .head {
+    display: block;
+  }
+  .head p {
+    margin-top: 8px;
+  }
+  .page h2 {
+    font-size: 24px;
+  }
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .card b {
+    font-size: 15px;
+    margin-top: 10px;
+  }
+  .card span {
+    font-size: 13px;
+  }
+  .story .inner {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+  .story .ph {
+    height: 240px;
+  }
+  .footer .inner {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+  .tool {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card .photo {
+    transition: none;
+  }
+}
