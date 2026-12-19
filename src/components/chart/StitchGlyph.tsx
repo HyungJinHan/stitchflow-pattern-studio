@@ -229,21 +229,22 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       break;
     case 'fpdc':
     case 'bpdc': {
-      // 한길긴뜨기 + 아래 갈고리 (앞걸어 = 왼쪽으로, 뒤걸어 = 오른쪽으로 감아 올림 — 문의 #75 에서 바로잡음)
+      // 한길긴뜨기 + 기둥 아래 1/3 이 반원 갈고리 (국내 도안 기준: 앞걸어 = «5» 처럼 오른쪽으로 불룩, 뒤걸어 = «C» 처럼 왼쪽으로 불룩)
+      // 갈고리 끝은 앞걸어 = 왼쪽, 뒤걸어 = 오른쪽 (문의 #75 방향 그대로)
       const k = sym === 'fpdc' ? -1 : 1;
       body = [
-        line(0, base - 3, 0, top, 'a'),
+        line(0, base - 7.5, 0, top, 'a'),
         bar(0, top, 10, 'b'),
-        ...slashes(0, base, 0, top, 1, 's'),
-        <path key="h" d={`M0,${base - 3} q0,4 ${3.5 * k},4 q${2 * k},0 ${2 * k},-3`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
+        ...slashes(0, base - 7.5, 0, top, 1, 's'),
+        <path key="h" d={`M0,${base - 7.5} c${-5 * k},0 ${-5 * k},7.5 ${k},7.5`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
       ];
       break;
     }
     case 'fpdc_inc':
     case 'bpdc_inc': {
-      // 한길긴뜨기 늘리기(V) 두 다리 + 아래 갈고리 하나 — 한 자리의 기둥을 감아 2코 (문의 #75)
+      // 한길긴뜨기 늘리기(V) 두 다리 + 모이는 곳 아래 반원 갈고리 하나 — 한 자리의 기둥을 감아 2코 (문의 #75)
       const k = sym === 'fpdc_inc' ? -1 : 1;
-      const b0 = base - 3;
+      const b0 = base - 6;
       body = [
         line(0, b0, -sp, top, 'a'),
         line(0, b0, sp, top, 'b'),
@@ -251,17 +252,17 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
         bar(sp, top, 7, 'd'),
         ...slashes(0, b0, -sp, top, 1, 'l'),
         ...slashes(0, b0, sp, top, 1, 'r'),
-        <path key="h" d={`M0,${b0} q0,4 ${3.5 * k},4 q${2 * k},0 ${2 * k},-3`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
+        <path key="h" d={`M0,${b0} c${-4.5 * k},0 ${-4.5 * k},6 ${k},6`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
       ];
       break;
     }
     case 'fpdc_x':
     case 'bpdc_x': {
-      // X자뜨기 두 다리 + 다리 아래마다 갈고리 — 두 코 모두 기둥을 감아 뜬다
+      // X자뜨기 두 다리 + 다리 아래마다 작은 반원 갈고리 — 두 코 모두 기둥을 감아 뜬다
       const k = sym === 'fpdc_x' ? -1 : 1;
-      const b0 = base - 3;
+      const b0 = base - 5.5;
       const hook = (x: number, key: string) => (
-        <path key={key} d={`M${x},${b0} q0,4 ${3.5 * k},4 q${2 * k},0 ${2 * k},-3`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />
+        <path key={key} d={`M${x},${b0} c${-4 * k},0 ${-4 * k},5.5 ${k},5.5`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />
       );
       body = [
         line(-sp, b0, sp, top, 'a'),
