@@ -464,3 +464,68 @@
     display: none;
   }
 }
+
+/* 완성 사진 칸 접기 머리 (12-19 목업 17) */
+.workHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: calc(100% + 12px);
+  margin: -4px -6px 8px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.workHead[aria-expanded='false'] {
+  background: var(--panel-2);
+}
+@media (hover: hover) {
+  .workHead:hover {
+    background: var(--panel-2);
+  }
+}
+.workHead[aria-expanded='false'] {
+  margin-bottom: -4px;
+}
+.workCaret {
+  flex: none;
+  font-size: 10px;
+  transition: transform 0.15s;
+}
+.workHead[aria-expanded='true'] .workCaret {
+  transform: rotate(90deg);
+}
+.workPeek {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.workPeekThumb {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.workPeekThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

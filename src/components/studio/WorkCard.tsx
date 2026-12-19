@@ -6,21 +6,41 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { useStoredState } from '@/hooks/useStoredState';
 import { api } from '@/lib/client/api';
 import type { Project } from '@/lib/crochet/types';
 import { SHOWCASE_INTRO_MAX, type Showcase } from '@/lib/showcase';
 import styles from './Studio.module.css';
 import panel from '@/components/editor/Panel.module.css';
 
+/** 접었는지는 기기에 기억한다 (작품마다가 아니라 한 번 접으면 다른 작품도) — 12-19 목업 17 */
+const FOLD_KEY = 'stitchflow:workCardOpen';
+
 /** 왼쪽 패널 맨 위 «작품» 칸 — 완성 사진은 작품의 일부라 여기서 바로 보이게 */
 export function WorkCard({ project, onOpen, onShowcase }: { project: Project; onOpen: () => void; onShowcase: (s: Showcase | null) => void }) {
   const src = project.thumbUrl ?? project.photoUrl;
   const t = useTranslations('work');
+  const [open, setOpen] = useStoredState(FOLD_KEY, true, (raw) => (raw === '0' ? false : raw === '1' ? true : undefined), (v) => (v ? '1' : '0'));
+  const shown = !!project.showcase?.on && !!project.photoUrl;
   return (
     <section className={panel.section}>
-      <div className={panel.sectionTitle}>
+      <button type="button" className={styles.workHead} aria-expanded={open} aria-controls="work-card-body" onClick={() => setOpen(!open)}>
+        <span className={styles.workCaret} aria-hidden>
+          ▸
+        </span>
         <span>{t('title')}</span>
-      </div>
+        {!open && (
+          <span className={styles.workPeek}>
+            <span className={styles.workPeekThumb}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {src ? <img src={src} alt="" /> : <Camera className="size-3" />}
+            </span>
+            {t(src ? 'peekPhoto' : 'peekNoPhoto')} · {t(shown ? 'peekShopOn' : 'peekShopOff')}
+          </span>
+        )}
+      </button>
+      {open && (
+      <div id="work-card-body">
       <div className={styles.work}>
         <button type="button" className={styles.workThumb} onClick={onOpen} data-tip={t('thumbTip')}>
           {src ? (
@@ -38,6 +58,8 @@ export function WorkCard({ project, onOpen, onShowcase }: { project: Project; on
         </div>
       </div>
       <ShowcaseBox project={project} onChange={onShowcase} />
+      </div>
+      )}
     </section>
   );
 }
