@@ -151,40 +151,69 @@ export function arrangeParts(parts: CustomPart[], how: Arrange): CustomPart[] {
 }
 
 /** 격자 반 칸(0.5)에 맞춘다 */
-/** 기울인 조각이 실제로 차지하는 상자 (맞춤 · 안내선용) */
-export function boundsOf(p: Pick<CustomPart, 'sym' | 'n' | 'scale' | 'rot'>): { w: number; h: number } {
-  const { w, h } = sizeOf(p);
+/** 조각 그림의 실제 테두리 (변환 전, 조각 자신의 좌표). 창에서는 그려진 모양을 재서 넘긴다 */
+export interface LocalBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export type BoxOf = (p: CustomPart) => LocalBox;
+
+/** 기호 선 굵기의 절반 — 둥근 끝이 이만큼 더 나온다 (StitchGlyph SW 1.7) */
+export const STROKE_HALF = 0.85;
+
+/** 재지 못했을 때의 어림 (가운데 기준, 선 굵기 포함) */
+export const roughBox: BoxOf = (p) => {
+  const { w, h } = sizeOf({ ...p, scale: 1 });
+  return { x: -w / 2 - STROKE_HALF, y: -h / 2 - STROKE_HALF, w: w + STROKE_HALF * 2, h: h + STROKE_HALF * 2 };
+};
+
+/** 크기 · 뒤집기 · 기울기 · 자리를 모두 넣은 실제 차지 범위 */
+export function extentOf(p: CustomPart, boxOf: BoxOf = roughBox): { minX: number; maxX: number; minY: number; maxY: number } {
+  const b = boxOf(p);
+  const sx = (p.scale || 1) * (p.flip ? -1 : 1);
+  const sy = p.scale || 1;
   const r = ((p.rot || 0) * Math.PI) / 180;
-  const c = Math.abs(Math.cos(r));
-  const sn = Math.abs(Math.sin(r));
-  return { w: w * c + h * sn, h: w * sn + h * c };
+  const c = Math.cos(r);
+  const sn = Math.sin(r);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const [u, v] of [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]]) {
+    const px = u * sx;
+    const py = v * sy;
+    xs.push(p.x + px * c - py * sn);
+    ys.push(p.y + px * sn + py * c);
+  }
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
 }
 
-/** 바닥선: 보통 기호(18)를 가운데에 두었을 때 아래 끝 (목업 18) */
-export const BASELINE = 9;
+/** 바닥선: 보통 기호(18)를 가운데에 두었을 때 눈에 보이는 아래 끝 (선 끝 둥근 부분까지, 목업 18) */
+export const BASELINE = 9 + STROKE_HALF;
 
-/** 조각 맞춤 (목업 18): 좌우 가운데 · 위아래 가운데 · 바닥 */
-export function alignPart(p: CustomPart, how: 'x' | 'y' | 'base'): CustomPart {
-  if (how === 'x') return { ...p, x: 0 };
-  if (how === 'y') return { ...p, y: 0 };
-  return { ...p, y: quarter(BASELINE - boundsOf(p).h / 2) };
+/** 조각 맞춤 (목업 18): 좌우 가운데 · 위아래 가운데 · 바닥 — 그려진 모양 기준 */
+export function alignPart(p: CustomPart, how: 'x' | 'y' | 'base', boxOf: BoxOf = roughBox): CustomPart {
+  const e = extentOf(p, boxOf);
+  if (how === 'x') return { ...p, x: quarter(p.x - (e.minX + e.maxX) / 2) };
+  if (how === 'y') return { ...p, y: quarter(p.y - (e.minY + e.maxY) / 2) };
+  return { ...p, y: quarter(p.y + BASELINE - e.maxY) };
 }
 
 /** 조각끼리 간격은 그대로 두고 묶음 전체를 좌우 가운데로 */
-export function centerParts(parts: CustomPart[]): CustomPart[] {
+export function centerParts(parts: CustomPart[], boxOf: BoxOf = roughBox): CustomPart[] {
   if (!parts.length) return parts;
-  const min = Math.min(...parts.map((p) => p.x - boundsOf(p).w / 2));
-  const max = Math.max(...parts.map((p) => p.x + boundsOf(p).w / 2));
-  const dx = quarter(-(min + max) / 2);
+  const es = parts.map((p) => extentOf(p, boxOf));
+  const dx = quarter(-(Math.min(...es.map((e) => e.minX)) + Math.max(...es.map((e) => e.maxX))) / 2);
   return dx ? parts.map((p) => ({ ...p, x: quarter(p.x + dx) })) : parts;
 }
 
 /** 끌 때 가운데 · 바닥에 가까우면 붙인다. 붙은 안내선을 같이 돌려준다 */
-export function snapGuides(p: CustomPart, x: number, y: number, near = 1): { x: number; y: number; gx: boolean; gy: boolean } {
-  const half = boundsOf(p).h / 2;
-  const gx = Math.abs(x) <= near;
-  const gy = Math.abs(y + half - BASELINE) <= near;
-  return { x: gx ? 0 : x, y: gy ? quarter(BASELINE - half) : y, gx, gy };
+export function snapGuides(p: CustomPart, x: number, y: number, boxOf: BoxOf = roughBox, near = 1): { x: number; y: number; gx: boolean; gy: boolean } {
+  const e = extentOf({ ...p, x, y }, boxOf);
+  const cx = (e.minX + e.maxX) / 2;
+  const gx = Math.abs(cx) <= near;
+  const gy = Math.abs(e.maxY - BASELINE) <= near;
+  return { x: gx ? quarter(x - cx) : x, y: gy ? quarter(y + BASELINE - e.maxY) : y, gx, gy };
 }
 
 function quarter(v: number): number {

@@ -2,9 +2,9 @@
 
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, FlipHorizontal2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { toast } from 'sonner';
-import { CustomGlyph, CustomPartGlyph, StitchGlyph, partHeight } from '@/components/chart/StitchGlyph';
+import { CustomGlyph, CustomPartGlyph, StitchGlyph } from '@/components/chart/StitchGlyph';
 import { Dialog } from '@/components/dialogs/Dialog';
 import { Segmented } from '@/components/common/Segmented';
 import { Stepper } from '@/components/common/Stepper';
@@ -28,6 +28,11 @@ import {
   BASELINE,
   centerParts,
   snapGuides,
+  roughBox,
+  extentOf,
+  STROKE_HALF,
+  type BoxOf,
+  type LocalBox,
 } from '@/lib/crochet/custom';
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, glyphHeight } from '@/lib/crochet/stitches';
 import type { BuiltinId, CustomPart, CustomSymbol } from '@/lib/crochet/types';
@@ -51,12 +56,10 @@ const NEW_CAT = '__new';
 /** 미리보기 한 칸 = 기호 좌표 1 (격자는 2칸마다 선) */
 const VIEW = 16;
 
-/** 조각 하나의 대략 크기 (선택 테두리) */
-function boxOf(p: CustomPart): { w: number; h: number } {
-  const wide = p.sym !== 'ch' && (STITCHES[p.sym].consume > 1 || STITCHES[p.sym].produce > 1);
-  const w = p.sym === 'ch' ? 7 : p.sym === 'sl' || p.sym === 'sk' ? 6 : wide ? 14 : 10;
-  return { w: w + 1.5, h: partHeight(p) + 1.5 };
-}
+/** 그려진 모양은 기호 종류 · 사슬 수로만 달라진다 */
+const boxKey = (p: CustomPart) => `${p.sym}:${p.n ?? 1}`;
+/** 선택 테두리 여백 */
+const PAD = 0.4;
 
 /** 내 기호 만들기 · 고치기 창 (목업 16) */
 export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose, onSave }: Props) {
@@ -69,7 +72,24 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   const [busy, setBusy] = useState(false);
   const history = useRef<CustomSymbol[]>([]);
   const svgRef = useRef<SVGSVGElement>(null);
-  const [guide, setGuide] = useState<{ gx: boolean; gy: boolean } | null>(null);
+  // 조각 그림의 실제 테두리를 재서 선택 상자 · 맞춤에 쓴다
+  const measured = useRef(new Map<string, LocalBox>());
+  const [, setMeasuredVersion] = useState(0);
+  const boxFor: BoxOf = (p) => measured.current.get(boxKey(p)) ?? roughBox(p);
+  useLayoutEffect(() => {
+    let added = false;
+    svgRef.current?.querySelectorAll<SVGGElement>('[data-piece]').forEach((el) => {
+      const part = draft.parts[Number(el.dataset.piece)];
+      const glyph = el.firstElementChild as SVGGraphicsElement | null;
+      if (!part || !glyph || measured.current.has(boxKey(part))) return;
+      const bb = glyph.getBBox();
+      if (!bb.width && !bb.height) return;
+      // getBBox 는 선 가운데까지만 잰다 → 선 굵기 절반을 더해 눈에 보이는 테두리로
+      measured.current.set(boxKey(part), { x: bb.x - STROKE_HALF, y: bb.y - STROKE_HALF, w: bb.width + STROKE_HALF * 2, h: bb.height + STROKE_HALF * 2 });
+      added = true;
+    });
+    if (added) setMeasuredVersion((v) => v + 1);
+  });
   const drag = useRef<{ i: number; x0: number; y0: number; px: number; py: number; moved: boolean } | null>(null);
 
   /** 바꾸기 (되돌리기 기록을 남긴다) */
@@ -160,9 +180,12 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     const d = drag.current;
     if (!d) return;
     const p = toLocal(e.clientX, e.clientY);
-    const g = snapGuides(draft.parts[d.i], snap(Math.max(-15, Math.min(15, d.x0 + p.x - d.px))), snap(Math.max(-15, Math.min(15, d.y0 + p.y - d.py))));
+    const g = snapGuides(
+      draft.parts[d.i],
+      snap(Math.max(-15, Math.min(15, d.x0 + p.x - d.px))), snap(Math.max(-15, Math.min(15, d.y0 + p.y - d.py))),
+      boxFor,
+    );
     const { x, y } = g;
-    setGuide(g.gx || g.gy ? { gx: g.gx, gy: g.gy } : null);
     if (!d.moved) {
       if (x === draft.parts[d.i].x && y === draft.parts[d.i].y) return;
       history.current = [...history.current.slice(-49), draft];
@@ -172,7 +195,6 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   };
   const onPieceUp = () => {
     drag.current = null;
-    setGuide(null);
   };
 
   // 이름 겹침
@@ -221,6 +243,9 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   };
 
   const selPart = sel !== null ? draft.parts[sel] : null;
+  // 고른 조각이 가운데 · 바닥에 맞아 있으면 그 선을 진하게 (끌 때도, 맞춤 버튼 뒤에도)
+  const selExt = selPart && draft.kind === 'parts' ? extentOf(selPart, boxFor) : null;
+  const guide = selExt ? { gx: Math.abs((selExt.minX + selExt.maxX) / 2) < 0.15, gy: Math.abs(selExt.maxY - BASELINE) < 0.15 } : null;
   const legendText = draft.kind === 'letter' && draft.desc ? `${draft.name || '…'} · ${draft.desc}` : t('legendCounts', { name: draft.name || '…', a: draft.consume, b: draft.produce });
 
   return (
@@ -256,17 +281,17 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                 <CustomGlyph symbol={draft} h={18} />
               ) : (
                 draft.parts.map((p, i) => (
-                  <g key={i} className={styles.piece} data-sel={i === sel || undefined} onPointerDown={(e) => onPieceDown(e, i)}>
+                  <g key={i} className={styles.piece} data-piece={i} data-sel={i === sel || undefined} onPointerDown={(e) => onPieceDown(e, i)}>
                     <CustomPartGlyph part={p} color={i === sel ? 'var(--accent)' : 'currentColor'} />
                     {(() => {
-                      const b = boxOf(p);
+                      const b = boxFor(p);
                       return (
                         <rect
-                          x={-b.w / 2}
-                          y={-b.h / 2}
-                          width={b.w}
-                          height={b.h}
-                          transform={`translate(${p.x} ${p.y}) rotate(${p.rot}) scale(${p.scale})`}
+                          x={b.x - PAD}
+                          y={b.y - PAD}
+                          width={b.w + PAD * 2}
+                          height={b.h + PAD * 2}
+                          transform={`translate(${p.x} ${p.y}) rotate(${p.rot}) scale(${p.scale * (p.flip ? -1 : 1)} ${p.scale})`}
                           className={i === sel ? styles.selBox : styles.hitBox}
                           vectorEffect="non-scaling-stroke"
                         />
@@ -298,9 +323,9 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                     </div>
                     <div className={styles.toolRow}>
                       <span className={styles.k}>{t('align')}</span>
-                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'x'))}>↔ {t('alignX')}</Button>
-                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'y'))}>↕ {t('alignY')}</Button>
-                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'base'))}>⊥ {t('alignBase')}</Button>
+                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'x', boxFor))}>↔ {t('alignX')}</Button>
+                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'y', boxFor))}>↕ {t('alignY')}</Button>
+                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'base', boxFor))}>⊥ {t('alignBase')}</Button>
                     </div>
                     <div className={styles.toolRow}>
                       <span className={styles.k}>{t('size')}</span>
@@ -335,7 +360,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
               <svg width="30" height="30" viewBox="-15 -15 30 30"><CustomGlyph symbol={draft} h={glyphHeight('dc')} /></svg>
               <svg width="22" height="22" viewBox="-15 -15 30 30"><CustomGlyph symbol={draft} h={glyphHeight('dc')} /></svg>
               {draft.kind === 'parts' && draft.parts.length > 0 && (
-                <Button type="button" variant="outline" size="sm" className={styles.push} onClick={() => change((d) => ({ ...d, parts: centerParts(d.parts) }))}>
+                <Button type="button" variant="outline" size="sm" className={styles.push} onClick={() => change((d) => ({ ...d, parts: centerParts(d.parts, boxFor) }))}>
                   ↔ {t('centerAll')}
                 </Button>
               )}
