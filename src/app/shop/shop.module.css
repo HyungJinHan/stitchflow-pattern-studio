@@ -313,6 +313,11 @@
 .story .ph {
   height: 360px;
 }
+.story .storyText {
+  grid-template-columns: 1fr;
+  max-width: 680px;
+  text-align: center;
+}
 .page .storyTitle {
   margin-bottom: 18px;
 }
