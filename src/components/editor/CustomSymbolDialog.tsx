@@ -245,6 +245,13 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                 </pattern>
               </defs>
               <rect x={-VIEW} y={-VIEW} width={VIEW * 2} height={VIEW * 2} fill="url(#csGrid)" />
+              {/* 가운데 · 바닥 선은 늘 흐리게, 붙었을 때만 진하게 */}
+              {draft.kind === 'parts' && (
+                <>
+                  <line x1={0} y1={-VIEW} x2={0} y2={VIEW} className={styles.guide} data-on={guide?.gx || undefined} vectorEffect="non-scaling-stroke" />
+                  <line x1={-VIEW} y1={BASELINE} x2={VIEW} y2={BASELINE} className={styles.guide} data-on={guide?.gy || undefined} vectorEffect="non-scaling-stroke" />
+                </>
+              )}
               {draft.kind === 'letter' ? (
                 <CustomGlyph symbol={draft} h={18} />
               ) : (
@@ -268,8 +275,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                   </g>
                 ))
               )}
-              {guide?.gx && <line x1={0} y1={-VIEW} x2={0} y2={VIEW} className={styles.guide} vectorEffect="non-scaling-stroke" />}
-              {guide?.gy && <line x1={-VIEW} y1={BASELINE} x2={VIEW} y2={BASELINE} className={styles.guide} vectorEffect="non-scaling-stroke" />}
+
               {guide?.gx && <text x={0.5} y={-VIEW + 1.6} className={styles.guideText}>{t('guideCenter')}</text>}
               {guide?.gy && <text x={-VIEW + 0.5} y={BASELINE - 0.6} className={styles.guideText}>{t('guideBase')}</text>}
             </svg>

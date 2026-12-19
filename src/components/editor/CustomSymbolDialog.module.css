@@ -309,9 +309,14 @@
 }
 .guide {
   stroke: #ef4444;
-  stroke-width: 1.2px;
+  stroke-width: 1px;
   stroke-dasharray: 5 3;
+  opacity: 0.4;
   pointer-events: none;
+}
+.guide[data-on] {
+  stroke-width: 1.4px;
+  opacity: 1;
 }
 .guideText {
   fill: #ef4444;
