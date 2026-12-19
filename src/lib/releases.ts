@@ -40,6 +40,21 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.14.1',
+    date: '2026-12-19',
+    title: '공방 사이트 다듬기',
+    sections: [
+      {
+        kind: 'ui',
+        items: [
+          {
+            text: '공방 사이트 위 메뉴의 «작품» · «공방 이야기» 를 누르면 부드럽게 내려가요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.14.0',
     date: '2026-12-19',
     title: '공방 사이트 열기',
