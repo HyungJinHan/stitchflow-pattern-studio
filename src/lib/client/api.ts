@@ -1,5 +1,5 @@
 import type { ProjectSummary } from '@/lib/crochet/summary';
-import type { Project, ProjectData } from '@/lib/crochet/types';
+import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import type { IssueInput } from '@/lib/schemas';
 
 // 브라우저 → Next API 라우트 클라이언트
@@ -46,7 +46,18 @@ const json = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
+/** 내 기호 목록 + 기호마다 쓰는 작품 제목 · DB 표 준비 여부 */
+export interface SymbolLibrary {
+  symbols: CustomSymbol[];
+  usage: Record<string, string[]>;
+  setup: boolean;
+}
+
 export const api = {
+  listSymbols: () => request<SymbolLibrary>('/api/symbols'),
+  createSymbol: (s: CustomSymbol) => request<CustomSymbol>('/api/symbols', json('POST', s)),
+  updateSymbol: (s: CustomSymbol) => request<CustomSymbol>(`/api/symbols/${s.id}`, json('PUT', s)),
+  deleteSymbol: (id: string) => request<void>(`/api/symbols/${id}`, { method: 'DELETE' }),
   config: () => request<AppConfig>('/api/config'),
   listProjects: () => request<ProjectSummary[]>('/api/projects'),
   getProject: (id: string) => request<Project>(`/api/projects/${id}`),

@@ -2,11 +2,11 @@ import 'server-only';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { Project, ProjectData } from '@/lib/crochet/types';
+import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import { toProjectSummary } from '@/lib/crochet/summary';
 import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
 import { keepShowcase, splitShowcase, toShowcaseItem, type Showcase, type ShowcaseItem } from '@/lib/showcase';
-import type { PhotoResult, PhotoUpload, ProjectRepository, ProjectSummary } from './repository';
+import { usageOf, type PhotoResult, type PhotoUpload, type ProjectRepository, type ProjectSummary } from './repository';
 
 const extOf = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
 const typeOf = (file: string) => {
@@ -35,6 +35,23 @@ function safe(rel: string): string {
 const ROOT = path.join(process.cwd(), '.data');
 const DB = path.join(ROOT, 'projects.json');
 const PHOTOS = path.join(ROOT, 'photos');
+/** 내 기호 목록 */
+const SYMBOLS = path.join(ROOT, 'symbols.json');
+
+async function loadSymbols(): Promise<CustomSymbol[]> {
+  try {
+    return JSON.parse(await fs.readFile(SYMBOLS, 'utf8')) as CustomSymbol[];
+  } catch {
+    return [];
+  }
+}
+
+async function saveSymbols(list: CustomSymbol[]): Promise<void> {
+  await fs.mkdir(ROOT, { recursive: true });
+  const tmp = `${SYMBOLS}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(list, null, 2));
+  await fs.rename(tmp, SYMBOLS);
+}
 
 interface Stored {
   id: string;
@@ -153,4 +170,25 @@ export class FileRepository implements ProjectRepository {
   }
 
   async ping(): Promise<void> {}
+
+  async listSymbols(): Promise<CustomSymbol[]> {
+    return loadSymbols();
+  }
+
+  async saveSymbol(symbol: CustomSymbol): Promise<CustomSymbol> {
+    const list = await loadSymbols();
+    const i = list.findIndex((s) => s.id === symbol.id);
+    if (i >= 0) list[i] = symbol;
+    else list.push(symbol);
+    await saveSymbols(list);
+    return symbol;
+  }
+
+  async removeSymbol(id: string): Promise<void> {
+    await saveSymbols((await loadSymbols()).filter((s) => s.id !== id));
+  }
+
+  async symbolUsage(): Promise<Record<string, string[]>> {
+    return usageOf((await load()).map((r) => ({ title: r.title, symbols: r.data.symbols })));
+  }
 }

@@ -3,6 +3,7 @@ import { lineMarks } from './lineMarks';
 import { parsePattern } from './parser';
 import type { JoinMode, ParseContext, Part, Project, ProjectData, Shape } from './types';
 import { validatePattern } from './validate';
+import { addCustomCopies } from './custom';
 
 /** 종합 정리 화면(작품 목록)에 보여 줄 파츠 한 줄 요약 */
 export interface PartSummary {
@@ -117,6 +118,8 @@ function toPreview(parts: Part[], first: Part): PartPreview {
 }
 
 export function toProjectSummary(p: Project): ProjectSummary {
+  // 작품에 복사해 둔 내 기호를 알아야 미리보기 · 콧수를 바르게 센다
+  addCustomCopies(p.data.symbols);
   const first = p.data.parts[0];
   return {
     id: p.id,

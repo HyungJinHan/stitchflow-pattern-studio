@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { SHOWCASE_INTRO_MAX } from './showcase';
+import { CUSTOM_DESC_MAX, CUSTOM_LETTER_MAX, CUSTOM_NAME_MAX, CUSTOM_PARTS_MAX, CUSTOM_SHORT_MAX } from './crochet/custom';
+import { ALL_SYMS } from './crochet/stitches';
+import type { BuiltinId, CustomId } from './crochet/types';
 
 // API 요청 본문 검증 스키마 (클라이언트·서버 공용)
 
@@ -16,9 +19,36 @@ export const partSchema = z.object({
   colors: z.record(z.string(), z.string().max(32)),
 });
 
+/** 내 기호의 조각 (좌표는 기호 칸 30×30 기준) */
+export const customPartSchema = z.object({
+  sym: z.string().refine((v): v is BuiltinId => (ALL_SYMS as string[]).includes(v)),
+  n: z.number().int().min(1).max(9).optional(),
+  x: z.number().min(-30).max(30),
+  y: z.number().min(-30).max(30),
+  scale: z.number().min(0.3).max(2.5),
+  rot: z.number().min(-180).max(180),
+  flip: z.boolean().optional(),
+});
+
+/** 내 기호 */
+export const customSymbolSchema = z.object({
+  id: z.string().regex(/^u_[a-z0-9]{6,32}$/).transform((v) => v as CustomId),
+  name: z.string().trim().min(1).max(CUSTOM_NAME_MAX),
+  short: z.string().trim().min(1).max(CUSTOM_SHORT_MAX),
+  kind: z.enum(['parts', 'letter']),
+  parts: z.array(customPartSchema).max(CUSTOM_PARTS_MAX),
+  letter: z.string().trim().max(CUSTOM_LETTER_MAX).optional(),
+  desc: z.string().trim().max(CUSTOM_DESC_MAX).optional(),
+  consume: z.number().int().min(0).max(9),
+  produce: z.number().int().min(0).max(9),
+  height: z.number().int().min(0).max(4),
+  group: z.string().max(40),
+});
+
 export const projectDataSchema = z.object({
   parts: z.array(partSchema).min(1).max(50),
   activePartId: z.string(),
+  symbols: z.array(customSymbolSchema).max(200).optional(),
 });
 
 export const createProjectSchema = z.object({

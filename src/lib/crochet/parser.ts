@@ -1,4 +1,4 @@
-import { SAME_SPOT_REST, STITCHES, aliasPattern, lookupAlias, plainOfHeight, turningChainsFor } from './stitches';
+import { SAME_SPOT_REST, STITCHES, aliasPattern, lookupAlias, plainOfHeight, symbolsVersion, turningChainsFor } from './stitches';
 import { joinRingCount, type JoinMode, type LoopMod, type ParseContext, type ParsedPattern, type PatternStart, type RepeatInfo, type StitchId, type StitchToken } from './types';
 import { chainCount, consumedCount, stitchCount, workableCount } from './validate';
 
@@ -17,7 +17,12 @@ import { chainCount, consumedCount, stitchCount, workableCount } from './validat
 //   시작: 다리 잇기 (다리, 사슬 3)   ← 두 다리를 사슬로 이어 몸통 1단을 뜬다 (다리 둘레 × 2 + 사슬 × 2)
 //   # 메모 줄 (무시)
 
-const STITCH_RE = new RegExp(`^(?:(뒷이랑|앞이랑)\\s*)?(${aliasPattern()})`, 'i');
+/** 뜨기 이름 정규식 — 내 기호를 등록하면 다시 만든다 */
+let stitchRe = { v: -1, re: /$^/ };
+function STITCH_RE(): RegExp {
+  if (stitchRe.v !== symbolsVersion()) stitchRe = { v: symbolsVersion(), re: new RegExp(`^(?:(뒷이랑|앞이랑)\\s*)?(${aliasPattern()})`, 'i') };
+  return stitchRe.re;
+}
 const IRANG_RE = /^이랑\s*뜨기/;
 /**
  * 기호로 적은 뜨기 (문의 #40): × X x = 짧은뜨기, ∨ V v = 늘리기, ∧ Λ A = 줄이기, W = 3코 늘리기,
@@ -40,7 +45,7 @@ const TIMES_CHARS = new Set(['×', '✕', '✖', 'x', 'X', 'Ｘ']);
 /** str 의 pos 자리에서 뜨기 하나(이름 · 기호)를 찾는다 */
 function matchStitch(str: string, pos: number): { sym: StitchId; loop?: LoopMod; len: number } | null {
   const rest = str.slice(pos);
-  const sm = rest.match(STITCH_RE);
+  const sm = rest.match(STITCH_RE());
   if (sm) {
     const sym = lookupAlias(sm[2]);
     if (sym) return { sym, loop: loopOf(sm[1]), len: sm[0].length };
@@ -624,7 +629,7 @@ function parseSeq(
     // "6코 짧은뜨기" 처럼 숫자가 앞에 오는 표기
     const nb = rest.match(NUM_BEFORE_RE);
     if (nb) {
-      const after = rest.slice(nb[0].length).match(STITCH_RE);
+      const after = rest.slice(nb[0].length).match(STITCH_RE());
       if (after) {
         flushJunk();
         const sym = lookupAlias(after[2]);

@@ -113,7 +113,7 @@ describe('기호 추가 (12-14)', () => {
 
   it('클릭 순환: 기본은 예전 순서, 구슬 · 팝콘은 그 안에서만', () => {
     expect(nextStitch('sc')).toBe('inc');
-    expect(nextStitch('dc_pop5')).toBe(STITCH_GROUPS[2].syms[0]);
+    expect(nextStitch('dc_pop5')).toBe(STITCH_GROUPS.find((g) => g.id === 'cluster')!.syms[0]);
     expect(nextStitch('fpdc')).toBe('bpdc');
     for (const sym of ALL_SYMS) expect(nextStitch(sym)).toBeTruthy();
   });
