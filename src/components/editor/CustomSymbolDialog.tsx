@@ -24,6 +24,10 @@ import {
   newPart,
   snap,
   type Arrange,
+  alignPart,
+  BASELINE,
+  centerParts,
+  snapGuides,
 } from '@/lib/crochet/custom';
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, glyphHeight } from '@/lib/crochet/stitches';
 import type { BuiltinId, CustomPart, CustomSymbol } from '@/lib/crochet/types';
@@ -65,6 +69,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   const [busy, setBusy] = useState(false);
   const history = useRef<CustomSymbol[]>([]);
   const svgRef = useRef<SVGSVGElement>(null);
+  const [guide, setGuide] = useState<{ gx: boolean; gy: boolean } | null>(null);
   const drag = useRef<{ i: number; x0: number; y0: number; px: number; py: number; moved: boolean } | null>(null);
 
   /** 바꾸기 (되돌리기 기록을 남긴다) */
@@ -155,8 +160,9 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     const d = drag.current;
     if (!d) return;
     const p = toLocal(e.clientX, e.clientY);
-    const x = snap(Math.max(-15, Math.min(15, d.x0 + p.x - d.px)));
-    const y = snap(Math.max(-15, Math.min(15, d.y0 + p.y - d.py)));
+    const g = snapGuides(draft.parts[d.i], snap(Math.max(-15, Math.min(15, d.x0 + p.x - d.px))), snap(Math.max(-15, Math.min(15, d.y0 + p.y - d.py))));
+    const { x, y } = g;
+    setGuide(g.gx || g.gy ? { gx: g.gx, gy: g.gy } : null);
     if (!d.moved) {
       if (x === draft.parts[d.i].x && y === draft.parts[d.i].y) return;
       history.current = [...history.current.slice(-49), draft];
@@ -166,6 +172,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   };
   const onPieceUp = () => {
     drag.current = null;
+    setGuide(null);
   };
 
   // 이름 겹침
@@ -261,6 +268,10 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                   </g>
                 ))
               )}
+              {guide?.gx && <line x1={0} y1={-VIEW} x2={0} y2={VIEW} className={styles.guide} vectorEffect="non-scaling-stroke" />}
+              {guide?.gy && <line x1={-VIEW} y1={BASELINE} x2={VIEW} y2={BASELINE} className={styles.guide} vectorEffect="non-scaling-stroke" />}
+              {guide?.gx && <text x={0.5} y={-VIEW + 1.6} className={styles.guideText}>{t('guideCenter')}</text>}
+              {guide?.gy && <text x={-VIEW + 0.5} y={BASELINE - 0.6} className={styles.guideText}>{t('guideBase')}</text>}
             </svg>
             {draft.kind === 'parts' && (
               <div className={styles.tool}>
@@ -280,11 +291,19 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                       <span className={styles.tip}>{t('shiftBig')}</span>
                     </div>
                     <div className={styles.toolRow}>
+                      <span className={styles.k}>{t('align')}</span>
+                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'x'))}>↔ {t('alignX')}</Button>
+                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'y'))}>↕ {t('alignY')}</Button>
+                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'base'))}>⊥ {t('alignBase')}</Button>
+                    </div>
+                    <div className={styles.toolRow}>
                       <span className={styles.k}>{t('size')}</span>
                       <Stepper value={Math.round(selPart.scale * 10)} min={3} max={25} onStep={(v) => patchSel({ scale: v / 10 })} decLabel={t('smaller')} incLabel={t('bigger')}>
                         <b className={styles.num}>{Math.round(selPart.scale * 100)}%</b>
                       </Stepper>
-                      <span className={styles.k2}>{t('tilt')}</span>
+                    </div>
+                    <div className={styles.toolRow}>
+                      <span className={styles.k}>{t('tilt')}</span>
                       <Stepper value={selPart.rot / 15} min={-12} max={12} onStep={(v) => patchSel({ rot: v * 15 })} decLabel={t('tiltLess')} incLabel={t('tiltMore')}>
                         <b className={styles.num}>{selPart.rot}°</b>
                       </Stepper>
@@ -309,6 +328,11 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
               {t('chartSize')}
               <svg width="30" height="30" viewBox="-15 -15 30 30"><CustomGlyph symbol={draft} h={glyphHeight('dc')} /></svg>
               <svg width="22" height="22" viewBox="-15 -15 30 30"><CustomGlyph symbol={draft} h={glyphHeight('dc')} /></svg>
+              {draft.kind === 'parts' && draft.parts.length > 0 && (
+                <Button type="button" variant="outline" size="sm" className={styles.push} onClick={() => change((d) => ({ ...d, parts: centerParts(d.parts) }))}>
+                  ↔ {t('centerAll')}
+                </Button>
+              )}
             </div>
           </div>
 

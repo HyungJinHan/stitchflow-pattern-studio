@@ -119,7 +119,7 @@ export function nameConflict(word: string, self: CustomId | null, others: Custom
 export type Arrange = 'side' | 'overlap' | 'stack';
 
 /** 조각 하나의 대략 너비 · 높이 (기호 칸 30 기준) */
-function sizeOf(p: Pick<CustomPart, 'sym' | 'n' | 'scale'>): { w: number; h: number } {
+export function sizeOf(p: Pick<CustomPart, 'sym' | 'n' | 'scale'>): { w: number; h: number } {
   const k = p.scale || 1;
   if (p.sym === 'ch') return { w: 7 * k, h: 6.5 * Math.max(1, p.n ?? 1) * k };
   if (p.sym === 'sl' || p.sym === 'sk') return { w: 6 * k, h: 8 * k };
@@ -151,6 +151,37 @@ export function arrangeParts(parts: CustomPart[], how: Arrange): CustomPart[] {
 }
 
 /** 격자 반 칸(0.5)에 맞춘다 */
+/** 바닥선: 보통 기호(18)를 가운데에 두었을 때 아래 끝 (목업 18) */
+export const BASELINE = 9;
+
+/** 조각 맞춤 (목업 18): 좌우 가운데 · 위아래 가운데 · 바닥 */
+export function alignPart(p: CustomPart, how: 'x' | 'y' | 'base'): CustomPart {
+  if (how === 'x') return { ...p, x: 0 };
+  if (how === 'y') return { ...p, y: 0 };
+  return { ...p, y: quarter(BASELINE - sizeOf(p).h / 2) };
+}
+
+/** 조각끼리 간격은 그대로 두고 묶음 전체를 좌우 가운데로 */
+export function centerParts(parts: CustomPart[]): CustomPart[] {
+  if (!parts.length) return parts;
+  const min = Math.min(...parts.map((p) => p.x - sizeOf(p).w / 2));
+  const max = Math.max(...parts.map((p) => p.x + sizeOf(p).w / 2));
+  const dx = quarter(-(min + max) / 2);
+  return dx ? parts.map((p) => ({ ...p, x: quarter(p.x + dx) })) : parts;
+}
+
+/** 끌 때 가운데 · 바닥에 가까우면 붙인다. 붙은 안내선을 같이 돌려준다 */
+export function snapGuides(p: CustomPart, x: number, y: number, near = 1): { x: number; y: number; gx: boolean; gy: boolean } {
+  const half = sizeOf(p).h / 2;
+  const gx = Math.abs(x) <= near;
+  const gy = Math.abs(y + half - BASELINE) <= near;
+  return { x: gx ? 0 : x, y: gy ? quarter(BASELINE - half) : y, gx, gy };
+}
+
+function quarter(v: number): number {
+  return Math.round(v * 4) / 4;
+}
+
 export function snap(v: number): number {
   return Math.round(v * 2) / 2;
 }

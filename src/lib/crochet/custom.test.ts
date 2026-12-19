@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { addCustomCopies, arrangeParts, customOf, nameConflict, newPart, setCustomLibrary, usedCustomSymbols } from './custom';
+import { alignPart, centerParts, snapGuides } from './custom';
 import { parsePattern } from './parser';
 import { STITCHES } from './stitches';
 import { serializePattern } from './serialize';
@@ -85,5 +86,23 @@ describe('내 기호 (목업 16)', () => {
     expect(customSymbolSchema.safeParse(pillar).success).toBe(true);
     expect(customSymbolSchema.safeParse({ ...pillar, id: 'pillar' }).success).toBe(false);
     expect(customSymbolSchema.safeParse({ ...pillar, parts: [{ ...newPart('dc'), sym: 'u_x' }] }).success).toBe(false);
+  });
+});
+
+describe('맞춤 (목업 18)', () => {
+  const dc = { sym: 'dc' as const, x: 3, y: -2, scale: 1, rot: 0 };
+  it('좌우 · 위아래 · 바닥', () => {
+    expect(alignPart(dc, 'x').x).toBe(0);
+    expect(alignPart(dc, 'y').y).toBe(0);
+    expect(alignPart(dc, 'base').y).toBe(0);
+    expect(alignPart({ ...dc, sym: 'sl' }, 'base').y).toBe(5);
+  });
+  it('전체 가운데로는 간격을 지킨다', () => {
+    const out = centerParts([{ ...dc, x: 2 }, { ...dc, x: 12 }]);
+    expect(out.map((p) => p.x)).toEqual([-5, 5]);
+  });
+  it('끌 때 가까우면 붙는다', () => {
+    expect(snapGuides(dc, 0.5, 0.5)).toEqual({ x: 0, y: 0, gx: true, gy: true });
+    expect(snapGuides(dc, 4, -5)).toMatchObject({ x: 4, y: -5, gx: false, gy: false });
   });
 });
