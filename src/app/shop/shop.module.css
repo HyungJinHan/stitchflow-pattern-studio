@@ -118,6 +118,7 @@
 }
 .hero h1 {
   margin: 12px 0 18px;
+  word-break: keep-all;
   font-size: 46px;
   line-height: 1.25;
   letter-spacing: -0.02em;

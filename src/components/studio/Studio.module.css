@@ -420,6 +420,48 @@
   }
 }
 
+/*
+ * 세로 태블릿 (700~900px): 글과 도식을 위아래로 함께 본다. 탭은 «글 · 도식» · «작품» 둘.
+ * 위 휴대폰 규칙 다음에 와서 덮어쓴다. TABLET_QUERY (useMediaQuery.ts) 와 같은 구간.
+ */
+@media (min-width: 700px) and (max-width: 900px) {
+  .workspace:not([data-tab='work']) {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  /* 파츠 고르기는 위 글 칸에 이미 있다 */
+  .workspace:not([data-tab='work']) .mobileParts {
+    display: none;
+  }
+  .workspace:not([data-tab='work']) .left,
+  .workspace:not([data-tab='work']) .right {
+    display: flex;
+  }
+  .workspace:not([data-tab='work']) .paneText {
+    display: contents;
+  }
+  .workspace:not([data-tab='work']) .paneWork {
+    display: none;
+  }
+  .workspace:not([data-tab='work']) .left {
+    border-bottom: 1px solid var(--border);
+  }
+  .mobileNav {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mobileNav button[data-k='chart'] {
+    display: none;
+  }
+}
+
+/* 1024px 언저리: 도식 사용법 한 줄이 두 줄로 넘치지 않게 */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .toolbar .help {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
 @media print {
   .app,
   .toast {
