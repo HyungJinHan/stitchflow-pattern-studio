@@ -307,6 +307,7 @@
   "studio": {
     "tabGroup": "화면",
     "tabText": "글",
+    "tabTextChart": "글 · 도식",
     "tabChart": "도식",
     "tabWork": "작품",
     "compactRefused": "바꾸면 코 순서가 달라져서 그대로 두었어요.",

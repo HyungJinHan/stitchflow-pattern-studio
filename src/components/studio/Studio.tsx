@@ -53,6 +53,7 @@ import { PrintDialog } from '@/components/dialogs/PrintDialog';
 import { StudioError } from './StudioError';
 import { StudioSkeleton } from './StudioSkeleton';
 import { WorkCard } from './WorkCard';
+import { TABLET_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './Studio.module.css';
 
 /** 작품 화면: 왼쪽 파츠 · 도안 글, 오른쪽 기호 도안 */
@@ -78,6 +79,8 @@ export function Studio({ projectId }: { projectId: string }) {
   const [wide, setWide] = useState(false);
   /** 휴대폰 아래 탭 (넓은 화면에서는 쓰지 않는다) */
   const [mobileTab, setMobileTab] = useState<'text' | 'chart' | 'work'>('text');
+  // 세로 태블릿: 글과 도식을 위아래로 함께 본다 (탭은 «글 · 도식» · «작품» 둘)
+  const tablet = useMediaQuery(TABLET_QUERY);
   useViewportHeight();
   /** 서술형 도안 커서가 있는 단 — 도식에서 강조 */
   const [focusRound, setFocusRound] = useState<number | null>(null);
@@ -368,9 +371,9 @@ export function Studio({ projectId }: { projectId: string }) {
         {/* 휴대폰 — 글 · 도식 · 작품을 아래 탭으로 나눠 본다 (한 화면에 다 쌓으면 도식이 맨 아래로 밀린다) */}
         <nav className={styles.mobileNav} aria-label={t('tabGroup')}>
           {(['text', 'chart', 'work'] as const).map((k) => (
-            <button key={k} type="button" aria-pressed={mobileTab === k} onClick={() => setMobileTab(k)}>
+            <button key={k} type="button" data-k={k} aria-pressed={mobileTab === k || (k === 'text' && mobileTab === 'chart' && tablet)} onClick={() => setMobileTab(k)}>
               <span aria-hidden>{k === 'text' ? '✏️' : k === 'chart' ? '🧶' : '📁'}</span>
-              {t(k === 'text' ? 'tabText' : k === 'chart' ? 'tabChart' : 'tabWork')}
+              {t(k === 'text' && tablet ? 'tabTextChart' : k === 'text' ? 'tabText' : k === 'chart' ? 'tabChart' : 'tabWork')}
             </button>
           ))}
         </nav>
