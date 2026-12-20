@@ -40,6 +40,28 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.15.1',
+    date: '2026-12-20',
+    title: '태블릿 화면 다듬기',
+    sections: [
+      {
+        kind: 'ui',
+        items: [
+          {
+            title: '세로 태블릿',
+            text: '아이패드를 세로로 들면 위에는 서술형 도안, 아래에는 도식이 함께 보여요. 아래 탭은 «글 · 도식» · «작품» 둘이에요.',
+          },
+          {
+            text: '가로 태블릿에서 도식 위 사용법 줄이 두 줄로 넘치지 않아요.',
+          },
+          {
+            text: '공방 사이트 큰 제목이 낱말 중간에서 줄이 바뀌지 않아요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.15.0',
     date: '2026-12-19',
     title: '내 기호 만들기',
