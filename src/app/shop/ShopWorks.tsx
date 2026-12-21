@@ -44,10 +44,9 @@ export function ShopWorks({ works }: { works: ShowcaseItem[] }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={shopPhotoUrl(open)} alt="" aria-hidden />
               <ShopPhoto key={open.id} className={styles.viewerFull} src={shopPhotoUrl(open, 'full')} alt={open.title} />
-              {/* 작품 이름 — 사진 아래쪽 위에 공방 색 카드로 */}
-              <figcaption className={styles.viewerCap}>
-                <b>{open.title}</b>
-                {open.intro && <span>{open.intro}</span>}
+              {/* 작품 이름 — 사진 오른쪽 위에 작은 꼬리표로 (사진을 가리지 않게 이름만, 소개는 마우스를 올리면) */}
+              <figcaption className={styles.viewerCap} title={open.intro || undefined}>
+                {open.title}
               </figcaption>
           </figure>
           <button type="button" className={styles.viewerClose} aria-label="닫기" onClick={() => setOpen(null)}>

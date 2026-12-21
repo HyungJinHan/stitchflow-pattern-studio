@@ -271,49 +271,31 @@
   margin: 0 auto;
   border-radius: 12px;
 }
-/* 크게 보기 작품 이름 — 사진 아래쪽에 겹친 크림색 카드 (공방 사이트 색) */
+/* 크게 보기 작품 이름 — 사진 오른쪽 위 작은 꼬리표 */
 .viewerCap {
   position: absolute;
-  left: 16px;
-  bottom: 16px;
+  top: 12px;
+  right: 12px;
   z-index: 2;
-  max-width: calc(100% - 32px);
-  padding: 12px 18px 13px;
-  border-radius: 16px;
-  border-left: 4px solid var(--brand);
-  background: rgba(251, 248, 243, 0.94);
+  max-width: 60%;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(251, 248, 243, 0.86);
   color: var(--ink);
-  box-shadow: 0 8px 24px rgba(43, 38, 34, 0.18);
-  backdrop-filter: blur(6px);
-}
-.viewerCap b {
-  display: block;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  word-break: keep-all;
-}
-.viewerCap span {
-  display: block;
-  margin-top: 4px;
-  color: var(--sub);
-  font-size: 14px;
-  line-height: 1.55;
-  word-break: keep-all;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 8px rgba(43, 38, 34, 0.12);
 }
 @media (max-width: 640px) {
   .viewerCap {
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-    max-width: none;
-    padding: 10px 14px 11px;
-  }
-  .viewerCap b {
-    font-size: 16px;
-  }
-  .viewerCap span {
-    font-size: 13px;
+    top: 8px;
+    right: 8px;
+    max-width: 55%;
+    padding: 3px 9px;
+    font-size: 12px;
   }
 }
 .viewerClose {
