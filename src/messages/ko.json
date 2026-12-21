@@ -909,5 +909,36 @@
     "more": "하나 늘리기",
     "cancel": "취소",
     "insert": "{n}단 넣기"
+  },
+  "info": {
+    "title": "작품 정보",
+    "fold": "접기",
+    "unfold": "펼치기",
+    "peekEmpty": "실 · 바늘 · 크기 적기",
+    "colorTip": "실 색 고르기",
+    "note": "비워 둔 칸은 접었을 때 보이지 않아요 · «저장» 하면 작품과 함께 저장",
+    "label": {
+      "yarn": "실",
+      "yarnColor": "실 색",
+      "yarnAmount": "실 양",
+      "hook": "바늘",
+      "size": "완성 크기",
+      "gauge": "게이지",
+      "dates": "뜬 날",
+      "started": "시작한 날",
+      "finished": "완성한 날",
+      "memo": "메모"
+    },
+    "ph": {
+      "yarn": "예: 밀크코튼, 아이보리",
+      "yarnColor": "",
+      "yarnAmount": "예: 3볼",
+      "hook": "예: 5호",
+      "size": "예: 10cm",
+      "gauge": "예: 20코 22단",
+      "started": "예: 12/10",
+      "finished": "예: 12/20",
+      "memo": "예: 5단부터 실 바꿈"
+    }
   }
 }
