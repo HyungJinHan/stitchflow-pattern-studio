@@ -271,18 +271,50 @@
   margin: 0 auto;
   border-radius: 12px;
 }
-.viewer figcaption {
-  margin-top: 12px;
-  text-align: center;
-  color: #fff;
+/* 크게 보기 작품 이름 — 사진 아래쪽에 겹친 크림색 카드 (공방 사이트 색) */
+.viewerCap {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 2;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px 13px;
+  border-radius: 16px;
+  border-left: 4px solid var(--brand);
+  background: rgba(251, 248, 243, 0.94);
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgba(43, 38, 34, 0.18);
+  backdrop-filter: blur(6px);
 }
-.viewer figcaption b {
+.viewerCap b {
   display: block;
-  font-size: 16px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
 }
-.viewer figcaption span {
+.viewerCap span {
+  display: block;
+  margin-top: 4px;
+  color: var(--sub);
   font-size: 14px;
-  opacity: 0.8;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+@media (max-width: 640px) {
+  .viewerCap {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    max-width: none;
+    padding: 10px 14px 11px;
+  }
+  .viewerCap b {
+    font-size: 16px;
+  }
+  .viewerCap span {
+    font-size: 13px;
+  }
 }
 .viewerClose {
   position: absolute;
@@ -428,4 +460,68 @@
   .card .photo {
     transition: none;
   }
+}
+
+/* 사진 받는 중 — 칸 위로 반짝이는 빛이 지나가고, 다 받으면 사진이 부드럽게 나타난다 */
+.shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.fadeIn {
+  opacity: 0;
+  transition: opacity 0.35s ease, transform 0.3s;
+}
+.fadeIn[data-loaded] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+    background: rgba(255, 255, 255, 0.25);
+  }
+  .fadeIn {
+    transition: none;
+  }
+}
+
+/* 크게 보기 — 작은 사진 위에 큰 사진을 겹친다 (같은 비율) */
+.viewerPhoto {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.viewer .viewerPhoto img {
+  margin: 0;
+  border-radius: 0;
+}
+.viewer .viewerPhoto > img:first-child {
+  /* 작은 사진은 크게 늘려 흐릿하니 살짝 흐리게 */
+  width: min(960px, 100vw - 48px);
+  height: auto;
+  object-fit: contain;
+  filter: blur(6px);
+  transform: scale(1.03);
+}
+.viewer .viewerFull {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
 }

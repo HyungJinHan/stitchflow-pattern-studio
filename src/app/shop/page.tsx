@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getRepository } from '@/lib/server/repository';
 import { SHOP, SITE_URL } from '@/lib/site';
 import { shopPhotoUrl, type ShowcaseItem } from '@/lib/showcase';
+import { ShopPhoto } from './ShopPhoto';
 import { ShopWorks } from './ShopWorks';
 import styles from './shop.module.css';
 
@@ -24,8 +25,7 @@ function Tile({ item, tone, className }: { item?: ShowcaseItem; tone: string; cl
   return (
     <div className={`${styles.ph} ${styles[tone]} ${className ?? ''}`}>
       {item ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className={styles.photo} src={shopPhotoUrl(item, 'full')} alt={item.title} />
+        <ShopPhoto className={styles.photo} src={shopPhotoUrl(item, 'full')} alt={item.title} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img className={styles.ball} src="/brand/monic.png" alt="" />
