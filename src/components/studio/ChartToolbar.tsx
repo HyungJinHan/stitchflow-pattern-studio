@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { CircleHelp, Minus, Plus, X } from 'lucide-react';
+import { CircleHelp, Minus, Plus, Sun, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,8 @@ interface Props {
   knitting?: boolean;
   canKnit?: boolean;
   onKnit?: (on: boolean) => void;
+  /** 뜨는 중에 화면을 켜 두고 있는지 */
+  awake?: boolean;
 }
 
 /** 도안 위 도구 줄: 실 색상 · 빼뜨기 표시 · 확대 (보기 설정) */
@@ -89,6 +91,12 @@ export function ChartToolbar(p: Props) {
             {!p.knitting && <HowTo />}
             {p.knitting && (
               <span className={styles.knitMobileHint}>
+                {p.awake && (
+                  <span className={styles.knitAwake} data-tip={tk('awakeTip')}>
+                    <Sun aria-hidden /> {tk('awake')}
+                    <span className={styles.knitLong}> ·</span>
+                  </span>
+                )}
                 <span className={styles.knitLong}>{tk('hint')}</span>
                 <span className={styles.knitShort}>{tk('hintShort')}</span>
               </span>

@@ -724,7 +724,7 @@
   left: 50%;
   bottom: 14px;
   transform: translateX(-50%);
-  width: min(560px, calc(100% - 24px));
+  width: min(700px, calc(100% - 24px));
   display: flex;
   align-items: center;
   gap: 14px;
@@ -737,6 +737,60 @@
 .knitPrev {
   flex: none;
   height: 40px;
+}
+/* 코 세기 — 확대 «− 140% +» 와 같은 모양 */
+.knitCount {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+}
+.knitStep {
+  height: 100%;
+  width: 36px;
+  padding: 0;
+}
+.knitCountNow {
+  min-width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+.knitCountNow b {
+  font-size: 17px;
+  color: var(--accent);
+}
+.knitCountNow small {
+  font-size: 11px;
+  color: var(--muted);
+}
+/* 그 단 콧수를 다 셌으면 «다 떴어요» 가 살짝 반짝 */
+.knitDone[data-ready] {
+  animation: knitReady 1.4s ease-in-out infinite;
+}
+@keyframes knitReady {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knitDone[data-ready] {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+.knitAwake {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 6px;
+}
+.knitAwake svg {
+  width: 14px;
+  height: 14px;
 }
 .knitNow {
   flex: 1;
@@ -868,6 +922,24 @@
     height: 52px;
     flex: 0 1 46%;
     font-size: 16px;
+  }
+  /* 휴대폰: 코 세기는 아랫줄 전체 — 한 줄에 다 넣지 않는다 */
+  .knitBar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .knitCount {
+    order: 9;
+    flex-basis: 100%;
+    justify-content: space-between;
+    height: 52px;
+    border-radius: 12px;
+  }
+  .knitStep {
+    width: 64px;
+  }
+  .knitCountNow b {
+    font-size: 20px;
   }
   .knitNow b {
     font-size: 18px;
