@@ -275,6 +275,45 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
         ...slashes(sp, base, 0, top, 1, 'r'),
       ];
       break;
+    case 'tr2tog':
+    case 'tr3tog':
+    case 'dc4tog': {
+      // 모아뜨기 (기호표 2차): 다리마다 두길=가로선 2개 · 한길=1개, 위에서 모아 막대
+      const xs = sym === 'tr2tog' ? [-sp, sp] : sym === 'tr3tog' ? [-sp, 0, sp] : [-sp * 1.6, -sp * 0.55, sp * 0.55, sp * 1.6];
+      const n = sym === 'dc4tog' ? 1 : 2;
+      body = [
+        ...xs.map((x, i) => line(x, base, 0, top, `l${i}`)),
+        bar(0, top, 10, 'c'),
+        ...xs.flatMap((x, i) => slashes(x, base, 0, top, n, `s${i}`)),
+      ];
+      break;
+    }
+    case 'tr_inc':
+    case 'tr_inc3': {
+      // 두길 늘려뜨기: 한 자리에서 벌어지는 다리마다 가로선 2개
+      const xs = sym === 'tr_inc' ? [-sp, sp] : [-sp, 0, sp];
+      body = [
+        ...xs.map((x, i) => line(0, base, x, top, `l${i}`)),
+        ...xs.map((x, i) => bar(x, top, sym === 'tr_inc' ? 7 : 6, `b${i}`)),
+        ...xs.flatMap((x, i) => slashes(0, base, x, top, 2, `s${i}`)),
+      ];
+      break;
+    }
+    case 'dc_blo':
+      // 한길 이랑뜨기 (기호표): 한길긴뜨기 아래에 곧은 선 (이랑 짧은뜨기와 같은 표시)
+      body = [line(0, base, 0, top, 'a'), bar(0, top, 10, 'b'), ...slashes(0, base, 0, top, 1, 's'), line(-4.6, base + 2.6, 4.6, base + 2.6, 'u')];
+      break;
+    case 'bouillon': {
+      // 감아뜨기: 줄기에 실을 여러 번 감은 긴 고리 (기호표처럼 줄기 가운데를 감싼 타원)
+      const my = (base + top) / 2;
+      const ry = Math.max(4, (base - top) * 0.3);
+      body = [
+        line(0, base, 0, top, 'a'),
+        bar(0, top, 10, 'b'),
+        <ellipse key="coil" cx={0} cy={my} rx={3.4} ry={ry} fill="none" stroke={color} strokeWidth={SW * ws} />,
+      ];
+      break;
+    }
     case 'rsc':
       // 짧은뜨기 위에 물결 — 반대 방향(왼쪽 → 오른쪽)으로 뜬다
       body = [
