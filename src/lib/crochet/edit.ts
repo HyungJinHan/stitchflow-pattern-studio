@@ -1,7 +1,10 @@
-import { parsePattern, ROUND_PREFIX_RE, START_RE } from './parser';
+import { foldLoop, parsePattern, ROUND_PREFIX_RE, START_RE } from './parser';
 import { serializePattern, serializeRounds } from './serialize';
 import { nextStitch, SAME_SPOT_WHOLE, STITCHES } from './stitches';
 import type { StitchId, StitchToken } from './types';
+
+/** 꾸밈(뒷이랑 · 앞이랑)을 품은 기호 */
+const LOOP_SYMS = new Set<StitchId>(['sc_blo', 'sc_flo']);
 
 // 도안 편집 연산 (차트에서 끌어놓기/클릭으로 수정할 때 사용)
 // 모두 순수 함수: 텍스트 + 색상 맵을 받아 새 텍스트 + 색상 맵을 돌려준다.
@@ -119,8 +122,12 @@ export function replaceStitch(state: EditState, r: number, s: number, sym: Stitc
         if (t.same && !SAME_SPOT_WHOLE[sym]) delete t.same;
         if (t.space && !STITCHES[sym].counted) delete t.space;
       }
-      t.sym = sym;
-      if (!STITCHES[sym].counted) delete t.loop;
+      // 뒷이랑 · 앞이랑 짧은뜨기는 꾸밈을 품은 기호라, 바꿀 때 꾸밈을 옮기거나 거둔다 (글로 되돌려도 같은 기호)
+      const carried = sym === 'sc' && LOOP_SYMS.has(t.sym) ? undefined : t.sym === 'sc_blo' ? 'back' : t.sym === 'sc_flo' ? 'front' : t.loop;
+      const folded = foldLoop(sym, carried);
+      t.sym = folded.sym;
+      if (folded.loop && STITCHES[folded.sym].counted && !LOOP_SYMS.has(folded.sym)) t.loop = folded.loop;
+      else delete t.loop;
     }
   }, colors, range);
 }

@@ -27,6 +27,13 @@ export const STITCHES: Record<StitchId, StitchInfo> = {
   sc:     { name: '짧은뜨기',           short: '짧은',   label: '×',  consume: 1, produce: 1, height: 1, counted: true },
   hdc:    { name: '긴뜨기',             short: '긴',     label: 'T',  consume: 1, produce: 1, height: 2, counted: true },
   dc:     { name: '한길긴뜨기',         short: '한길',   label: 'Ŧ',  consume: 1, produce: 1, height: 3, counted: true },
+  sc_blo: { name: '뒷이랑 짧은뜨기',     short: '뒷이랑', label: '×̲',  consume: 1, produce: 1, height: 1, counted: true },
+  sc_flo: { name: '앞이랑 짧은뜨기',     short: '앞이랑', label: '×̫',  consume: 1, produce: 1, height: 1, counted: true },
+  dtr:    { name: '세길긴뜨기',         short: '세길',   label: 'Ŧ≡', consume: 1, produce: 1, height: 5, counted: true },
+  fpsc:   { name: '짧은뜨기 앞걸어뜨기', short: '짧은앞걸', label: '×앞', consume: 1, produce: 1, height: 1, counted: true },
+  bpsc:   { name: '짧은뜨기 뒤걸어뜨기', short: '짧은뒤걸', label: '×뒤', consume: 1, produce: 1, height: 1, counted: true },
+  fptr:   { name: '두길긴뜨기 앞걸어뜨기', short: '두길앞걸', label: 'Ŧ̶앞', consume: 1, produce: 1, height: 4, counted: true },
+  bptr:   { name: '두길긴뜨기 뒤걸어뜨기', short: '두길뒤걸', label: 'Ŧ̶뒤', consume: 1, produce: 1, height: 4, counted: true },
   tr:     { name: '두길긴뜨기',         short: '두길',   label: 'Ŧ̶',  consume: 1, produce: 1, height: 4, counted: true },
   inc:    { name: '짧은뜨기 늘리기',    short: '늘리기', label: '∨',  consume: 1, produce: 2, height: 1, counted: true },
   inc3:   { name: '짧은뜨기 3코 늘리기', short: '3코늘',  label: 'W',  consume: 1, produce: 3, height: 1, counted: true },
@@ -87,9 +94,9 @@ export interface StitchGroup {
 
 // 순서 = 기호 목록 순서 (내 기호 만들기 목업 16: 기본 → 늘리기 · 줄이기 → 걸어뜨기 → 교차뜨기 → 구슬 · 팝콘 → 무늬 · 장식)
 export const STITCH_GROUPS: StitchGroup[] = [
-  { id: 'basic', title: '기본', syms: ['sc', 'hdc', 'dc', 'tr', 'ch', 'sl', 'rsc', 'sk'] },
+  { id: 'basic', title: '기본', syms: ['sc', 'sc_blo', 'sc_flo', 'hdc', 'dc', 'tr', 'dtr', 'ch', 'sl', 'rsc', 'sk'] },
   { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'sc3tog', 'hdc_inc', 'hdc_dec', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog'] },
-  { id: 'post', title: '걸어뜨기', syms: ['fpdc', 'bpdc', 'fpdc_inc', 'bpdc_inc', 'fpdc_x', 'bpdc_x'] },
+  { id: 'post', title: '걸어뜨기', syms: ['fpsc', 'bpsc', 'fpdc', 'bpdc', 'fptr', 'bptr', 'fpdc_inc', 'bpdc_inc', 'fpdc_x', 'bpdc_x'] },
   { id: 'cross', title: '교차뜨기', syms: ['xdc'] },
   { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob3', 'hdc_bob4', 'dc_bob3', 'dc_bob4', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop4', 'dc_pop5'] },
   { id: 'pattern', title: '무늬 · 장식', syms: ['dc_v', 'shell5', 'shell_ch', 'pine7', 'picot', 'picot_sl'] },
@@ -118,7 +125,7 @@ export function nextStitch(sym: StitchId): StitchId {
 
 /** 팔레트 · 표에서 기호 세로 길이 (기둥 높이에 맞춰) */
 export function glyphHeight(sym: StitchId, small = false): number {
-  const h = [18, 16, 18, 20, 22][STITCHES[sym].height] ?? 18;
+  const h = [18, 16, 18, 20, 22, 24][STITCHES[sym].height] ?? 18;
   return small ? h - 2 : h;
 }
 
@@ -127,6 +134,12 @@ export function glyphHeight(sym: StitchId, small = false): number {
 const BUILTIN_ALIASES: [string, StitchId][] = [
   // «1길 · 2길» 표기 (일본식 책) — 12-14
   ['2길긴뜨기', 'tr'], ['1길긴뜨기', 'dc'],
+  // 12-21 추가 기호
+  ['세길긴뜨기', 'dtr'], ['3길긴뜨기', 'dtr'],
+  ['짧은뜨기앞걸어뜨기', 'fpsc'], ['앞걸어짧은뜨기', 'fpsc'], ['짧은앞걸어뜨기', 'fpsc'],
+  ['짧은뜨기뒤걸어뜨기', 'bpsc'], ['뒤걸어짧은뜨기', 'bpsc'], ['짧은뒤걸어뜨기', 'bpsc'],
+  ['두길긴뜨기앞걸어뜨기', 'fptr'], ['앞걸어두길긴뜨기', 'fptr'], ['2길긴뜨기앞걸어뜨기', 'fptr'],
+  ['두길긴뜨기뒤걸어뜨기', 'bptr'], ['뒤걸어두길긴뜨기', 'bptr'], ['2길긴뜨기뒤걸어뜨기', 'bptr'],
   ['1길긴뜨기1코늘려뜨기', 'dc_inc'], ['1길긴뜨기늘려뜨기', 'dc_inc'], ['한길긴뜨기1코늘려뜨기', 'dc_inc'],
   ['1길긴뜨기2코모아뜨기', 'dc_dec'], ['1길긴뜨기모아뜨기', 'dc_dec'],
   // «N코 늘려뜨기 · N코 넣어뜨기» = 한 자리에 N코 (1→N) — #37 (12-15) 문의 표기에 맞춤
