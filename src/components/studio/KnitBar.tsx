@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, ChevronLeft } from 'lucide-react';
+import { Check, ChevronLeft, Minus, Plus } from 'lucide-react';
+import { readStored, writeStored } from '@/lib/client/storage';
+import { readStitch, stepStitch } from '@/lib/knit';
 import { Button } from '@/components/ui/button';
 import styles from './Studio.module.css';
 
@@ -20,10 +22,12 @@ interface Props {
   numbers: number[];
   /** 그 단(순서)으로 바로 가기 */
   onJump: (i: number) => void;
+  /** 코 세기를 이 기기에 기억할 이름 (파츠마다) */
+  stitchKey: string;
 }
 
 /** 뜨는 중 모드 — 도식 아래에 떠 있는 진행 바: 이전 단 · 지금 단 · 진행 점 · 다 떴어요 */
-export function KnitBar({ cur, total, number, summary, count, onPrev, onDone, numbers, onJump }: Props) {
+export function KnitBar({ cur, total, number, summary, count, onPrev, onDone, numbers, onJump, stitchKey }: Props) {
   const t = useTranslations('knit');
   const finished = cur >= total;
   // «3단 / 5단» 을 누르면 번호 칸 — 쳐서 Enter 로 그 단에
@@ -37,6 +41,15 @@ export function KnitBar({ cur, total, number, summary, count, onPrev, onDone, nu
     onJump(i);
     setTyping(false);
   };
+  // 코 세기 — 단을 넘기면 0부터, 그 단 콧수에 닿으면 «다 떴어요» 가 반짝
+  const [stitch, setStitch] = useState(0);
+  useEffect(() => setStitch(readStitch(readStored(stitchKey), cur)), [stitchKey, cur]);
+  const step = (d: number) => {
+    const v = stepStitch(stitch, d, count);
+    setStitch(v);
+    writeStored(stitchKey, `${cur}:${v}`);
+  };
+  const ready = count != null && count > 0 && stitch >= count;
   const openTyping = () => {
     setDraft('');
     setBad(false);
@@ -115,7 +128,24 @@ export function KnitBar({ cur, total, number, summary, count, onPrev, onDone, nu
           </span>
         )}
       </div>
-      <Button className={styles.knitDone} onClick={onDone} disabled={finished}>
+      {!finished && (
+        <div className={styles.knitCount} role="group" aria-label={t('stitchLabel')}>
+          <Button variant="ghost" className={styles.knitStep} onClick={() => step(-1)} disabled={stitch <= 0} aria-label={t('stitchMinus')}>
+            <Minus />
+          </Button>
+          <span className={styles.knitCountNow} aria-live="polite">
+            <span>
+              <b>{stitch}</b>
+              {count != null && <span className={styles.knitOf}> / {count}</span>}
+            </span>
+            <small>{t('stitchName')}</small>
+          </span>
+          <Button variant="ghost" className={styles.knitStep} onClick={() => step(1)} disabled={ready} aria-label={t('stitchPlus')}>
+            <Plus />
+          </Button>
+        </div>
+      )}
+      <Button className={styles.knitDone} onClick={onDone} disabled={finished} data-ready={ready || undefined}>
         <span className={styles.knitLong}>{t('done', { n: number })}</span>
         <span className={styles.knitShort}>{t('doneShort', { n: number })}</span>
         <Check />

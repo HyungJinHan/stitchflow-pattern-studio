@@ -60,6 +60,7 @@ import { InfoCard } from './InfoCard';
 import { TABLET_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './Studio.module.css';
 import { LineIcon, YarnIcon } from '@/components/common/LineIcon';
+import { useWakeLock } from '@/hooks/useWakeLock';
 
 /** 작품 화면: 왼쪽 파츠 · 도안 글, 오른쪽 기호 도안 */
 export function Studio({ projectId }: { projectId: string }) {
@@ -112,6 +113,8 @@ export function Studio({ projectId }: { projectId: string }) {
   const [knitting, setKnitting] = useState(false);
   const knitTotal = report?.rounds.length ?? 0;
   const knitCur = clampKnit(part?.progress, knitTotal);
+  // 뜨는 중에는 화면이 저절로 꺼지지 않게 (못 쓰는 브라우저면 표시 없이 그냥 넘어감)
+  const awake = useWakeLock(knitting);
   const setKnit = (on: boolean) => {
     setKnitting(on);
     if (on) {
@@ -372,6 +375,7 @@ export function Studio({ projectId }: { projectId: string }) {
               tool={tool}
               onClearTool={() => setTool(null)}
               knitting={knitting}
+              awake={awake}
               canKnit={knitTotal > 0}
               onKnit={setKnit}
             />
@@ -405,6 +409,7 @@ export function Studio({ projectId }: { projectId: string }) {
                     onDone={() => setProgress(knitCur + 1)}
                     numbers={report.rounds.map((r) => r.number)}
                     onJump={setProgress}
+                    stitchKey={`stitchflow:knitStitch:${projectId}:${part.id}`}
                   />
                 )}
               </div>

@@ -30,3 +30,15 @@ export function knitLineStates(marks: LineMark[], cur: number): (KnitState | und
 export function knitSummary(line: string): string {
   return line.replace(/^[^:：]*[:：]\s*/, '').replace(/\s*[(（]\s*\d+\s*코\s*[)）]\s*$/, '').trim();
 }
+
+/** 코 세기 한 걸음 — 0 아래로는 안 가고, 그 단 콧수를 알면 그 위로도 안 간다 */
+export function stepStitch(n: number, delta: number, max: number | null): number {
+  const v = Math.max(0, n + delta);
+  return max != null && max > 0 ? Math.min(v, max) : v;
+}
+
+/** 기억해 둔 코 세기 «단:코» — 지금 단과 다르면(단을 넘겼으면) 0부터 */
+export function readStitch(raw: string | null, cur: number): number {
+  const m = raw?.match(/^(\d+):(\d+)$/);
+  return m && Number(m[1]) === cur ? Number(m[2]) : 0;
+}
