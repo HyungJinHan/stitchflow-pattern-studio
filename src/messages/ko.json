@@ -37,6 +37,7 @@
     "helpHint": "도움말 · 단축키 · 작성법 · 새 소식 · 문의",
     "shortcuts": "단축키",
     "guide": "서술형 도안 작성법",
+    "appGuide": "앱 사용법",
     "whatsNew": "새 소식",
     "issue": "문의 · 버그 알리기",
     "issueNew": "새 답변이 있어요",
@@ -601,6 +602,7 @@
   },
   "guideUi": {
     "title": "작성법 매뉴얼",
+    "appTitle": "앱 사용법",
     "toc": "목차",
     "tocButton": "☰ 목차",
     "example": "예시",

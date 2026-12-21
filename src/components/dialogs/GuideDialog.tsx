@@ -4,7 +4,8 @@ import { BrandMark } from '@/components/common/BrandMark';
 import { Button } from '@/components/ui/button';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { StitchGlyph } from '@/components/chart/StitchGlyph';
-import { GUIDE_CHAPTERS, GUIDE_SECTIONS, GUIDE_WARNINGS, type GuideSection } from '@/lib/crochet/guide';
+import { APP_CHAPTERS, APP_SECTIONS, GUIDE_CHAPTERS, GUIDE_SECTIONS, GUIDE_WARNINGS, type GuideChapter, type GuideSection } from '@/lib/crochet/guide';
+import { Compass } from 'lucide-react';
 import { STITCHES, STITCH_GROUPS, aliasesOf, glyphHeight } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { Dialog } from './Dialog';
@@ -12,22 +13,30 @@ import styles from './GuideDialog.module.css';
 import { useTranslations } from 'next-intl';
 
 export type GuideTopic = 'top' | 'warnings' | 'stitches';
+export type GuideBook = 'pattern' | 'app';
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  /** 예시를 도안 입력란에 넣는다 — 창이 닫히고 포커스 가두기가 풀린 뒤에 부른다 (그래야 입력란이 되돌리기 기록에 남긴다) */
-  onInsert: (code: string) => void;
+  /** 예시를 도안 입력란에 넣는다 — 창이 닫히고 포커스 가두기가 풀린 뒤에 부른다 (그래야 입력란이 되돌리기 기록에 남긴다). 없으면 «+ 넣기» 를 숨긴다 */
+  onInsert?: (code: string) => void;
+  /** pattern = 서술형 도안 작성법 · app = 앱 사용법 (12-21 목업 4: 매뉴얼 나누기) */
+  book?: GuideBook;
   /** 열 때 처음 보여줄 곳 */
   topic?: GuideTopic;
 }
 
 const EXTRA_TITLES: Record<string, string> = { stitches: '코 이름', warnings: '경고가 뜰 때' };
-const SECTION_BY_ID = new Map(GUIDE_SECTIONS.map((sec) => [sec.id, sec]));
+const SECTION_BY_ID = new Map([...GUIDE_SECTIONS, ...APP_SECTIONS].map((sec) => [sec.id, sec]));
 const shortOf = (id: string) => SECTION_BY_ID.get(id)?.short ?? EXTRA_TITLES[id] ?? id;
 
-/** 중목차를 순서대로 — 읽는 곳 표시에 쓴다 */
-const TOC = GUIDE_CHAPTERS.flatMap((ch) => ch.sections.map((id) => ({ id, chapter: ch.id })));
+type TocEntry = { id: string; chapter: string };
+const tocOf = (chapters: GuideChapter[]): TocEntry[] => chapters.flatMap((ch) => ch.sections.map((id) => ({ id, chapter: ch.id })));
+/** 책마다 대목차 · 중목차(순서대로 — 읽는 곳 표시에 쓴다) */
+const BOOKS: Record<GuideBook, { chapters: GuideChapter[]; toc: TocEntry[] }> = {
+  pattern: { chapters: GUIDE_CHAPTERS, toc: tocOf(GUIDE_CHAPTERS) },
+  app: { chapters: APP_CHAPTERS, toc: tocOf(APP_CHAPTERS) },
+};
 
 function countNote(sym: StitchId): string {
   const s = STITCHES[sym];
@@ -37,7 +46,8 @@ function countNote(sym: StitchId): string {
 }
 
 /** 서술형 도안 작성법 매뉴얼 — 노션 문서처럼: 왼쪽 목차(읽는 곳 표시) · 강조 상자 · 코드 블록 · 접는 목록 */
-export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
+export function GuideDialog({ open, onClose, onInsert, topic = 'top', book = 'pattern' }: Props) {
+  const { chapters, toc: TOC } = BOOKS[book];
   const tg = useTranslations('guideUi');
   const body = useRef<HTMLDivElement>(null);
   /** «+ 넣기» 로 고른 예시 — 창이 닫힌 뒤 넣는다 */
@@ -47,6 +57,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
     onClose();
   };
   const [active, setActive] = useState(TOC[0].id);
+  useEffect(() => setActive(TOC[0].id), [TOC]);
   /** 목차를 눌러 움직이는 동안은 누른 곳을 그대로 표시 */
   const pinned = useRef(0);
   /** 휴대폰 — 아래에서 올라오는 목차 시트 */
@@ -64,7 +75,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
     }
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) cur = TOC[TOC.length - 1].id;
     setActive(cur);
-  }, []);
+  }, [TOC]);
 
   useEffect(() => {
     if (!open) return;
@@ -78,7 +89,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
     });
   }, [open, topic, spy]);
 
-  const chapterIndex = Math.max(0, GUIDE_CHAPTERS.findIndex((c) => c.sections.includes(active)));
+  const chapterIndex = Math.max(0, chapters.findIndex((c) => c.sections.includes(active)));
 
   /** 중목차 id 를 표시하고, target(없으면 그 중목차)으로 스크롤 */
   const jump = (id: string, target = id) => {
@@ -91,13 +102,13 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
     <Dialog
       open={open}
       onClose={onClose}
-      title={tg('title')}
+      title={tg(book === 'app' ? 'appTitle' : 'title')}
       wide
       fullOnMobile
       onCloseAutoFocus={(e) => {
         const code = pending.current;
         pending.current = null;
-        if (code == null) return;
+        if (code == null || !onInsert) return;
         e.preventDefault();
         onInsert(code);
       }}
@@ -105,13 +116,13 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
       <div className={styles.layout}>
         <nav className={styles.toc} aria-label={tg('toc')}>
           <div className={styles.tocLabel}>{tg('toc')}</div>
-          <TocList active={active} onPick={jump} />
+          <TocList chapters={chapters} toc={TOC} active={active} onPick={jump} />
         </nav>
 
         {/* 휴대폰 — 지금 읽는 곳 · 목차 버튼 */}
         <div className={styles.mbar}>
           <span className={styles.crumb}>
-            {chapterIndex + 1}. {GUIDE_CHAPTERS[chapterIndex].title}
+            {chapterIndex + 1}. {chapters[chapterIndex].title}
             <span aria-hidden> › </span>
             <b>{shortOf(active)}</b>
           </span>
@@ -125,6 +136,8 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
               <div className={styles.grip} aria-hidden />
               <div className={styles.sheetTitle}>{tg('toc')}</div>
               <TocList
+                chapters={chapters}
+                toc={TOC}
                 active={active}
                 onPick={(id, target) => {
                   setSheet(false);
@@ -138,11 +151,23 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
         <div ref={body} className={styles.body} onScroll={spy}>
           <header className={styles.page}>
             <BrandMark size={48} className={styles.pageIcon} />
-            <h2 className={styles.pageTitle}>서술형 도안 작성법</h2>
-            <p className={styles.pageLead}>한 줄에 한 단씩 글로 적으면 도식으로 그려 줍니다. 예시의 «+ 넣기» 를 누르면 도안 입력란에 바로 들어갑니다.</p>
+            <h2 className={styles.pageTitle}>{book === 'app' ? '앱 사용법' : '서술형 도안 작성법'}</h2>
+            <p className={styles.pageLead}>
+              {book === 'app'
+                ? '화면 곳곳의 버튼과 기능을 다루는 법입니다. 도안 글을 적는 규칙은 서술형 도안 칸의 📖 «작성법» 에서 봅니다.'
+                : '한 줄에 한 단씩 글로 적으면 도식으로 그려 줍니다. 예시의 «+ 넣기» 를 누르면 도안 입력란에 바로 들어갑니다.'}
+            </p>
+            {book === 'pattern' && (
+              <p className={styles.moved}>
+                <Compass className={styles.movedIcon} aria-hidden />
+                <span>
+                  화면 다루는 법(넣기 메뉴 · 도식 고치기 · 내 기호 등)은 <b>도움말 › 앱 사용법</b> 에 있어요.
+                </span>
+              </p>
+            )}
           </header>
 
-          {GUIDE_CHAPTERS.map((ch, i) => (
+          {chapters.map((ch, i) => (
             <div key={ch.id} className={styles.chapter}>
               <div id={`guide-ch-${ch.id}`} className={styles.chapterHead}>
                 <h2>
@@ -154,7 +179,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
                 if (id === 'stitches') return <Stitches key={id} />;
                 if (id === 'warnings') return <Warnings key={id} />;
                 const sec = SECTION_BY_ID.get(id);
-                return sec ? <Section key={id} sec={sec} onInsert={pick} /> : null;
+                return sec ? <Section key={id} sec={sec} onInsert={onInsert ? pick : undefined} /> : null;
               })}
             </div>
           ))}
@@ -165,9 +190,9 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top' }: Props) {
 }
 
 /** 목차 — 대목차 아래 중목차 (PC 왼쪽 · 휴대폰 시트 같이 씀) */
-function TocList({ active, onPick }: { active: string; onPick: (id: string, target?: string) => void }) {
-  const activeChapter = TOC.find((t) => t.id === active)?.chapter;
-  return GUIDE_CHAPTERS.map((ch, i) => (
+function TocList({ chapters, toc, active, onPick }: { chapters: GuideChapter[]; toc: TocEntry[]; active: string; onPick: (id: string, target?: string) => void }) {
+  const activeChapter = toc.find((t) => t.id === active)?.chapter;
+  return chapters.map((ch, i) => (
     <div key={ch.id} className={styles.tocGroup}>
       <button type="button" className={styles.tocChapter} aria-current={activeChapter === ch.id ? 'true' : undefined} onClick={() => onPick(ch.sections[0], `ch-${ch.id}`)}>
         <span className={styles.tocIcon} aria-hidden>
@@ -178,6 +203,7 @@ function TocList({ active, onPick }: { active: string; onPick: (id: string, targ
       {ch.sections.map((id) => (
         <button key={id} type="button" className={styles.tocItem} aria-current={active === id ? 'true' : undefined} onClick={() => onPick(id)}>
           {shortOf(id)}
+          {SECTION_BY_ID.get(id)?.isNew && <NewBadge />}
         </button>
       ))}
     </div>
@@ -195,11 +221,19 @@ function Callout({ icon, tone = 'info', children }: { icon: string; tone?: 'info
   );
 }
 
-function Section({ sec, onInsert }: { sec: GuideSection; onInsert: (code: string) => void }) {
+/** 새 기능 표시 — 제목 글자가 아니라 따로 붙은 뱃지로 보이게 (12-21 형진님) */
+export function NewBadge() {
+  return <span className={styles.newBadge}>NEW</span>;
+}
+
+function Section({ sec, onInsert }: { sec: GuideSection; onInsert?: (code: string) => void }) {
   const tg = useTranslations('guideUi');
   return (
     <section id={`guide-${sec.id}`} className={styles.section}>
-      <h3>{sec.title}</h3>
+      <h3>
+        {sec.title}
+        {sec.isNew && <NewBadge />}
+      </h3>
       {sec.callout && (
         <Callout icon={sec.callout.icon} tone={sec.callout.tone}>
           {sec.callout.text}
@@ -214,9 +248,11 @@ function Section({ sec, onInsert }: { sec: GuideSection; onInsert: (code: string
         <div key={ex.code} className={styles.code}>
           <div className={styles.codeBar}>
             <span className={styles.note}>{ex.note ?? tg('example')}</span>
-            <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} data-tip={tg('insertTip')}>
-              {tg('insert')}
-            </Button>
+            {onInsert && (
+              <Button variant="ghost" size="sm" type="button" className={styles.insert} onClick={() => onInsert(ex.code)} data-tip={tg('insertTip')}>
+                {tg('insert')}
+              </Button>
+            )}
           </div>
           <pre>{ex.code}</pre>
         </div>
