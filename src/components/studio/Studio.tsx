@@ -15,7 +15,8 @@ import { useReleaseNotice } from '@/hooks/useReleaseNotice';
 import { usePanDrag } from '@/hooks/usePanDrag';
 import { usePinchZoom } from '@/hooks/usePinchZoom';
 import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
-import type { GuideTopic } from '@/components/dialogs/GuideDialog';
+import { useStoredState } from '@/hooks/useStoredState';
+import { GuideDialog, type GuideTopic } from '@/components/dialogs/GuideDialog';
 import { useConfirm } from '@/components/ui/confirm';
 import { PartTabs, PartsPanel } from '@/components/editor/PartsPanel';
 import { PatternEditor } from '@/components/editor/PatternEditor';
@@ -47,12 +48,15 @@ import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { Part, StitchId } from '@/lib/crochet/types';
 import { useWatermark } from '@/lib/client/watermark';
 import { ChartToolbar } from './ChartToolbar';
+import { KnitBar } from './KnitBar';
+import { clampKnit, knitSummary } from '@/lib/knit';
 import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
 import { PrintDialog } from '@/components/dialogs/PrintDialog';
 import { StudioError } from './StudioError';
 import { StudioSkeleton } from './StudioSkeleton';
 import { WorkCard } from './WorkCard';
+import { InfoCard } from './InfoCard';
 import { TABLET_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './Studio.module.css';
 
@@ -75,6 +79,9 @@ export function Studio({ projectId }: { projectId: string }) {
   const [keysOpen, setKeysOpen] = useState(false);
   const news = useReleaseNotice();
   const [guide, setGuide] = useState<GuideTopic | null>(null);
+  /** 도움말 › 앱 사용법 (12-21 목업 4) — 한 번 열어 보면 NEW 를 거둔다 */
+  const [appGuide, setAppGuide] = useState(false);
+  const [appGuideSeen, setAppGuideSeen] = useStoredState('stitchflow:appGuideSeen', false, (raw) => raw === '1', (v) => (v ? '1' : '0'));
   /** «크게 쓰기» — 왼쪽은 서술형 도안만, 화면 반씩 */
   const [wide, setWide] = useState(false);
   /** 휴대폰 아래 탭 (넓은 화면에서는 쓰지 않는다) */
@@ -100,6 +107,18 @@ export function Studio({ projectId }: { projectId: string }) {
   addCustomCopies(project?.data.symbols);
   const symVersion = symbolsVersion();
   const { parsed, layout, report, roundLines, usedSyms, joinTargets, compact, compactFresh } = usePartAnalysis(part, parts, symVersion);
+  // 뜨는 중 모드 — 지금 단은 파츠마다 작품에 저장한다 (저장 버튼으로)
+  const [knitting, setKnitting] = useState(false);
+  const knitTotal = report?.rounds.length ?? 0;
+  const knitCur = clampKnit(part?.progress, knitTotal);
+  const setKnit = (on: boolean) => {
+    setKnitting(on);
+    if (on) {
+      setTool(null);
+      setUseYarn(false);
+    }
+  };
+  const setProgress = (n: number) => part && updatePart(part.id, { progress: Math.max(0, Math.min(n, knitTotal)) });
   const [compactOpen, setCompactOpen] = useState(false);
   const [zoom, setZoom] = useFitZoom(stageRef, layout, part ? `${part.id}:${part.shape}` : '', mobileTab);
 
@@ -242,6 +261,11 @@ export function Studio({ projectId }: { projectId: string }) {
           inquiryCount={inquiryCount}
           onShortcuts={() => setKeysOpen(true)}
           onGuide={() => setGuide('top')}
+          onAppGuide={() => {
+            setAppGuide(true);
+            setAppGuideSeen(true);
+          }}
+          appGuideNew={!appGuideSeen}
           onSave={() => void save()}
           onRevert={() => void revert()}
           onUndo={history.undo}
@@ -257,6 +281,7 @@ export function Studio({ projectId }: { projectId: string }) {
             {!wide && (
               <div className={styles.paneWork}>
                 <WorkCard project={project} onOpen={() => setPhotoOpen(true)} onShowcase={(showcase) => store.setProject((cur) => (cur ? { ...cur, showcase } : cur))} />
+                <InfoCard info={project.data.info} onChange={(info) => setData((d) => ({ ...d, info }))} />
               </div>
             )}
             {!wide && <PartsPanel
@@ -266,12 +291,12 @@ export function Studio({ projectId }: { projectId: string }) {
               onAdd={() => {
                 // 빈 도안으로 만들어 «어떻게 시작할까요?» 카드를 보인다
                 const p = { ...newPart(t('newPart', { n: project.data.parts.length + 1 })), text: '' };
-                setData((d) => ({ parts: [...d.parts, p], activePartId: p.id }));
+                setData((d) => ({ ...d, parts: [...d.parts, p], activePartId: p.id }));
               }}
               onRemove={(id) =>
                 setData((d) => {
                   const parts = d.parts.filter((p) => p.id !== id);
-                  return { parts, activePartId: parts[0].id };
+                  return { ...d, parts, activePartId: parts[0].id };
                 })
               }
               onChange={(id, patch) => {
@@ -311,6 +336,8 @@ export function Studio({ projectId }: { projectId: string }) {
               onGuide={setGuide}
               roundLines={roundLines}
               onCursorRound={setFocusRound}
+              knit={knitting ? knitCur : null}
+              onKnitJump={setProgress}
               wide={wide}
               onWide={setWide}
               compactCount={compactFresh ? compact.changes.length : 0}
@@ -343,12 +370,43 @@ export function Studio({ projectId }: { projectId: string }) {
               onZoom={setZoom}
               tool={tool}
               onClearTool={() => setTool(null)}
+              knitting={knitting}
+              canKnit={knitTotal > 0}
+              onKnit={setKnit}
+              partName={part.name}
             />
 
-            <div className={styles.canvasBody}>
+            <div className={styles.canvasBody} data-knitting={knitting || undefined}>
               <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} custom={customSymbols} />
-              <div className={styles.stage} ref={stageRef}>
-                <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} highlight={focusRound} paint={useYarn ? yarn : null} />
+              <div className={styles.stageBox}>
+                <div className={styles.stage} ref={stageRef}>
+                  <ChartCanvas
+                    ref={svgRef}
+                    layout={layout}
+                    colors={part.colors}
+                    tool={knitting ? null : tool}
+                    zoom={zoom}
+                    onAction={onChartAction}
+                    showSlip={showSlip}
+                    highlight={knitting ? null : focusRound}
+                    paint={useYarn && !knitting ? yarn : null}
+                    interactive={!knitting}
+                    knit={knitting ? knitCur : null}
+                  />
+                </div>
+                {knitting && knitTotal > 0 && (
+                  <KnitBar
+                    cur={knitCur}
+                    total={knitTotal}
+                    number={String(report.rounds[knitCur]?.number ?? knitCur + 1)}
+                    summary={knitSummary(part.text.split('\n')[(roundLines[knitCur] ?? 1) - 1] ?? '')}
+                    count={report.rounds[knitCur]?.stitches ?? null}
+                    onPrev={() => setProgress(knitCur - 1)}
+                    onDone={() => setProgress(knitCur + 1)}
+                    numbers={report.rounds.map((r) => r.number)}
+                    onJump={setProgress}
+                  />
+                )}
               </div>
             </div>
 
@@ -415,6 +473,7 @@ export function Studio({ projectId }: { projectId: string }) {
       />
 
       <ShortcutsDialog open={keysOpen} onClose={() => setKeysOpen(false)} />
+      <GuideDialog book="app" open={appGuide} onClose={() => setAppGuide(false)} />
       <WhatsNewDialog open={news.open} onClose={news.close} />
       <UpdateToast open={news.toast} onMore={news.show} onClose={news.dismissToast} />
       <LeaveDialog open={leave.open} busy={leave.busy} onStay={leave.stay} onDiscardAndGo={leave.discardAndGo} onSaveAndGo={leave.saveAndGo} />

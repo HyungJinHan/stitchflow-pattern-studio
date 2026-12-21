@@ -7,7 +7,8 @@ export type BuiltinId =
   | 'dc_inc3' | 'dc3tog' | 'rsc' | 'fpdc' | 'bpdc' | 'fpdc_inc' | 'bpdc_inc' | 'fpdc_x' | 'bpdc_x'
   | 'hdc_bob3' | 'hdc_bob4' | 'dc_bob3' | 'dc_bob4' | 'dc_bob5' | 'hdc_pop4' | 'hdc_pop5' | 'dc_pop4' | 'dc_pop5'
   | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'shell_ch' | 'pine7' | 'dc_v'
-  | 'sc_blo' | 'sc_flo' | 'dtr' | 'fpsc' | 'bpsc' | 'fptr' | 'bptr';
+  | 'sc_blo' | 'sc_flo' | 'dtr' | 'fpsc' | 'bpsc' | 'fptr' | 'bptr'
+  | 'sc_twist' | 'sc_loop' | 'hdc_inc3' | 'hdc3tog' | 'hdc_x' | 'fphdc' | 'bphdc' | 'hdc_bob2' | 'sknot' | 'tr_ry' | 'fptr2tog';
 
 /** 형진님이 직접 만든 기호 (내 기호) — «u_» 로 시작 */
 export type CustomId = `u_${string}`;
@@ -147,6 +148,8 @@ export interface Part {
   text: string;
   /** 'r-s' (단 인덱스-코 인덱스) → 실 색상 */
   colors: Record<string, string>;
+  /** 뜨는 중 모드: 지금 뜨는 단 (parsed.rounds 순서, 0부터). 없으면 첫 단 */
+  progress?: number;
 }
 
 export interface ProjectData {
@@ -154,6 +157,22 @@ export interface ProjectData {
   activePartId: string;
   /** 이 작품에 쓴 내 기호의 복사본 — 내 기호 목록에서 지워도 도식이 깨지지 않게 (저장할 때 채운다) */
   symbols?: CustomSymbol[];
+  /** 작품 정보 — 실 · 바늘 · 크기 등 (모두 비워 둘 수 있다) */
+  info?: WorkInfo;
+}
+
+/** 작품 정보 칸 (목업 2) — 글자 그대로 적어 두는 메모라 형식을 따지지 않는다 */
+export interface WorkInfo {
+  yarn?: string;
+  /** 실 색 견본 (#rrggbb) */
+  yarnColor?: string;
+  yarnAmount?: string;
+  hook?: string;
+  size?: string;
+  gauge?: string;
+  started?: string;
+  finished?: string;
+  memo?: string;
 }
 
 /** 내 기호의 조각 하나 — 앱 기호를 옮기고 · 키우고 · 돌려서 붙인다 (좌표는 기호 칸 30×30 기준, 가운데 0) */

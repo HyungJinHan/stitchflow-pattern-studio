@@ -17,6 +17,7 @@ export const partSchema = z.object({
   foldKeep: z.number().int().min(2).max(6).optional(),
   text: z.string().max(20_000),
   colors: z.record(z.string(), z.string().max(32)),
+  progress: z.number().int().min(0).max(9999).optional(),
 });
 
 /** 내 기호의 조각 (좌표는 기호 칸 30×30 기준) */
@@ -45,10 +46,24 @@ export const customSymbolSchema = z.object({
   group: z.string().max(40),
 });
 
+const infoText = (max = 100) => z.string().max(max).optional();
+export const workInfoSchema = z.object({
+  yarn: infoText(),
+  yarnColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  yarnAmount: infoText(30),
+  hook: infoText(),
+  size: infoText(),
+  gauge: infoText(),
+  started: infoText(40),
+  finished: infoText(40),
+  memo: infoText(1000),
+});
+
 export const projectDataSchema = z.object({
   parts: z.array(partSchema).min(1).max(50),
   activePartId: z.string(),
   symbols: z.array(customSymbolSchema).max(200).optional(),
+  info: workInfoSchema.optional(),
 });
 
 export const createProjectSchema = z.object({

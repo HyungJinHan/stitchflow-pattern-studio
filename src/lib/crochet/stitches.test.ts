@@ -134,3 +134,21 @@ describe('기호 더하기 (12-21)', () => {
     expect(t[0]).toEqual({ sym: 'dc', loop: 'back' });
   });
 });
+
+describe('기호표 기호 추가 (12-21)', () => {
+  const read = (line: string) => parsePattern(`시작: 매직링\n1단: 짧은뜨기 12코 (12코)\n2단: ${line}`).rounds[1];
+  it('새 이름을 읽는다', () => {
+    const r = read('바늘 돌려 짧은뜨기 1코, 짧은 링뜨기 1코, 긴뜨기 앞걸어뜨기 1코, 긴뜨기 뒤걸어뜨기 1코, 긴뜨기 2코 구슬뜨기 1코');
+    expect(r.tokens.map((t) => t.sym)).toEqual(['sc_twist', 'sc_loop', 'fphdc', 'bphdc', 'hdc_bob2']);
+    expect(read('긴뜨기 교차뜨기 1번, 역Y뜨기 1번, 두길긴뜨기 앞걸어 2코 모아뜨기 1번').tokens.map((t) => t.sym)).toEqual(['hdc_x', 'tr_ry', 'fptr2tog']);
+    expect(read('긴뜨기 3코 늘려뜨기 1번, 긴뜨기 3코 모아뜨기 1번, 칠보뜨기 1코').tokens.map((t) => t.sym)).toEqual(['hdc_inc3', 'hdc3tog', 'sknot']);
+  });
+  it('콧수: 3코 늘려 1→3 · 3코 모아 3→1 · 역Y · 두길앞걸 2코 모아 2→1 · 칠보는 사슬처럼', () => {
+    const rep = validatePattern(
+      parsePattern('시작: 매직링\n1단: 짧은뜨기 12코 (12코)\n2단: (긴뜨기 3코 늘려뜨기 1번, 긴뜨기 3코 모아뜨기 1번, 역Y뜨기 1번, 두길긴뜨기 앞걸어 2코 모아뜨기 1번, 짧은뜨기 4코) x 1 (10코)'),
+      { shape: 'circle', join: 'joined' },
+    );
+    expect(rep.rounds[1].stitches).toBe(3 + 1 + 1 + 1 + 4);
+    expect(STITCHES.sknot.consume).toBe(0);
+  });
+});

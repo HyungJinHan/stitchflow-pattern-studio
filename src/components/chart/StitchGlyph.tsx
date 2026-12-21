@@ -167,15 +167,27 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       break;
     case 'sc_blo':
     case 'sc_flo':
-      // 뒷이랑 · 앞이랑 짧은뜨기 — 다른 뜨기의 꾸밈(loop)과 같은 반원
+      // 이랑뜨기 (12-21 형진님 기호표): × 아래(뒷이랑) · 위(앞이랑)에 곧은 선
       body = [
         line(-4.2, -4.2, 4.2, 4.2, 'a'),
         line(4.2, -4.2, -4.2, 4.2, 'b'),
-        sym === 'sc_blo' ? (
-          <path key="u" d={`M-5,${base + 1.5} Q0,${base + 6} 5,${base + 1.5}`} fill="none" stroke={color} strokeWidth={1.3 * ws} />
-        ) : (
-          <path key="u" d={`M-5,${base + 5} Q0,${base} 5,${base + 5}`} fill="none" stroke={color} strokeWidth={1.3 * ws} />
-        ),
+        sym === 'sc_blo' ? line(-4.6, 6.4, 4.6, 6.4, 'u') : line(-4.6, -6.4, 4.6, -6.4, 'u'),
+      ];
+      break;
+    case 'sc_twist':
+      // 바늘 돌려 짧은뜨기: × 위에 작은 고리
+      body = [
+        line(-4.2, -2.2, 4.2, 6.2, 'a'),
+        line(4.2, -2.2, -4.2, 6.2, 'b'),
+        <path key="t" d="M0,-2.2 C-3.4,-5 -1.8,-8.6 0,-8.2 C1.8,-8.6 3.4,-5 0,-2.2" fill="none" stroke={color} strokeWidth={1.4 * ws} strokeLinecap="round" />,
+      ];
+      break;
+    case 'sc_loop':
+      // 짧은 링뜨기: × 를 아래에서 감싸는 U 고리
+      body = [
+        line(-3.6, -3.6, 3.6, 3.6, 'a'),
+        line(3.6, -3.6, -3.6, 3.6, 'b'),
+        <path key="u" d="M-6.5,-6 V1 A6.5,6.5 0 0 0 6.5,1 V-6" fill="none" stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />,
       ];
       break;
     case 'fpsc':
@@ -320,6 +332,73 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       ];
       break;
     }
+    case 'hdc_inc3':
+      body = [line(0, base, -sp, top, 'a'), line(0, base, 0, top, 'b'), line(0, base, sp, top, 'c'), bar(-sp, top, 6, 'd'), bar(0, top, 6, 'e'), bar(sp, top, 6, 'f')];
+      break;
+    case 'hdc3tog':
+      body = [line(-sp, base, 0, top, 'a'), line(0, base, 0, top, 'b'), line(sp, base, 0, top, 'c'), bar(0, top, 10, 'd')];
+      break;
+    case 'hdc_x':
+      body = [line(-sp, base, sp, top, 'a'), line(sp, base, -sp, top, 'b'), bar(-sp, top, 6, 'c'), bar(sp, top, 6, 'd')];
+      break;
+    case 'fphdc':
+    case 'bphdc': {
+      // 긴뜨기 + 아래 반원 갈고리 (한길 걸어뜨기와 같은 방향)
+      const k = sym === 'fphdc' ? -1 : 1;
+      body = [
+        line(0, base - 7.5, 0, top, 'a'),
+        bar(0, top, 10, 'b'),
+        <path key="h" d={`M0,${base - 7.5} c${-5 * k},0 ${-5 * k},7.5 ${k},7.5`} fill="none" stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />,
+      ];
+      break;
+    }
+    case 'hdc_bob2':
+      body = cluster(2, false, false);
+      break;
+    case 'sknot': {
+      // 칠보뜨기: 길게 뺀 고리(위가 뾰족한 물방울) + 위의 매듭
+      const r = 4.2;
+      body = [
+        <path key="l" d={`M0,${top + 5} C${-r * 1.6},${top + h * 0.45} ${-r},${base} 0,${base} C${r},${base} ${r * 1.6},${top + h * 0.45} 0,${top + 5}`} fill="none" stroke={color} strokeWidth={SW * ws} strokeLinejoin="round" />,
+        <circle key="k" cx={0} cy={top + 2.6} r={2.4} fill="none" stroke={color} strokeWidth={1.4 * ws} />,
+      ];
+      break;
+    }
+    case 'tr_ry': {
+      // 역Y뜨기: 위는 한 줄기(막대), 가운데서 두 다리로 갈라져 아래 두 자리에
+      const mid = top + h * 0.45;
+      body = [
+        line(0, top, 0, mid, 'a'),
+        bar(0, top, 10, 'b'),
+        ...slashes(0, mid, 0, top, 1, 's'),
+        line(0, mid, -sp, base, 'l'),
+        line(0, mid, sp, base, 'r'),
+        // 두 다리를 잇는 가로선 (기호표처럼 «A» 모양)
+        line(-sp * 0.55, mid + (base - mid) * 0.55, sp * 0.55, mid + (base - mid) * 0.55, 'x'),
+      ];
+      break;
+    }
+    case 'fptr2tog': {
+      // 두길긴뜨기 앞걸어 2코 모아뜨기: 두 다리 아래마다 갈고리, 위에서 모아 막대
+      const b0 = base - 5.5;
+      const hook = (x: number, key: string) => (
+        <path key={key} d={`M${x},${b0} c4,0 4,5.5 -1,5.5`} fill="none" stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />
+      );
+      body = [
+        line(-sp, b0, 0, top, 'a'),
+        line(sp, b0, 0, top, 'b'),
+        bar(0, top, 10, 'c'),
+        // 두길 = 가로선 2개 — 두 다리를 가로질러 (기호표처럼 사다리 모양)
+        ...[0.3, 0.52].map((t, i) => {
+          const y = b0 + (top - b0) * t;
+          const x = sp * (1 - t);
+          return line(-x - 1.6, y, x + 1.6, y, `x${i}`);
+        }),
+        hook(-sp, 'hl'),
+        hook(sp, 'hr'),
+      ];
+      break;
+    }
     case 'hdc_bob3':
       body = cluster(3, false, false);
       break;
@@ -384,12 +463,9 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
   return (
     <>
       {body}
-      {loop === 'back' && (
-        <path d={`M-5,${base + 1.5} Q0,${base + 6} 5,${base + 1.5}`} fill="none" stroke={color} strokeWidth={1.3 * ws} />
-      )}
-      {loop === 'front' && (
-        <path d={`M-5,${base + 5} Q0,${base} 5,${base + 5}`} fill="none" stroke={color} strokeWidth={1.3 * ws} />
-      )}
+      {/* 이랑 꾸밈 (12-21 형진님 기호표): 뒷이랑 = 아래 곧은 선 · 앞이랑 = 위 곧은 선 */}
+      {loop === 'back' && <line x1={-4.6} y1={base + 2.4} x2={4.6} y2={base + 2.4} stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />}
+      {loop === 'front' && <line x1={-4.6} y1={top - 2.6} x2={4.6} y2={top - 2.6} stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />}
     </>
   );
 }
