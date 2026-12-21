@@ -632,6 +632,11 @@
 .infoAmount {
   flex: 0 0 64px !important;
 }
+/* 완성 크기 단위 (cm · m) — 숫자 칸 옆 작은 고르기 */
+.infoUnit {
+  flex: 0 0 64px !important;
+  height: 30px !important;
+}
 .infoSwatch {
   position: absolute;
   left: 8px;

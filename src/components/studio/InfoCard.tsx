@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { useStoredState } from '@/hooks/useStoredState';
 import type { WorkInfo } from '@/lib/crochet/types';
-import { cleanInfo, infoPeek } from '@/lib/workInfo';
+import { cleanInfo, infoPeek, joinSize, onlyNumber, SIZE_UNITS, splitSize, type SizeUnit } from '@/lib/workInfo';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { GaugeBox } from './GaugeBox';
 import { DateField } from './DateField';
 import { keepOldDate, parseLooseDate } from '@/lib/workDate';
@@ -76,6 +77,14 @@ export function InfoCard({
   const dateField = (k: 'started' | 'finished', align: 'left' | 'right') => (
     <DateField id={`info-${k}`} value={v[k]} label={t(`label.${k}`)} placeholder={t(`ph.${k}`)} align={align} onPick={(iso) => pickDate(k, iso)} />
   );
+  // 완성 크기: 숫자 칸 + 단위(cm · m). 저장은 «10cm» 글 그대로라 접은 줄 · 링크 화면은 바뀌지 않는다.
+  // 숫자 칸 전에 적은 글(«지름 10cm»)은 고치는 순간 메모 끝으로 옮겨 잃지 않게 한다
+  const sz = splitSize(v.size);
+  const setSize = (num: string, unit: SizeUnit) => {
+    const patch: Partial<WorkInfo> = { size: joinSize(num, unit) };
+    if (!sz.plain && v.size) patch.memo = keepOldDate(v.memo, t('oldDate', { label: t('label.size') }), v.size.trim());
+    setMany(patch);
+  };
   const peek = infoPeek(draft);
 
   return (
@@ -107,7 +116,31 @@ export function InfoCard({
           <label className={styles.infoLabel} htmlFor="info-hook">{t('label.hook')}</label>
           {field('hook')}
           <label className={styles.infoLabel} htmlFor="info-size">{t('label.size')}</label>
-          {field('size')}
+          <div className={styles.infoPair}>
+            <Input
+              id="info-size"
+              className={styles.infoInput}
+              value={sz.num}
+              inputMode="decimal"
+              maxLength={8}
+              placeholder={t('ph.size')}
+              aria-label={t('label.size')}
+              title={sz.plain ? undefined : t('sizeRawTip', { old: v.size ?? '' })}
+              onChange={(e) => setSize(onlyNumber(e.target.value), sz.unit)}
+            />
+            <Select value={sz.unit} onValueChange={(u) => setSize(sz.num, u as SizeUnit)}>
+              <SelectTrigger size="sm" className={`${styles.infoUnit} bg-secondary text-xs text-foreground`} aria-label={t('unit')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SIZE_UNITS.map((u) => (
+                  <SelectItem key={u} value={u}>
+                    {u}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <label className={styles.infoLabel} htmlFor="info-gauge">{t('label.gauge')}</label>
           {field('gauge')}
           {v.gauge?.trim() && <GaugeBox gauge={gauge} size={size} partLabel={partLabel} />}

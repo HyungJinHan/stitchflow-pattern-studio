@@ -948,7 +948,7 @@
       "yarnColor": "",
       "yarnAmount": "예: 3볼",
       "hook": "예: 5호",
-      "size": "예: 10cm",
+      "size": "예: 10",
       "gauge": "예: 20코 22단 (10cm 안)",
       "started": "시작한 날",
       "finished": "완성한 날",
@@ -963,7 +963,9 @@
       "clear": "지우기",
       "rawTip": "예전에 글로 적은 값이에요 · 날짜를 고르면 이 글은 메모 칸 끝으로 옮겨요"
     },
-    "oldDate": "예전에 적은 {label}"
+    "oldDate": "예전에 적은 {label}",
+    "unit": "단위",
+    "sizeRawTip": "예전에 적은 «{old}» 에서 숫자만 읽었어요 · 고치면 이 글은 메모 칸 끝으로 옮겨요"
   },
   "knit": {
     "start": "뜨는 중",
