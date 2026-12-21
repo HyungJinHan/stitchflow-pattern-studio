@@ -48,6 +48,8 @@ import { newPart, PRESETS, SHAPE_LABEL } from '@/lib/crochet/presets';
 import type { Part, StitchId } from '@/lib/crochet/types';
 import { useWatermark } from '@/lib/client/watermark';
 import { ChartToolbar } from './ChartToolbar';
+import { KnitBar } from './KnitBar';
+import { clampKnit, knitSummary } from '@/lib/knit';
 import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
 import { PrintDialog } from '@/components/dialogs/PrintDialog';
@@ -105,6 +107,18 @@ export function Studio({ projectId }: { projectId: string }) {
   addCustomCopies(project?.data.symbols);
   const symVersion = symbolsVersion();
   const { parsed, layout, report, roundLines, usedSyms, joinTargets, compact, compactFresh } = usePartAnalysis(part, parts, symVersion);
+  // 뜨는 중 모드 — 지금 단은 파츠마다 작품에 저장한다 (저장 버튼으로)
+  const [knitting, setKnitting] = useState(false);
+  const knitTotal = report?.rounds.length ?? 0;
+  const knitCur = clampKnit(part?.progress, knitTotal);
+  const setKnit = (on: boolean) => {
+    setKnitting(on);
+    if (on) {
+      setTool(null);
+      setUseYarn(false);
+    }
+  };
+  const setProgress = (n: number) => part && updatePart(part.id, { progress: Math.max(0, Math.min(n, knitTotal)) });
   const [compactOpen, setCompactOpen] = useState(false);
   const [zoom, setZoom] = useFitZoom(stageRef, layout, part ? `${part.id}:${part.shape}` : '', mobileTab);
 
@@ -322,6 +336,8 @@ export function Studio({ projectId }: { projectId: string }) {
               onGuide={setGuide}
               roundLines={roundLines}
               onCursorRound={setFocusRound}
+              knit={knitting ? knitCur : null}
+              onKnitJump={setProgress}
               wide={wide}
               onWide={setWide}
               compactCount={compactFresh ? compact.changes.length : 0}
@@ -354,12 +370,43 @@ export function Studio({ projectId }: { projectId: string }) {
               onZoom={setZoom}
               tool={tool}
               onClearTool={() => setTool(null)}
+              knitting={knitting}
+              canKnit={knitTotal > 0}
+              onKnit={setKnit}
+              partName={part.name}
             />
 
-            <div className={styles.canvasBody}>
+            <div className={styles.canvasBody} data-knitting={knitting || undefined}>
               <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} custom={customSymbols} />
-              <div className={styles.stage} ref={stageRef}>
-                <ChartCanvas ref={svgRef} layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} highlight={focusRound} paint={useYarn ? yarn : null} />
+              <div className={styles.stageBox}>
+                <div className={styles.stage} ref={stageRef}>
+                  <ChartCanvas
+                    ref={svgRef}
+                    layout={layout}
+                    colors={part.colors}
+                    tool={knitting ? null : tool}
+                    zoom={zoom}
+                    onAction={onChartAction}
+                    showSlip={showSlip}
+                    highlight={knitting ? null : focusRound}
+                    paint={useYarn && !knitting ? yarn : null}
+                    interactive={!knitting}
+                    knit={knitting ? knitCur : null}
+                  />
+                </div>
+                {knitting && knitTotal > 0 && (
+                  <KnitBar
+                    cur={knitCur}
+                    total={knitTotal}
+                    number={String(report.rounds[knitCur]?.number ?? knitCur + 1)}
+                    summary={knitSummary(part.text.split('\n')[(roundLines[knitCur] ?? 1) - 1] ?? '')}
+                    count={report.rounds[knitCur]?.stitches ?? null}
+                    onPrev={() => setProgress(knitCur - 1)}
+                    onDone={() => setProgress(knitCur + 1)}
+                    numbers={report.rounds.map((r) => r.number)}
+                    onJump={setProgress}
+                  />
+                )}
               </div>
             </div>
 

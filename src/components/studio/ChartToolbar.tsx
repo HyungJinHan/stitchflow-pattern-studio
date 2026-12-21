@@ -26,6 +26,11 @@ interface Props {
   onZoom: (fn: (z: number) => number) => void;
   tool: StitchId | null;
   onClearTool: () => void;
+  /** 뜨는 중 모드 — 켜면 오른쪽에 «뜨는 중 · 끝내기», 휴대폰에서는 이 줄만 남는다 */
+  knitting?: boolean;
+  canKnit?: boolean;
+  onKnit?: (on: boolean) => void;
+  partName?: string;
 }
 
 /** 도안 위 도구 줄: 실 색상 · 빼뜨기 표시 · 확대 (보기 설정) */
@@ -34,15 +39,16 @@ export function ChartToolbar(p: Props) {
   const mac = useIsMac();
   const keys = (id: ShortcutId) => shortcutKeys(id, mac);
   const wheel = (dir: string) => keys('zoomWheel').map((k) => (k === '휠' ? `휠 ${dir}` : k));
+  const tk = useTranslations('knit');
   return (
-    <div className={styles.toolbar}>
+    <div className={styles.toolbar} data-knitting={p.knitting || undefined}>
       <div className={styles.group}>
         <label className={styles.yarn} data-tip={t('yarnTip')}>
-          <Checkbox checked={p.useYarn} onCheckedChange={(v) => p.onUseYarn(v === true)} />
+          <Checkbox checked={p.useYarn} onCheckedChange={(v) => p.onUseYarn(v === true)} disabled={p.knitting} />
           {t('yarn')}
           <input type="color" value={p.yarn} onChange={(e) => p.onYarn(e.target.value)} />
         </label>
-        <Button variant="outline" size="sm" onClick={p.onClearColors} disabled={!p.hasColors}>
+        <Button variant="outline" size="sm" onClick={p.onClearColors} disabled={!p.hasColors || p.knitting}>
           {t('clearColors')}
         </Button>
         <label className={styles.yarn} data-tip={t('slipTip')}>
@@ -63,7 +69,31 @@ export function ChartToolbar(p: Props) {
             </Button>
           </Hint>
         </span>
+        {p.onKnit && (
+          <>
+            <span className={styles.sep} />
+            <Button variant="outline" size="sm" className={styles.knitStart} onClick={() => p.onKnit?.(true)} disabled={!p.canKnit} data-tip={tk('startTip')}>
+              <span aria-hidden>🧶</span> {tk('start')}
+            </Button>
+          </>
+        )}
       </div>
+      {p.knitting ? (
+        <div className={styles.knitHead}>
+          <span className={styles.knitPill}>
+            <span aria-hidden>🧶</span> {tk('pill')}
+          </span>
+          <span className={styles.knitHint}>
+            <span className={styles.knitLong}>{tk('hint')}</span>
+            <span className={styles.knitShort}>
+              {p.partName} · {tk('hintShort')}
+            </span>
+          </span>
+          <Button variant="outline" size="sm" className={styles.knitExit} onClick={() => p.onKnit?.(false)}>
+            {tk('exit')}
+          </Button>
+        </div>
+      ) : (
       <div className={styles.help}>
         {p.tool ? (
           <>
@@ -82,6 +112,7 @@ export function ChartToolbar(p: Props) {
           <span className={styles.helpGroups}>{t.rich('editHelp', { b: (c) => <b>{c}</b>, sep: () => <span className={styles.helpSep} aria-hidden /> })}</span>
         )}
       </div>
+      )}
     </div>
   );
 }

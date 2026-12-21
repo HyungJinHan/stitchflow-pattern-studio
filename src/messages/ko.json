@@ -940,5 +940,28 @@
       "finished": "예: 12/20",
       "memo": "예: 5단부터 실 바꿈"
     }
+  },
+  "knit": {
+    "start": "뜨는 중",
+    "startTip": "지금 뜨는 단만 진하게 보여요. 도안은 고치지 않아요",
+    "pill": "뜨는 중",
+    "hint": "지금 단만 진하게 · 도안은 고치지 않아요",
+    "hintShort": "지금 단만 진하게",
+    "exit": "끝내기",
+    "prev": "이전 단",
+    "round": "{n}단",
+    "of": "/ {n}단",
+    "count": "{n}코",
+    "done": "{n}단 다 떴어요",
+    "doneShort": "{n}단 끝",
+    "finished": "다 떴어요!",
+    "finishedSub": "모든 단을 떴어요 · 이전 단으로 돌아갈 수 있어요",
+    "barLabel": "뜨는 중 진행",
+    "jumpTip": "눌러서 단 번호를 쳐서 바로 가기",
+    "jumpLabel": "갈 단 번호",
+    "jumpUnit": "단으로",
+    "jumpGo": "가기",
+    "jumpHint": "글 칸의 단 줄이나 아래 점을 눌러도 가요",
+    "jumpBad": "{first}단부터 {last}단까지 있어요"
   }
 }

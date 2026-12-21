@@ -526,6 +526,20 @@ export const APP_SECTIONS: GuideSection[] = [
     examples: [],
   },
   {
+    id: 'knit',
+    isNew: true,
+    short: '뜨는 중 모드',
+    title: '뜨는 중 모드: 지금 뜨는 단만 진하게',
+    points: [
+      '도식 위 도구 줄 오른쪽 «🧶 뜨는 중» 을 누르면, 지금 뜨는 단은 파랗게, 다 뜬 단은 옅게, 남은 단은 아주 옅게 보입니다. 왼쪽 글 칸도 지금 단 줄에 파란 띠가 생깁니다.',
+      '도식 아래 «N단 다 떴어요 ✓» 를 누르면 다음 단으로, «‹ 이전 단» 을 누르면 앞 단으로 갑니다. 점 줄은 초록이 다 뜬 단, 파랑이 지금 단, 회색이 남은 단입니다.',
+      '원하는 단으로 바로 가려면 가운데 «3단 / 5단» 글자를 눌러 단 번호를 치고 «가기» (또는 Enter) 를 누릅니다. 글 칸에서 그 단 줄을 누르거나, 아래 점을 눌러도 그 단으로 갑니다.',
+      '뜨는 중에는 도안을 고칠 수 없습니다. 고치려면 «끝내기» 를 누릅니다.',
+      '어디까지 떴는지는 파츠마다 기억하고, «저장» 을 누르면 작품과 함께 저장됩니다. 휴대폰에서는 «도식» 탭에서 쓰면 버튼이 크게 보입니다.',
+    ],
+    examples: [],
+  },
+  {
     id: 'workInfo',
     isNew: true,
     short: '작품 정보 칸',
@@ -564,7 +578,7 @@ export const APP_SECTIONS: GuideSection[] = [
 export const APP_CHAPTERS: GuideChapter[] = [
   { id: 'screen', icon: '🖥️', title: '화면 둘러보기', lead: '화면 각 칸과 휴대폰 탭이 하는 일, 파츠를 나누고 시작을 고르는 법입니다.', sections: ['screen', 'parts'] },
   { id: 'write', icon: '✍️', title: '도안 쓰기 도구', lead: '서술형 도안 칸의 줄 표시 · 상태줄 · 넣기 메뉴를 다루는 법입니다.', sections: ['editor', 'autoRounds'] },
-  { id: 'chart', icon: '🧶', title: '도식', lead: '도식에서 기호를 바꾸고 색을 칠하는 법입니다.', sections: ['chart'] },
+  { id: 'chart', icon: '🧶', title: '도식', lead: '도식에서 기호를 바꾸고 색을 칠하는 법, 뜨면서 단을 따라가는 법입니다.', sections: ['chart', 'knit'] },
   { id: 'custom', icon: '⭐', title: '내 기호', lead: '목록에 없는 뜨기를 직접 만들어 모든 작품에서 쓰는 법입니다.', sections: ['custom', 'customAlign'] },
   { id: 'work', icon: '📷', title: '작품', lead: '완성 사진 · 공방 사이트 · 내려받기와 인쇄입니다.', sections: ['workInfo', 'photo', 'download'] },
 ];

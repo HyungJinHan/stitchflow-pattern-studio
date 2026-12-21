@@ -148,6 +148,8 @@ export interface Part {
   text: string;
   /** 'r-s' (단 인덱스-코 인덱스) → 실 색상 */
   colors: Record<string, string>;
+  /** 뜨는 중 모드: 지금 뜨는 단 (parsed.rounds 순서, 0부터). 없으면 첫 단 */
+  progress?: number;
 }
 
 export interface ProjectData {
