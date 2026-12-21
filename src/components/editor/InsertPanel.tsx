@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { JOIN_START_LINE } from '@/lib/crochet/presets';
 import { stitchWord } from '@/lib/crochet/serialize';
+import type { AutoKind } from '@/lib/crochet/autoRounds';
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './InsertPanel.module.css';
 
@@ -28,6 +29,8 @@ interface Props {
   onInsert: (text: string) => void;
   /** 작성법의 코 이름 표 */
   onAllStitches: () => void;
+  /** 자동으로 만들기 — 늘림 단 · 줄임 단 창 열기 */
+  onAuto?: (kind: AutoKind) => void;
 }
 
 /**
@@ -35,7 +38,7 @@ interface Props {
  *  넓은 화면은 버튼 위에 뜨는 판, 휴대폰은 아래에서 올라오는 시트.
  *  칩은 누를 때 입력란 포커스를 빼앗지 않는다 (커서 자리를 지킨다).
  */
-export function InsertPanel({ used, onInsert, onAllStitches }: Props) {
+export function InsertPanel({ used, onInsert, onAllStitches, onAuto }: Props) {
   const t = useTranslations('editor');
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -92,6 +95,23 @@ export function InsertPanel({ used, onInsert, onAllStitches }: Props) {
                 ✕
               </button>
             </div>
+            {onAuto && (
+              <Group title={t('secAuto')}>
+                {(['inc', 'dec'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`${styles.chip} ${styles.autoChip}`}
+                    onClick={() => {
+                      setOpen(false);
+                      onAuto(k);
+                    }}
+                  >
+                    {t(k === 'inc' ? 'autoInc' : 'autoDec')}
+                  </button>
+                ))}
+              </Group>
+            )}
             <Group title={t('secStart')}>{START.map((s) => chip(s.replace('시작: ', ''), s))}</Group>
             <Group title={t('secPhrase')}>{PHRASES.map(([l, s]) => chip(l, s))}</Group>
             {used.length > 0 && <Group title={t('secUsed')}>{used.map((sym) => chip(stitchWord({ sym }), `${stitchWord({ sym })} `, sym))}</Group>}

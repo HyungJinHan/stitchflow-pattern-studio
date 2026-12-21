@@ -263,8 +263,13 @@
       "nextRound": "+ 다음 단",
       "memo": "# 메모",
       "symbol": "기호 {text}",
-      "start": "시작 카드"
-    }
+      "start": "시작 카드",
+      "autoInc": "늘림 단 만들기",
+      "autoDec": "줄임 단 만들기"
+    },
+    "secAuto": "자동으로 만들기",
+    "autoInc": "늘림 단 만들기…",
+    "autoDec": "줄임 단 만들기…"
   },
   "parts": {
     "foldMore": "+ {n}개 더 ▾",
@@ -882,5 +887,27 @@
     "setupNeeded": "내 기호를 쓰려면 DB 준비가 한 번 필요해요 (0003_custom_symbols.sql)",
     "customTip": "내가 만든 기호 · 우클릭(길게 누르기)으로 고치기",
     "legendCounts": "{name} · 아래 단 {a}코에 떠서 {b}코"
+  },
+  "autoRounds": {
+    "titleInc": "늘림 단 만들기",
+    "titleDec": "줄임 단 만들기",
+    "leadInc": "{no}단({count}코) 다음부터 이어서 만들어요. 원형은 보통 한 단에 6코씩 늘려요.",
+    "leadDec": "{no}단({count}코) 다음부터 이어서 만들어요. 인형 몸통은 보통 한 단에 6코씩 줄여요.",
+    "noRound": "먼저 단을 한 줄 이상 적어 주세요. 마지막 단 콧수에서 이어서 만들어요.",
+    "perInc": "한 단에 늘릴 코",
+    "perDec": "한 단에 줄일 코",
+    "rounds": "몇 단",
+    "range": "{from}단 ~ {to}단 · 마지막 {count}코",
+    "base": "뜨기",
+    "spotInc": "늘림 자리",
+    "spotDec": "줄임 자리",
+    "stagger": "단마다 엇갈리기",
+    "staggerHint": "(모서리 없이 더 둥글게)",
+    "preview": "만들어질 줄",
+    "cannot": "콧수가 모자라 더 만들 수 없어요. 한 단에 바꿀 코를 줄여 주세요.",
+    "less": "하나 줄이기",
+    "more": "하나 늘리기",
+    "cancel": "취소",
+    "insert": "{n}단 넣기"
   }
 }

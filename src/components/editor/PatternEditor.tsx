@@ -14,6 +14,8 @@ import { JOIN_START_LINE } from '@/lib/crochet/presets';
 import type { Shape, StitchId } from '@/lib/crochet/types';
 import { useTranslations } from 'next-intl';
 import { InsertPanel } from './InsertPanel';
+import { AutoRoundsDialog } from './AutoRoundsDialog';
+import type { AutoKind } from '@/lib/crochet/autoRounds';
 import { PatternField } from './PatternField';
 import { StartPicker } from './StartPicker';
 import { Segmented } from '@/components/common/Segmented';
@@ -131,6 +133,17 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
     const body = value.replace(/\s+$/, '');
     const add = (body === '' ? '' : '\n') + nextRoundLine(value, roundLines);
     replaceRange(value, body.length, value.length, add, t('undoLabel.nextRound'));
+  };
+
+  /** 넣기 › 자동으로 만들기 — 만든 줄들을 맨 끝에 (마지막 단 다음) */
+  const [auto, setAuto] = useState<AutoKind | null>(null);
+  const lastNo = roundLines.length > 0 ? Number(/^(\d+)/.exec(nextRoundLine(text, roundLines))?.[1] ?? roundLines.length + 1) - 1 : 0;
+  const addAutoRounds = (lines: string[], kind: AutoKind) => {
+    const ta = ref.current;
+    const value = ta?.value ?? text;
+    const body = value.replace(/\s+$/, '');
+    const add = (body === '' ? '' : '\n') + lines.join('\n');
+    replaceRange(value, body.length, value.length, add, t(kind === 'inc' ? 'undoLabel.autoInc' : 'undoLabel.autoDec'));
   };
 
   // 팔레트 기호를 누르면 (이 칸에 커서가 있을 때) 커서 자리에 뜨기 이름 (문의 #40)
@@ -278,7 +291,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
               </button>
             ))}
           </span>
-          <InsertPanel used={used} onInsert={(s) => insert(s)} onAllStitches={() => setGuide('stitches')} />
+          <InsertPanel used={used} onInsert={(s) => insert(s)} onAllStitches={() => setGuide('stitches')} onAuto={setAuto} />
         </div>
       )}
 
@@ -316,6 +329,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         </div>
       ))}
 
+      {!mini && <AutoRoundsDialog kind={auto} onClose={() => setAuto(null)} lastNo={lastNo} lastCount={lastStitches(report)} onInsert={addAutoRounds} />}
       {!mini && <GuideDialog open={guide !== null} topic={guide ?? 'top'} onClose={() => setGuide(null)} onInsert={(code) => insertLines(code)} />}
     </section>
   );

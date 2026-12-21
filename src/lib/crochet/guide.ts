@@ -470,6 +470,20 @@ export const APP_SECTIONS: GuideSection[] = [
     examples: [],
   },
   {
+    id: 'autoRounds',
+    isNew: true,
+    callout: { icon: '💡', text: '늘림 자리가 단마다 같은 곳에 쌓이면 육각형처럼 모서리가 생겨요. «단마다 엇갈리기» 를 켜면 한 단 걸러 자리를 반 칸씩 옮겨 더 둥글게 떠집니다.' },
+    short: '늘림 단 · 줄임 단 만들기',
+    title: '늘림 단 · 줄임 단 자동으로 만들기',
+    points: [
+      '«넣기 ▾» 맨 위 «자동으로 만들기» 에서 «늘림 단 만들기…» 나 «줄임 단 만들기…» 를 누르면 규칙적인 단을 한 번에 만드는 창이 열립니다.',
+      '한 단에 늘릴(줄일) 코, 몇 단, 뜨기(짧은뜨기 · 긴뜨기 · 한길긴뜨기), 단마다 엇갈리기를 고르면 아래에 들어갈 줄과 단마다 콧수(초록)가 미리 보입니다.',
+      '지금 파츠의 마지막 단 콧수에서 이어서 만들고, «N단 넣기» 를 누르면 도안 맨 끝에 들어갑니다. Ctrl+Z(맥 ⌘Z)로 한 번에 되돌릴 수 있습니다.',
+      '콧수가 한 단에 바꿀 코로 나누어떨어지지 않아도 묶음 크기를 고르게 나눠 만듭니다. 줄일 자리가 모자라면 그 단까지만 만듭니다.',
+    ],
+    examples: [{ code: '시작: 매직링\n1단: 짧은뜨기 6코 (6코)\n2단: 늘리기 6번 (12코)\n3단: (짧은뜨기 1, 늘리기 1) x 6 (18코)\n4단: 짧은뜨기 1, 늘리기 1, (짧은뜨기 2, 늘리기 1) x 5, 짧은뜨기 1 (24코)' }],
+  },
+  {
     id: 'chart',
     callout: { icon: '💡', text: '도식에서 고치면 바뀐 단의 줄만 앱이 다시 씁니다. «#» 메모 줄과 다른 단은 적은 그대로 남습니다.' },
     short: '도식에서 고치기 · 색칠',
@@ -536,7 +550,7 @@ export const APP_SECTIONS: GuideSection[] = [
 
 export const APP_CHAPTERS: GuideChapter[] = [
   { id: 'screen', icon: '🖥️', title: '화면 둘러보기', lead: '화면 각 칸과 휴대폰 탭이 하는 일, 파츠를 나누고 시작을 고르는 법입니다.', sections: ['screen', 'parts'] },
-  { id: 'write', icon: '✍️', title: '도안 쓰기 도구', lead: '서술형 도안 칸의 줄 표시 · 상태줄 · 넣기 메뉴를 다루는 법입니다.', sections: ['editor'] },
+  { id: 'write', icon: '✍️', title: '도안 쓰기 도구', lead: '서술형 도안 칸의 줄 표시 · 상태줄 · 넣기 메뉴를 다루는 법입니다.', sections: ['editor', 'autoRounds'] },
   { id: 'chart', icon: '🧶', title: '도식', lead: '도식에서 기호를 바꾸고 색을 칠하는 법입니다.', sections: ['chart'] },
   { id: 'custom', icon: '⭐', title: '내 기호', lead: '목록에 없는 뜨기를 직접 만들어 모든 작품에서 쓰는 법입니다.', sections: ['custom', 'customAlign'] },
   { id: 'work', icon: '📷', title: '작품', lead: '완성 사진 · 공방 사이트 · 내려받기와 인쇄입니다.', sections: ['photo', 'download'] },
