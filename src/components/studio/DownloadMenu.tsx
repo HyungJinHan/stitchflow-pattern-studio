@@ -1,6 +1,6 @@
 'use client';
 
-import { Download, FileImage, FileText, PenTool, Printer } from 'lucide-react';
+import { FileImage, FileText, Link2, PenTool, Printer, Share } from 'lucide-react';
 import type { ExportKind } from '@/hooks/useChartExport';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -25,16 +25,19 @@ const ITEMS: { kind: ExportKind; icon: typeof FileImage }[] = [
   { kind: 'svg', icon: PenTool },
 ];
 
-/** «⬇ 내려받기 ▾» — 도안을 파일로 받기 · 인쇄 (작품 «저장»과 헷갈리지 않게 이름을 나눔) */
+/** «내보내기 ▾» — 보기 전용 링크로 보내기 · 도안을 파일로 받기 · 인쇄 (작품 «저장»과 헷갈리지 않게 이름을 나눔) */
 export function DownloadMenu({
   exporting,
   onExport,
   onPrint,
+  onShare,
 }: {
   exporting: boolean;
   onExport: (kind: ExportKind) => void;
   /** 인쇄 설정 창 열기 */
   onPrint: () => void;
+  /** 보기 전용 링크 창 열기 */
+  onShare: () => void;
 }) {
   const mac = useIsMac();
   const t = useTranslations('download');
@@ -44,12 +47,19 @@ export function DownloadMenu({
       <Hint label={t('hint')} suppress={open}>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" disabled={exporting} aria-label={t('label')} className="max-sm:size-8 max-sm:px-0 max-sm:has-[>svg]:px-0">
-            <Download />
+            <Share />
             <span className="max-sm:hidden">{exporting ? t('making') : t('button')}</span>
           </Button>
         </DropdownMenuTrigger>
       </Hint>
       <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t('linkSection')}</DropdownMenuLabel>
+        <DropdownMenuItem onSelect={onShare}>
+          <Link2 />
+          <span className="whitespace-nowrap">{t('link')}</span>
+          <DropdownMenuShortcut className="tracking-normal">{t('linkDesc')}</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t('section')}</DropdownMenuLabel>
         {ITEMS.map((it) => (
           <DropdownMenuItem key={it.kind} onSelect={() => onExport(it.kind)}>
