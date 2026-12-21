@@ -526,6 +526,19 @@ export const APP_SECTIONS: GuideSection[] = [
     examples: [],
   },
   {
+    id: 'workInfo',
+    isNew: true,
+    short: '작품 정보 칸',
+    title: '작품 정보: 실 · 바늘 · 크기 적어 두기',
+    points: [
+      '왼쪽 «완성 사진» 칸 아래 «작품 정보» 칸에 실(이름 · 색 · 몇 볼), 바늘, 완성 크기, 게이지, 뜬 날(시작 · 완성), 메모를 적어 둘 수 있습니다. 모두 적지 않아도 됩니다.',
+      '실 칸 왼쪽 네모를 누르면 실 색을 고를 수 있고, 실 이름과 색 이름은 옆 칸에 직접 적습니다.',
+      '접어 두면 실 색 · 실 이름 · 바늘 · 크기가 한 줄로 보입니다. 비워 둔 칸은 이 줄에 나오지 않습니다.',
+      '적은 내용은 도안처럼 «저장» 을 눌러야 작품과 함께 저장됩니다. 휴대폰에서는 아래 «작품» 탭에 있습니다.',
+    ],
+    examples: [],
+  },
+  {
     id: 'photo',
     short: '완성 사진 · 공방 사이트',
     title: '완성 사진 · 공방 사이트에 보이기',
@@ -553,5 +566,5 @@ export const APP_CHAPTERS: GuideChapter[] = [
   { id: 'write', icon: '✍️', title: '도안 쓰기 도구', lead: '서술형 도안 칸의 줄 표시 · 상태줄 · 넣기 메뉴를 다루는 법입니다.', sections: ['editor', 'autoRounds'] },
   { id: 'chart', icon: '🧶', title: '도식', lead: '도식에서 기호를 바꾸고 색을 칠하는 법입니다.', sections: ['chart'] },
   { id: 'custom', icon: '⭐', title: '내 기호', lead: '목록에 없는 뜨기를 직접 만들어 모든 작품에서 쓰는 법입니다.', sections: ['custom', 'customAlign'] },
-  { id: 'work', icon: '📷', title: '작품', lead: '완성 사진 · 공방 사이트 · 내려받기와 인쇄입니다.', sections: ['photo', 'download'] },
+  { id: 'work', icon: '📷', title: '작품', lead: '완성 사진 · 공방 사이트 · 내려받기와 인쇄입니다.', sections: ['workInfo', 'photo', 'download'] },
 ];

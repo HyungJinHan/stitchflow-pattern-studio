@@ -54,6 +54,7 @@ import { PrintDialog } from '@/components/dialogs/PrintDialog';
 import { StudioError } from './StudioError';
 import { StudioSkeleton } from './StudioSkeleton';
 import { WorkCard } from './WorkCard';
+import { InfoCard } from './InfoCard';
 import { TABLET_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './Studio.module.css';
 
@@ -266,6 +267,7 @@ export function Studio({ projectId }: { projectId: string }) {
             {!wide && (
               <div className={styles.paneWork}>
                 <WorkCard project={project} onOpen={() => setPhotoOpen(true)} onShowcase={(showcase) => store.setProject((cur) => (cur ? { ...cur, showcase } : cur))} />
+                <InfoCard info={project.data.info} onChange={(info) => setData((d) => ({ ...d, info }))} />
               </div>
             )}
             {!wide && <PartsPanel
@@ -275,12 +277,12 @@ export function Studio({ projectId }: { projectId: string }) {
               onAdd={() => {
                 // 빈 도안으로 만들어 «어떻게 시작할까요?» 카드를 보인다
                 const p = { ...newPart(t('newPart', { n: project.data.parts.length + 1 })), text: '' };
-                setData((d) => ({ parts: [...d.parts, p], activePartId: p.id }));
+                setData((d) => ({ ...d, parts: [...d.parts, p], activePartId: p.id }));
               }}
               onRemove={(id) =>
                 setData((d) => {
                   const parts = d.parts.filter((p) => p.id !== id);
-                  return { parts, activePartId: parts[0].id };
+                  return { ...d, parts, activePartId: parts[0].id };
                 })
               }
               onChange={(id, patch) => {

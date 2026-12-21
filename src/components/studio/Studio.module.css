@@ -585,3 +585,97 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* «작품 정보» 칸 (목업 2) — 완성 사진 칸과 같은 머리 */
+.info {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px 8px;
+}
+.infoLabel {
+  color: var(--muted);
+  font-size: 12px;
+}
+.infoInput {
+  height: 30px;
+  font-size: 12.5px;
+  background: var(--panel-2);
+}
+.infoPair {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.infoPair > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.infoYarn {
+  position: relative;
+  flex: 1 1 auto;
+}
+.infoYarnInput {
+  padding-left: 30px;
+}
+.infoAmount {
+  flex: 0 0 64px !important;
+}
+.infoSwatch {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  overflow: hidden;
+}
+.infoSwatch[data-empty] {
+  border-style: dashed;
+  background: var(--panel);
+}
+.infoSwatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.infoMemo {
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12.5px;
+  resize: vertical;
+  outline: none;
+}
+.infoMemo:focus-visible {
+  border-color: var(--accent);
+}
+.infoLabel[for='info-memo'] {
+  align-self: start;
+  padding-top: 6px;
+}
+.infoNote {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.infoDot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+.infoPeekText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

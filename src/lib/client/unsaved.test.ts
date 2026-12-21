@@ -19,4 +19,8 @@ describe('hasChanges', () => {
   it('제목을 바꾸면 수정', () => {
     expect(hasChanges(saved, { title: '곰' })).toBe(true);
   });
+  it('작품 정보를 적으면 수정 · 지워서 처음처럼 비우면 수정 아님', () => {
+    expect(hasChanges(saved, { data: { ...data, info: { yarn: '밀크코튼' } } })).toBe(true);
+    expect(hasChanges(saved, { data: { ...data, info: undefined } })).toBe(false);
+  });
 });
