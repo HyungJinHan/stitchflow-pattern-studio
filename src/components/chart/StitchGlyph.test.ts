@@ -15,7 +15,7 @@ function seen(symbol: CustomSymbol, h: number): number[] {
 describe('내 기호 선 굵기 (12-21)', () => {
   it('도식에서 크게 그리거나 조각을 키워도 앱 기호와 같은 굵기', () => {
     const sym: CustomSymbol = {
-      id: 'c_test', name: '시험', short: '시험', kind: 'parts', consume: 1, produce: 1, height: 3, group: '',
+      id: 'u_test', name: '시험', short: '시험', kind: 'parts', consume: 1, produce: 1, height: 3, group: '',
       parts: [{ sym: 'dc', x: 0, y: 0, rot: 0, scale: 1.5, flip: false }],
     };
     for (const h of [18, 26, 40]) expect(new Set(seen(sym, h))).toEqual(new Set([1.7]));
