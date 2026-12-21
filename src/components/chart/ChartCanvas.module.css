@@ -263,3 +263,23 @@
 .seamBadge:focus-visible {
   outline: none;
 }
+
+/* 뜨는 중 모드 — 지금 단만 진하게 */
+.knit_done {
+  opacity: 0.35;
+}
+.knit_todo {
+  opacity: 0.15;
+}
+.knit_cur .label {
+  fill: var(--accent);
+  font-size: 12px;
+}
+.knit_cur .turning {
+  --seam: var(--accent);
+}
+.knitting .chain,
+.knitting .magicRing,
+.knitting .seam {
+  opacity: 0.35;
+}

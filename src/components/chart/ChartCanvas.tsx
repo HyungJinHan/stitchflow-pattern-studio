@@ -5,6 +5,7 @@ import { fromAtX, nearestStop, seamXAt, type ChartLayout } from '@/lib/crochet/l
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import { StitchGlyph } from './StitchGlyph';
+import { knitState } from '@/lib/knit';
 import styles from './ChartCanvas.module.css';
 import { useTranslations } from 'next-intl';
 
@@ -38,6 +39,8 @@ interface Props {
   showSlip?: boolean;
   /** 강조할 단 (서술형 도안에서 커서가 있는 단) */
   highlight?: number | null;
+  /** 뜨는 중 모드: 지금 단 (parsed.rounds 순서). 지금 단은 파랗게, 다 뜬 단은 옅게, 남은 단은 아주 옅게 */
+  knit?: number | null;
   /** 칠하기 모드의 색 (실 색상 켬 · 기호 안 고름) — 코를 누르거나 끌면 색만, 단 번호를 누르면 그 단 전체 */
   paint?: string | null;
 }
@@ -49,7 +52,7 @@ function readDrag(e: React.DragEvent): StitchId | null {
 
 /** 기호 도안 SVG. interactive=false 면 인쇄/미리보기용 정적 렌더. */
 export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas(
-  { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true, highlight = null, paint = null },
+  { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true, highlight = null, paint = null, knit = null },
   ref,
 ) {
   const t = useTranslations('chart');
@@ -171,7 +174,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
   return (
     <svg
       ref={ref}
-      className={`${styles.svg} ${interactive ? styles.interactive : ''} ${tool ? styles.toolMode : ''} ${painting ? styles.paintMode : ''}`}
+      className={`${styles.svg} ${interactive ? styles.interactive : ''} ${tool ? styles.toolMode : ''} ${painting ? styles.paintMode : ''} ${knit != null ? styles.knitting : ''}`}
       viewBox={`${vx} ${vy} ${vw} ${vh}`}
       width={vw * zoom}
       height={vh * zoom}
@@ -261,8 +264,9 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
       {layout.rounds.map((round) => {
         const range = round.last ? true : undefined;
         const num = round.last ? `${round.number}~${round.last.number}` : `${round.number}`;
+        const ks = knit == null ? null : knitState(round.r, round.last?.r ?? round.r, knit);
         return (
-        <g key={`r${round.r}`}>
+        <g key={`r${round.r}`} className={ks ? styles[`knit_${ks}`] : undefined} data-knit={ks ?? undefined}>
           {/* 단 앞 빼뜨기로 자리 옮기기: 이전 단 코 머리의 빼뜨기(●) */}
           {round.moves?.map((c, i) => (
             <g key={`mv${i}`} transform={`translate(${c.x.toFixed(2)},${c.y.toFixed(2)})`} className={styles.move}>
@@ -315,7 +319,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                 {...dropProps(`s${key}`, (sym) => onAction?.({ type: 'drop', r: st.r, s: st.s, sym, range }))}
               >
                 {interactive && <circle className={styles.hit} r={Math.max(8, Math.min(13, st.h / 2 + 2))} />}
-                <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} color={colorOf(key) ?? 'var(--ink)'} />
+                <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} color={ks === 'cur' ? 'var(--accent)' : (colorOf(key) ?? 'var(--ink)')} />
               </g>
             );
           })}

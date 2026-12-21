@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import type { LineMark } from '@/lib/crochet/lineMarks';
+import type { KnitState } from '@/lib/knit';
 import { PATTERN_TEXT_ATTR } from '@/lib/client/patternInsert';
 import { useTranslations } from 'next-intl';
 import styles from './PatternField.module.css';
@@ -21,6 +22,8 @@ interface Props {
   /** 브라우저 되돌리기(편집 메뉴 · 흔들기 등)를 앱 기록으로 */
   onUndo?: () => void;
   onRedo?: () => void;
+  /** 뜨는 중 모드: 글을 고치지 않고, 줄마다 다 뜬 줄 · 지금 줄을 표시한다 (긴 줄도 접지 않고 다 보인다) */
+  knitLines?: (KnitState | undefined)[];
 }
 
 /**
@@ -31,7 +34,7 @@ interface Props {
  *  (한 textarea 를 겹쳐 쓰는 구조라 커서 줄만 펼칠 수는 없다 — 그러려면 편집기 라이브러리가 필요하다)
  */
 export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function PatternField(
-  { value, onChange, marks, curLine, onCursor, onWarnHelp, placeholder, label, onUndo, onRedo },
+  { value, onChange, marks, curLine, onCursor, onWarnHelp, placeholder, label, onUndo, onRedo, knitLines },
   ref,
 ) {
   const t = useTranslations('editor');
@@ -89,7 +92,8 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
     <div
       className={styles.field}
       ref={box}
-      data-collapsed={focused ? undefined : ''}
+      data-collapsed={focused || knitLines ? undefined : ''}
+      data-knitting={knitLines ? '' : undefined}
       onPointerDown={(e) => {
         // 글 아래 빈 곳을 눌러도 입력란으로 (맨 끝에 커서)
         if (e.target !== e.currentTarget) return;
@@ -106,7 +110,7 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
           const m = marks[i];
           const bad = m && (m.status === 'error' || m.status === 'warn');
           return (
-            <div key={i} className={styles.row} data-cur={curLine === i || undefined} data-line={i}>
+            <div key={i} className={styles.row} data-cur={(!knitLines && curLine === i) || undefined} data-knit={knitLines?.[i]} data-line={i}>
               <div className={styles.gutter} data-status={m?.status}>
                 <Gutter mark={m} onOpen={() => setOpen(open === i ? null : i)} />
               </div>
@@ -143,6 +147,7 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
         {...{ [PATTERN_TEXT_ATTR]: '' }}
         className={styles.input}
         value={value}
+        readOnly={!!knitLines}
         spellCheck={false}
         aria-label={label ?? t('fieldLabel')}
         onChange={(e) => {

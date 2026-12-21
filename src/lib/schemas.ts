@@ -17,6 +17,7 @@ export const partSchema = z.object({
   foldKeep: z.number().int().min(2).max(6).optional(),
   text: z.string().max(20_000),
   colors: z.record(z.string(), z.string().max(32)),
+  progress: z.number().int().min(0).max(9999).optional(),
 });
 
 /** 내 기호의 조각 (좌표는 기호 칸 30×30 기준) */

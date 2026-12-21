@@ -228,3 +228,22 @@
     display: none;
   }
 }
+
+/* 뜨는 중 모드 — 지금 단 줄만 진하게, 다 뜬 줄은 흐리게 */
+.field[data-knitting] .input {
+  caret-color: transparent;
+  cursor: default;
+}
+.row[data-knit='done'] {
+  opacity: 0.4;
+}
+.row[data-knit='cur'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.row[data-knit='cur'] .gutter,
+.row[data-knit='cur'] .gOk .gCount,
+.row[data-knit='cur'] .gOk .gIcon {
+  color: var(--accent);
+  font-weight: 700;
+}
