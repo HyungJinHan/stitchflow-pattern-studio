@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,12 +16,32 @@ interface Props {
   count: number | null;
   onPrev: () => void;
   onDone: () => void;
+  /** 단마다 도안에 적힌 번호 (parsed.rounds 순서) — 번호를 쳐서 가기 */
+  numbers: number[];
+  /** 그 단(순서)으로 바로 가기 */
+  onJump: (i: number) => void;
 }
 
 /** 뜨는 중 모드 — 도식 아래에 떠 있는 진행 바: 이전 단 · 지금 단 · 진행 점 · 다 떴어요 */
-export function KnitBar({ cur, total, number, summary, count, onPrev, onDone }: Props) {
+export function KnitBar({ cur, total, number, summary, count, onPrev, onDone, numbers, onJump }: Props) {
   const t = useTranslations('knit');
   const finished = cur >= total;
+  // «3단 / 5단» 을 누르면 번호 칸 — 쳐서 Enter 로 그 단에
+  const [typing, setTyping] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [bad, setBad] = useState(false);
+  const go = () => {
+    const n = Number(draft);
+    const i = numbers.indexOf(n);
+    if (!Number.isInteger(n) || i < 0) return setBad(true);
+    onJump(i);
+    setTyping(false);
+  };
+  const openTyping = () => {
+    setDraft('');
+    setBad(false);
+    setTyping(true);
+  };
   return (
     <div className={styles.knitBar} role="group" aria-label={t('barLabel')}>
       <Button variant="outline" className={styles.knitPrev} onClick={onPrev} disabled={cur <= 0} aria-label={t('prev')}>
@@ -28,27 +49,71 @@ export function KnitBar({ cur, total, number, summary, count, onPrev, onDone }: 
         <span className={styles.knitLong}>{t('prev')}</span>
       </Button>
       <div className={styles.knitNow}>
-        {finished ? (
+        {typing ? (
+          <form
+            className={styles.knitJump}
+            onSubmit={(e) => {
+              e.preventDefault();
+              go();
+            }}
+          >
+            <input
+              autoFocus
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={draft}
+              placeholder={number}
+              aria-label={t('jumpLabel')}
+              aria-invalid={bad || undefined}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                setBad(false);
+              }}
+              onKeyDown={(e) => e.key === 'Escape' && setTyping(false)}
+              onBlur={() => !draft && setTyping(false)}
+            />
+            <span className={styles.knitOf}>{t('jumpUnit')}</span>
+            <Button type="submit" size="sm">
+              {t('jumpGo')}
+            </Button>
+            <span className={styles.knitSum} data-bad={bad || undefined}>
+              {bad ? t('jumpBad', { first: numbers[0] ?? 1, last: numbers.at(-1) ?? 1 }) : t('jumpHint')}
+            </span>
+          </form>
+        ) : finished ? (
           <>
-            <b>{t('finished')}</b>
+            <button type="button" className={styles.knitNowBtn} onClick={openTyping} data-tip={t('jumpTip')}>
+              <b>{t('finished')}</b>
+            </button>
             <span className={styles.knitSum}>{t('finishedSub')}</span>
           </>
         ) : (
           <>
-            <span>
+            <button type="button" className={styles.knitNowBtn} onClick={openTyping} data-tip={t('jumpTip')}>
               <b>{t('round', { n: number })}</b> <span className={styles.knitOf}>{t('of', { n: total })}</span>
-            </span>
+            </button>
             <span className={styles.knitSum}>
               {summary}
               {count != null && <span className={styles.knitLong}> · {t('count', { n: count })}</span>}
             </span>
           </>
         )}
-        <span className={styles.knitDots} aria-hidden>
-          {Array.from({ length: total }, (_, i) => (
-            <i key={i} data-s={i < cur ? 'done' : i === cur ? 'cur' : 'todo'} />
-          ))}
-        </span>
+        {!typing && (
+          <span className={styles.knitDots}>
+            {Array.from({ length: total }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                tabIndex={-1}
+                data-s={i < cur ? 'done' : i === cur ? 'cur' : 'todo'}
+                aria-label={t('round', { n: numbers[i] ?? i + 1 })}
+                data-tip={t('round', { n: numbers[i] ?? i + 1 })}
+                onClick={() => onJump(i)}
+              />
+            ))}
+          </span>
+        )}
       </div>
       <Button className={styles.knitDone} onClick={onDone} disabled={finished}>
         <span className={styles.knitLong}>{t('done', { n: number })}</span>

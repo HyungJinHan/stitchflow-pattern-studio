@@ -337,6 +337,7 @@ export function Studio({ projectId }: { projectId: string }) {
               roundLines={roundLines}
               onCursorRound={setFocusRound}
               knit={knitting ? knitCur : null}
+              onKnitJump={setProgress}
               wide={wide}
               onWide={setWide}
               compactCount={compactFresh ? compact.changes.length : 0}
@@ -402,6 +403,8 @@ export function Studio({ projectId }: { projectId: string }) {
                     count={report.rounds[knitCur]?.stitches ?? null}
                     onPrev={() => setProgress(knitCur - 1)}
                     onDone={() => setProgress(knitCur + 1)}
+                    numbers={report.rounds.map((r) => r.number)}
+                    onJump={setProgress}
                   />
                 )}
               </div>

@@ -24,6 +24,8 @@ interface Props {
   onRedo?: () => void;
   /** 뜨는 중 모드: 글을 고치지 않고, 줄마다 다 뜬 줄 · 지금 줄을 표시한다 (긴 줄도 접지 않고 다 보인다) */
   knitLines?: (KnitState | undefined)[];
+  /** 뜨는 중: 줄을 누르면 (0부터) */
+  onKnitLine?: (line: number) => void;
 }
 
 /**
@@ -34,7 +36,7 @@ interface Props {
  *  (한 textarea 를 겹쳐 쓰는 구조라 커서 줄만 펼칠 수는 없다 — 그러려면 편집기 라이브러리가 필요하다)
  */
 export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function PatternField(
-  { value, onChange, marks, curLine, onCursor, onWarnHelp, placeholder, label, onUndo, onRedo, knitLines },
+  { value, onChange, marks, curLine, onCursor, onWarnHelp, placeholder, label, onUndo, onRedo, knitLines, onKnitLine },
   ref,
 ) {
   const t = useTranslations('editor');
@@ -155,6 +157,14 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
           onCursor(e.currentTarget);
         }}
         onSelect={cursor}
+        onClick={
+          knitLines && onKnitLine
+            ? (e) => {
+                const ta = e.currentTarget;
+                onKnitLine(ta.value.slice(0, ta.selectionStart).split('\n').length - 1);
+              }
+            : undefined
+        }
         onFocus={(e) => {
           setFocused(true);
           cursor(e);

@@ -232,7 +232,7 @@
 /* 뜨는 중 모드 — 지금 단 줄만 진하게, 다 뜬 줄은 흐리게 */
 .field[data-knitting] .input {
   caret-color: transparent;
-  cursor: default;
+  cursor: pointer;
 }
 .row[data-knit='done'] {
   opacity: 0.4;

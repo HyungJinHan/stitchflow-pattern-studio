@@ -770,18 +770,72 @@
   width: 100%;
   justify-content: center;
 }
-.knitDots i {
+.knitDots button {
   flex: 0 1 18px;
   min-width: 3px;
   height: 4px;
+  padding: 0;
+  border: 0;
   border-radius: 2px;
   background: var(--border);
+  cursor: pointer;
+  /* 누르기 쉽게 위아래로 넓힌 자리 */
+  background-clip: content-box;
+  padding-block: 5px;
+  box-sizing: content-box;
 }
-.knitDots i[data-s='done'] {
-  background: var(--ok);
+.knitDots button[data-s='done'] {
+  background-color: var(--ok);
 }
-.knitDots i[data-s='cur'] {
-  background: var(--accent);
+.knitDots button[data-s='cur'] {
+  background-color: var(--accent);
+}
+.knitNowBtn {
+  border: 0;
+  background: none;
+  padding: 2px 8px;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .knitNowBtn:hover {
+    background: var(--accent-soft);
+  }
+  .knitDots button:hover {
+    background-color: var(--accent);
+    opacity: 0.6;
+  }
+}
+.knitJump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.knitJump input {
+  width: 64px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+.knitJump input[aria-invalid] {
+  border-color: var(--err);
+}
+.knitJump .knitSum {
+  width: 100%;
+  text-align: center;
+}
+.knitJump .knitSum[data-bad] {
+  color: var(--err);
 }
 .knitDone {
   flex: none;

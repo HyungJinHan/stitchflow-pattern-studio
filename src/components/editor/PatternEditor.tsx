@@ -46,6 +46,8 @@ interface Props {
   roundLines?: number[];
   /** 뜨는 중 모드: 지금 단 (parsed.rounds 순서) — 글은 읽기만, 지금 단 줄 강조 · 다 뜬 줄 흐리게 */
   knit?: number | null;
+  /** 뜨는 중: 글 칸의 단 줄을 누르면 그 단(순서)으로 */
+  onKnitJump?: (i: number) => void;
   /** 커서가 있는 줄의 단 (parsed.rounds 순서) — 도식에서 그 단을 강조한다 */
   onCursorRound?: (r: number | null) => void;
   /** «크게 쓰기» — 화면 반은 글, 반은 도식 */
@@ -66,7 +68,7 @@ interface Props {
   mini?: boolean;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo, mini = false, knit = null }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo, mini = false, knit = null, onKnitJump }: Props) {
   const t = useTranslations('editor');
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
@@ -241,6 +243,12 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           placeholder={t('placeholder')}
           label={t('fieldLabel')}
           knitLines={knitLines}
+          onKnitLine={(line) => {
+            // 범위 줄(3~5단)은 지금 단이 그 안이면 그대로, 아니면 범위 첫 단으로
+            const rs = marks[line]?.rounds ?? [];
+            if (!rs.length || (knit != null && rs.includes(knit))) return;
+            onKnitJump?.(rs[0]);
+          }}
         />
       )}
       {view === 'text' && empty && onPreset && !knitting && (
