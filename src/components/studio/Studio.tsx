@@ -15,7 +15,8 @@ import { useReleaseNotice } from '@/hooks/useReleaseNotice';
 import { usePanDrag } from '@/hooks/usePanDrag';
 import { usePinchZoom } from '@/hooks/usePinchZoom';
 import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
-import type { GuideTopic } from '@/components/dialogs/GuideDialog';
+import { useStoredState } from '@/hooks/useStoredState';
+import { GuideDialog, type GuideTopic } from '@/components/dialogs/GuideDialog';
 import { useConfirm } from '@/components/ui/confirm';
 import { PartTabs, PartsPanel } from '@/components/editor/PartsPanel';
 import { PatternEditor } from '@/components/editor/PatternEditor';
@@ -75,6 +76,9 @@ export function Studio({ projectId }: { projectId: string }) {
   const [keysOpen, setKeysOpen] = useState(false);
   const news = useReleaseNotice();
   const [guide, setGuide] = useState<GuideTopic | null>(null);
+  /** 도움말 › 앱 사용법 (12-21 목업 4) — 한 번 열어 보면 NEW 를 거둔다 */
+  const [appGuide, setAppGuide] = useState(false);
+  const [appGuideSeen, setAppGuideSeen] = useStoredState('stitchflow:appGuideSeen', false, (raw) => raw === '1', (v) => (v ? '1' : '0'));
   /** «크게 쓰기» — 왼쪽은 서술형 도안만, 화면 반씩 */
   const [wide, setWide] = useState(false);
   /** 휴대폰 아래 탭 (넓은 화면에서는 쓰지 않는다) */
@@ -242,6 +246,11 @@ export function Studio({ projectId }: { projectId: string }) {
           inquiryCount={inquiryCount}
           onShortcuts={() => setKeysOpen(true)}
           onGuide={() => setGuide('top')}
+          onAppGuide={() => {
+            setAppGuide(true);
+            setAppGuideSeen(true);
+          }}
+          appGuideNew={!appGuideSeen}
           onSave={() => void save()}
           onRevert={() => void revert()}
           onUndo={history.undo}
@@ -415,6 +424,7 @@ export function Studio({ projectId }: { projectId: string }) {
       />
 
       <ShortcutsDialog open={keysOpen} onClose={() => setKeysOpen(false)} />
+      <GuideDialog book="app" open={appGuide} onClose={() => setAppGuide(false)} />
       <WhatsNewDialog open={news.open} onClose={news.close} />
       <UpdateToast open={news.toast} onMore={news.show} onClose={news.dismissToast} />
       <LeaveDialog open={leave.open} busy={leave.busy} onStay={leave.stay} onDiscardAndGo={leave.discardAndGo} onSaveAndGo={leave.saveAndGo} />

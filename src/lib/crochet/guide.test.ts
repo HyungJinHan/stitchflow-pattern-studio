@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUIDE_CHAPTERS, GUIDE_SECTIONS, GUIDE_WARNINGS } from './guide';
+import { APP_CHAPTERS, APP_SECTIONS, GUIDE_CHAPTERS, GUIDE_SECTIONS, GUIDE_WARNINGS } from './guide';
 import { parsePattern } from './parser';
 import { validatePattern } from './validate';
 
@@ -81,5 +81,19 @@ describe('작성법 목차', () => {
     const ids = GUIDE_CHAPTERS.flatMap((c) => c.sections);
     expect(new Set(ids).size).toBe(ids.length);
     expect([...ids].sort()).toEqual([...GUIDE_SECTIONS.map((s) => s.id), 'stitches', 'warnings'].sort());
+  });
+});
+
+describe('앱 사용법 목차 (12-21 매뉴얼 나누기)', () => {
+  it('모든 칸이 대목차 하나에 꼭 한 번 들어가고, 작성법과 id 가 겹치지 않는다', () => {
+    const ids = APP_CHAPTERS.flatMap((c) => c.sections);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect([...ids].sort()).toEqual(APP_SECTIONS.map((s) => s.id).sort());
+    const pattern = new Set(GUIDE_SECTIONS.map((s) => s.id));
+    expect(ids.filter((id) => pattern.has(id))).toEqual([]);
+  });
+
+  it('앱 사용법 예시도 경고 없이 읽힌다', () => {
+    for (const sec of APP_SECTIONS) for (const ex of sec.examples) expect(parsePattern(ex.code).warnings, ex.code).toEqual([]);
   });
 });

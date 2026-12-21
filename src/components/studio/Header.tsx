@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, ChevronLeft, History, Info, Keyboard, MessageSquare, Redo2, Save, Sparkles, Undo2 } from 'lucide-react';
+import { BookOpen, ChevronLeft, Compass, History, Info, Keyboard, MessageSquare, Redo2, Save, Sparkles, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { BrandMark } from '@/components/common/BrandMark';
@@ -38,6 +38,9 @@ interface Props {
   onPrint: () => void;
   onShortcuts: () => void;
   onGuide: () => void;
+  onAppGuide: () => void;
+  /** 앱 사용법을 아직 열어 보지 않았으면 NEW */
+  appGuideNew?: boolean;
   onIssue: () => void;
   onWhatsNew: () => void;
   /** 수정 버전이 올라가 아직 안 본 새 소식이 있음 → 도움말에 점 */
@@ -144,6 +147,7 @@ export function Header(p: Props) {
           hint={t('helpHint')}
           items={[
             { icon: Keyboard, label: t('shortcuts'), keys: shortcutKeys('help', mac), onSelect: p.onShortcuts },
+            { icon: Compass, label: t('appGuide'), badge: p.appGuideNew ? 'NEW' : undefined, onSelect: p.onAppGuide },
             { icon: BookOpen, label: t('guide'), onSelect: p.onGuide },
             { icon: Sparkles, label: t('whatsNew'), shortcut: `v${LATEST_RELEASE.version}`, dot: p.newsDot, onSelect: p.onWhatsNew },
             { icon: MessageSquare, label: t('issue'), count: p.inquiryCount, countHint: t('issueNew'), onSelect: p.onIssue },

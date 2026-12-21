@@ -29,6 +29,8 @@ export interface HelpItem {
   count?: number;
   /** count 가 있을 때 말풍선에 붙일 말 (예: «새 답변이 있어요») */
   countHint?: string;
+  /** 오른쪽 끝 파란 뱃지 (예: NEW) */
+  badge?: string;
   onSelect: () => void;
 }
 
@@ -75,7 +77,9 @@ export function HelpMenu({ items, hint: hintProp }: { items: HelpItem[]; hint?: 
             <it.icon />
             {it.label}
             {it.dot && <span aria-label={t('newsIn')} className="size-1.5 rounded-full bg-primary" />}
-            {(it.count ?? 0) > 0 ? (
+            {it.badge ? (
+              <span className="ml-auto rounded-full bg-primary px-[7px] py-[2px] text-[10px] font-bold leading-[1.3] tracking-[0.03em] text-primary-foreground">{it.badge}</span>
+            ) : (it.count ?? 0) > 0 ? (
               <span
                 aria-label={it.countHint ? t('countWith', { hint: it.countHint, count: it.count ?? 0 }) : t('count', { count: it.count ?? 0 })}
                 className="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-[5px] text-[11px] font-semibold leading-none text-white tabular-nums"
