@@ -11,12 +11,14 @@ interface Props {
   loop?: LoopMod;
   /** 기둥포함 단의 첫 코: 이 수만큼 사슬을 세로로 쌓아 그린다 (문의 #75) */
   standing?: number;
+  /** 선 굵기 배율 — 내 기호처럼 바깥에서 늘려 그릴 때 그만큼 줄여 앱 기호와 같은 굵기로 보이게 한다 */
+  ws?: number;
 }
 
 const SW = 1.7;
 
 /** JIS/한국식 코바늘 기호. 로컬 좌표계에서 위쪽(-y)이 코 머리 방향. */
-export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', loop, standing }: Props) {
+export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', loop, standing, ws = 1 }: Props) {
   const top = -h / 2;
   const base = h / 2;
   if (standing) {
@@ -26,15 +28,15 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
     return (
       <g>
         {Array.from({ length: standing }, (_, i) => (
-          <ellipse key={i} cx={0} cy={base - step * (i + 0.5)} rx={3.2} ry={ry} fill="none" stroke={color} strokeWidth={1.5} />
+          <ellipse key={i} cx={0} cy={base - step * (i + 0.5)} rx={3.2} ry={ry} fill="none" stroke={color} strokeWidth={1.5 * ws} />
         ))}
       </g>
     );
   }
-  if (isCustom(sym)) return <CustomGlyph symbol={customOf(sym)} h={h} color={color} />;
+  if (isCustom(sym)) return <CustomGlyph symbol={customOf(sym)} h={h} color={color} ws={ws} />;
   const sp = spread / 2;
   const line = (x1: number, y1: number, x2: number, y2: number, k?: string | number) => (
-    <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={SW} strokeLinecap="round" />
+    <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />
   );
   /** 기둥 위 가로 막대 */
   const bar = (cx: number, cy: number, w: number, k?: string | number) => line(cx - w / 2, cy, cx + w / 2, cy, k);
@@ -55,17 +57,17 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1; // -1 … 1
       const cx = t * w * 1.25;
       out.push(
-        <path key={`p${i}`} d={`M0,${base} Q${cx},0 0,${top + 3}`} fill="none" stroke={color} strokeWidth={1.3} strokeLinecap="round" />,
+        <path key={`p${i}`} d={`M0,${base} Q${cx},0 0,${top + 3}`} fill="none" stroke={color} strokeWidth={1.3 * ws} strokeLinecap="round" />,
       );
       if (dc) {
         const mx = cx * 0.5;
-        out.push(<line key={`s${i}`} x1={mx - 2.4} y1={1.6} x2={mx + 2.4} y2={-1.6} stroke={color} strokeWidth={1.2} strokeLinecap="round" />);
+        out.push(<line key={`s${i}`} x1={mx - 2.4} y1={1.6} x2={mx + 2.4} y2={-1.6} stroke={color} strokeWidth={1.2 * ws} strokeLinecap="round" />);
       }
     }
     // 팝콘: 머리를 작은 고리로 닫는다 / 구슬: 머리에 가로 막대
     out.push(
       pop ? (
-        <ellipse key="cap" cx={0} cy={top + 1.5} rx={w * 0.9} ry={2.2} fill="none" stroke={color} strokeWidth={1.3} />
+        <ellipse key="cap" cx={0} cy={top + 1.5} rx={w * 0.9} ry={2.2} fill="none" stroke={color} strokeWidth={1.3 * ws} />
       ) : (
         bar(0, top + 2, 8, 'cap')
       ),
@@ -81,7 +83,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
     const half = Math.min(Math.PI / 2.4, (n - 1) * 0.2);
     for (let i = 0; i < n; i++) {
       if (midChain && i === (n - 1) / 2) {
-        out.push(<ellipse key="mid" cx={0} cy={base - R + 2} rx={3.4} ry={2.2} fill="none" stroke={color} strokeWidth={1.3} />);
+        out.push(<ellipse key="mid" cx={0} cy={base - R + 2} rx={3.4} ry={2.2} fill="none" stroke={color} strokeWidth={1.3 * ws} />);
         continue;
       }
       const a = -Math.PI / 2 + (n === 1 ? 0 : -half + (2 * half * i) / (n - 1));
@@ -104,7 +106,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
           d={`M${Math.cos(a0) * R},${base + Math.sin(a0) * R} A${R},${R} 0 0 1 ${Math.cos(a1) * R},${base + Math.sin(a1) * R}`}
           fill="none"
           stroke={color}
-          strokeWidth={SW}
+          strokeWidth={SW * ws}
           strokeLinecap="round"
         />,
       );
@@ -131,7 +133,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
           transform={`rotate(${(a * 180) / Math.PI + 90} ${ex} ${ey})`}
           fill="none"
           stroke={color}
-          strokeWidth={1.3}
+          strokeWidth={1.3 * ws}
         />,
       );
     }
@@ -143,7 +145,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
   let body: React.ReactNode;
   switch (sym) {
     case 'ch':
-      body = <ellipse rx={5.4} ry={3.2} fill="none" stroke={color} strokeWidth={1.5} />;
+      body = <ellipse rx={5.4} ry={3.2} fill="none" stroke={color} strokeWidth={1.5 * ws} />;
       break;
     case 'sl':
       body = <ellipse rx={3.2} ry={2.4} fill={color} />;
@@ -170,9 +172,9 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
         line(-4.2, -4.2, 4.2, 4.2, 'a'),
         line(4.2, -4.2, -4.2, 4.2, 'b'),
         sym === 'sc_blo' ? (
-          <path key="u" d={`M-5,${base + 1.5} Q0,${base + 6} 5,${base + 1.5}`} fill="none" stroke={color} strokeWidth={1.3} />
+          <path key="u" d={`M-5,${base + 1.5} Q0,${base + 6} 5,${base + 1.5}`} fill="none" stroke={color} strokeWidth={1.3 * ws} />
         ) : (
-          <path key="u" d={`M-5,${base + 5} Q0,${base} 5,${base + 5}`} fill="none" stroke={color} strokeWidth={1.3} />
+          <path key="u" d={`M-5,${base + 5} Q0,${base} 5,${base + 5}`} fill="none" stroke={color} strokeWidth={1.3 * ws} />
         ),
       ];
       break;
@@ -185,7 +187,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
         line(-4.2, cy - 4.2, 4.2, cy + 4.2, 'a'),
         line(4.2, cy - 4.2, -4.2, cy + 4.2, 'b'),
         line(0, base - 7.5, 0, cy + 2.2, 'c'),
-        <path key="h" d={`M0,${base - 7.5} c${-5 * k},0 ${-5 * k},7.5 ${k},7.5`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
+        <path key="h" d={`M0,${base - 7.5} c${-5 * k},0 ${-5 * k},7.5 ${k},7.5`} fill="none" stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />,
       ];
       break;
     }
@@ -196,14 +198,14 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
         line(0, base - 7.5, 0, top, 'a'),
         bar(0, top, 10, 'b'),
         ...slashes(0, base - 7.5, 0, top, 2, 's'),
-        <path key="h" d={`M0,${base - 7.5} c${-5 * k},0 ${-5 * k},7.5 ${k},7.5`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
+        <path key="h" d={`M0,${base - 7.5} c${-5 * k},0 ${-5 * k},7.5 ${k},7.5`} fill="none" stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />,
       ];
       break;
     }
     case 'inc':
       // 상단 가로선 없는 순수 ∨
       body = (
-        <polyline points={`${-sp},${top} 0,${base} ${sp},${top}`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" strokeLinejoin="round" />
+        <polyline points={`${-sp},${top} 0,${base} ${sp},${top}`} fill="none" stroke={color} strokeWidth={SW * ws} strokeLinecap="round" strokeLinejoin="round" />
       );
       break;
     case 'inc3':
@@ -211,7 +213,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       break;
     case 'dec':
       body = (
-        <polyline points={`${-sp},${base} 0,${top} ${sp},${base}`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" strokeLinejoin="round" />
+        <polyline points={`${-sp},${base} 0,${top} ${sp},${base}`} fill="none" stroke={color} strokeWidth={SW * ws} strokeLinecap="round" strokeLinejoin="round" />
       );
       break;
     case 'hdc_inc':
@@ -266,7 +268,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       body = [
         line(-4.2, -2.2, 4.2, 6.2, 'a'),
         line(4.2, -2.2, -4.2, 6.2, 'b'),
-        <path key="w" d="M-5,-5.5 q2.5,-3 5,0 t5,0" fill="none" stroke={color} strokeWidth={1.4} strokeLinecap="round" />,
+        <path key="w" d="M-5,-5.5 q2.5,-3 5,0 t5,0" fill="none" stroke={color} strokeWidth={1.4 * ws} strokeLinecap="round" />,
       ];
       break;
     case 'fpdc':
@@ -278,7 +280,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
         line(0, base - 7.5, 0, top, 'a'),
         bar(0, top, 10, 'b'),
         ...slashes(0, base - 7.5, 0, top, 1, 's'),
-        <path key="h" d={`M0,${base - 7.5} c${-5 * k},0 ${-5 * k},7.5 ${k},7.5`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
+        <path key="h" d={`M0,${base - 7.5} c${-5 * k},0 ${-5 * k},7.5 ${k},7.5`} fill="none" stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />,
       ];
       break;
     }
@@ -294,7 +296,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
         bar(sp, top, 7, 'd'),
         ...slashes(0, b0, -sp, top, 1, 'l'),
         ...slashes(0, b0, sp, top, 1, 'r'),
-        <path key="h" d={`M0,${b0} c${-4.5 * k},0 ${-4.5 * k},6 ${k},6`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
+        <path key="h" d={`M0,${b0} c${-4.5 * k},0 ${-4.5 * k},6 ${k},6`} fill="none" stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />,
       ];
       break;
     }
@@ -304,7 +306,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       const k = sym === 'fpdc_x' ? -1 : 1;
       const b0 = base - 5.5;
       const hook = (x: number, key: string) => (
-        <path key={key} d={`M${x},${b0} c${-4 * k},0 ${-4 * k},5.5 ${k},5.5`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />
+        <path key={key} d={`M${x},${b0} c${-4 * k},0 ${-4 * k},5.5 ${k},5.5`} fill="none" stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />
       );
       body = [
         line(-sp, b0, sp, top, 'a'),
@@ -347,7 +349,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       break;
     case 'sk':
       // 도안에서는 빈 자리 — 편집할 수 있게 옅은 점선 고리만
-      body = <circle r={3} fill="none" stroke={color} strokeWidth={1} strokeDasharray="1.5 1.5" opacity={0.45} />;
+      body = <circle r={3} fill="none" stroke={color} strokeWidth={1 * ws} strokeDasharray="1.5 1.5" opacity={0.45} />;
       break;
     case 'picot':
       body = picot(false);
@@ -383,10 +385,10 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
     <>
       {body}
       {loop === 'back' && (
-        <path d={`M-5,${base + 1.5} Q0,${base + 6} 5,${base + 1.5}`} fill="none" stroke={color} strokeWidth={1.3} />
+        <path d={`M-5,${base + 1.5} Q0,${base + 6} 5,${base + 1.5}`} fill="none" stroke={color} strokeWidth={1.3 * ws} />
       )}
       {loop === 'front' && (
-        <path d={`M-5,${base + 5} Q0,${base} 5,${base + 5}`} fill="none" stroke={color} strokeWidth={1.3} />
+        <path d={`M-5,${base + 5} Q0,${base} 5,${base + 5}`} fill="none" stroke={color} strokeWidth={1.3 * ws} />
       )}
     </>
   );
@@ -399,14 +401,16 @@ export function partHeight(p: Pick<CustomPart, 'sym' | 'n'>): number {
 }
 
 /** 내 기호 조각 하나 (만들기 창의 미리보기도 같이 쓴다) */
-export function CustomPartGlyph({ part, color = 'currentColor' }: { part: CustomPart; color?: string }) {
+export function CustomPartGlyph({ part, color = 'currentColor', ws = 1 }: { part: CustomPart; color?: string; ws?: number }) {
   const sx = part.scale * (part.flip ? -1 : 1);
+  // 조각을 키워도 선은 굵어지지 않게 (12-21 형진님: 내 기호만 두꺼워 보임)
+  const w = ws / Math.max(0.05, Math.abs(part.scale));
   return (
     <g transform={`translate(${part.x} ${part.y}) rotate(${part.rot}) scale(${sx} ${part.scale})`}>
       {part.sym === 'ch' ? (
-        <StitchGlyph sym="ch" standing={Math.max(1, part.n ?? 1)} h={partHeight(part)} color={color} />
+        <StitchGlyph sym="ch" standing={Math.max(1, part.n ?? 1)} h={partHeight(part)} color={color} ws={w} />
       ) : (
-        <StitchGlyph sym={part.sym} h={partHeight(part)} color={color} />
+        <StitchGlyph sym={part.sym} h={partHeight(part)} color={color} ws={w} />
       )}
     </g>
   );
@@ -416,13 +420,13 @@ export function CustomPartGlyph({ part, color = 'currentColor' }: { part: Custom
  * 내 기호 — 조각을 붙인 모양 또는 원 안 글자. 좌표는 기호 칸(30×30, h=18) 기준이라 h 에 맞춰 늘린다.
  * 목록 · 작품에서 모두 지워져 모양을 모르면 «?» 를 그린다.
  */
-export function CustomGlyph({ symbol, h = 18, color = 'currentColor', fitWidth = true }: { symbol: CustomSymbol | null; h?: number; color?: string; fitWidth?: boolean }) {
+export function CustomGlyph({ symbol, h = 18, color = 'currentColor', fitWidth = true, ws = 1 }: { symbol: CustomSymbol | null; h?: number; color?: string; fitWidth?: boolean; ws?: number }) {
   const k = h / 18;
   if (!symbol || symbol.kind === 'letter' || symbol.parts.length === 0) {
     const text = symbol ? (symbol.kind === 'letter' ? symbol.letter || '?' : symbol.short.slice(0, 1)) : '?';
     return (
       <g transform={`scale(${k})`}>
-        <circle r={8.5} fill="none" stroke={color} strokeWidth={1.4} />
+        <circle r={8.5} fill="none" stroke={color} strokeWidth={(1.4 * ws) / k} />
         <text y={text.length > 1 ? 3.6 : 4.2} textAnchor="middle" fontSize={text.length > 1 ? 9 : 11.5} fontWeight={700} fill={color} style={{ fontFamily: 'inherit' }}>
           {text}
         </text>
@@ -435,7 +439,7 @@ export function CustomGlyph({ symbol, h = 18, color = 'currentColor', fitWidth =
   return (
     <g transform={`scale(${k * fit})`}>
       {symbol.parts.map((p, i) => (
-        <CustomPartGlyph key={i} part={p} color={color} />
+        <CustomPartGlyph key={i} part={p} color={color} ws={ws / (k * fit)} />
       ))}
     </g>
   );
