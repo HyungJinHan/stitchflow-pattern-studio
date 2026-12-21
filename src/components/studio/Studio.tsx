@@ -373,7 +373,6 @@ export function Studio({ projectId }: { projectId: string }) {
               knitting={knitting}
               canKnit={knitTotal > 0}
               onKnit={setKnit}
-              partName={part.name}
             />
 
             <div className={styles.canvasBody} data-knitting={knitting || undefined}>

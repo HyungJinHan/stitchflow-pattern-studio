@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Minus, Plus } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/common/Hint';
@@ -30,7 +30,6 @@ interface Props {
   knitting?: boolean;
   canKnit?: boolean;
   onKnit?: (on: boolean) => void;
-  partName?: string;
 }
 
 /** 도안 위 도구 줄: 실 색상 · 빼뜨기 표시 · 확대 (보기 설정) */
@@ -72,28 +71,28 @@ export function ChartToolbar(p: Props) {
         {p.onKnit && (
           <>
             <span className={styles.sep} />
-            <Button variant="outline" size="sm" className={styles.knitStart} onClick={() => p.onKnit?.(true)} disabled={!p.canKnit} data-tip={tk('startTip')}>
-              <span aria-hidden>🧶</span> {tk('start')}
-            </Button>
+            {p.knitting ? (
+              // 켠 자리 그대로 «뜨는 중 | 끝내기» — 켜기 · 끝내기를 한 버튼에
+              <Button size="sm" className={`${styles.knitToggle} ${styles.knitOn}`} onClick={() => p.onKnit?.(false)} aria-pressed data-tip={tk('exitTip')}>
+                <span aria-hidden>🧶</span> {tk('pill')}
+                <span className={styles.knitDiv} aria-hidden />
+                {tk('exit')} <X />
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" className={styles.knitToggle} onClick={() => p.onKnit?.(true)} disabled={!p.canKnit} aria-pressed={false} data-tip={tk('startTip')}>
+                <span aria-hidden>🧶</span> {tk('start')}
+              </Button>
+            )}
+            {p.knitting && (
+              <span className={styles.knitMobileHint}>
+                <span className={styles.knitLong}>{tk('hint')}</span>
+                <span className={styles.knitShort}>{tk('hintShort')}</span>
+              </span>
+            )}
           </>
         )}
       </div>
-      {p.knitting ? (
-        <div className={styles.knitHead}>
-          <span className={styles.knitPill}>
-            <span aria-hidden>🧶</span> {tk('pill')}
-          </span>
-          <span className={styles.knitHint}>
-            <span className={styles.knitLong}>{tk('hint')}</span>
-            <span className={styles.knitShort}>
-              {p.partName} · {tk('hintShort')}
-            </span>
-          </span>
-          <Button variant="outline" size="sm" className={styles.knitExit} onClick={() => p.onKnit?.(false)}>
-            {tk('exit')}
-          </Button>
-        </div>
-      ) : (
+      {!p.knitting && (
       <div className={styles.help}>
         {p.tool ? (
           <>

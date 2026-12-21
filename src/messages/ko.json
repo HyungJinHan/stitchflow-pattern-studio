@@ -964,6 +964,7 @@
     "jumpUnit": "단으로",
     "jumpGo": "가기",
     "jumpHint": "글 칸의 단 줄이나 아래 점을 눌러도 가요",
-    "jumpBad": "{first}단부터 {last}단까지 있어요"
+    "jumpBad": "{first}단부터 {last}단까지 있어요",
+    "exitTip": "뜨는 중 끝내기 · 다시 도안을 고칠 수 있어요"
   }
 }
