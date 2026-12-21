@@ -930,15 +930,15 @@
       "memo": "메모"
     },
     "ph": {
-      "yarn": "실 이름 · 색 이름",
+      "yarn": "예: 밀크코튼 아이보리",
       "yarnColor": "",
-      "yarnAmount": "몇 볼",
-      "hook": "예: 5호 (3.0mm)",
-      "size": "예: 지름 10cm",
-      "gauge": "예: 10cm 안에 짧은뜨기 20코 · 22단",
-      "started": "시작한 날",
-      "finished": "완성한 날",
-      "memo": "실을 바꾼 단 · 단추 크기 등"
+      "yarnAmount": "예: 3볼",
+      "hook": "예: 5호",
+      "size": "예: 10cm",
+      "gauge": "예: 20코 22단",
+      "started": "예: 12/10",
+      "finished": "예: 12/20",
+      "memo": "예: 5단부터 실 바꿈"
     }
   }
 }
