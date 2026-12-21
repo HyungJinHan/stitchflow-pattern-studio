@@ -337,6 +337,7 @@ export function Studio({ projectId }: { projectId: string }) {
               onRedo={history.redo}
               report={report}
               warnings={parsed.warnings}
+              english={parsed.english}
               startLabel={startLabel(parsed, part)}
               notes={joinTargets.map((n) => t('legNote', { name: n }))}
               guide={guide}

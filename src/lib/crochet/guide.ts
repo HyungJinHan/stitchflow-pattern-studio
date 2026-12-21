@@ -49,7 +49,7 @@ export interface GuideChapter {
 }
 
 export const GUIDE_CHAPTERS: GuideChapter[] = [
-  { id: 'begin', icon: '✏️', title: '시작하기', lead: '도안 첫 줄과 단을 적는 기본 규칙 · 시작코 적는 법입니다.', sections: ['basic', 'notation', 'start', 'auto'] },
+  { id: 'begin', icon: '✏️', title: '시작하기', lead: '도안 첫 줄과 단을 적는 기본 규칙 · 시작코 적는 법입니다.', sections: ['basic', 'notation', 'english', 'start', 'auto'] },
   { id: 'rows', icon: '📝', title: '단 적기', lead: '한 단 안에서 반복하거나, 같은 단을 이어 뜨거나, 메모를 남기는 법입니다.', sections: ['repeat', 'range', 'loop', 'memo'] },
   { id: 'fancy', icon: '🫧', title: '특별한 뜨기', lead: '한 자리에 여러 코를 뜨거나 무늬를 만드는 뜨기입니다.', sections: ['special', 'pattern'] },
   { id: 'doll', icon: '🧸', title: '인형 만들기', lead: '여러 파츠를 이어 뜨는 인형용 표기입니다.', sections: ['join'] },
@@ -72,6 +72,21 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     ],
     examples: [
       { code: '시작: 매직링\n1단: × 6 (6코)\n2단: V 6 (12코)\n3단: (× 1, V 1) x 6 (18코)', note: '기호로 적기' },
+    ],
+  },
+  {
+    id: 'english',
+    short: '영어 도안',
+    title: '영어 도안 그대로 붙여 넣기',
+    isNew: true,
+    points: [
+      '영어로 된 도안을 바꾸지 않고 그대로 붙여 넣어도 읽습니다. 글은 영어 그대로 남고, 상태줄에 «영어 도안으로 읽었어요» 가 함께 나옵니다.',
+      '읽는 말: Rnd · Round · Row · R(단 번호), Rnds 4-6(범위), Start · MR · magic ring(시작), ch · sl st · sc · hdc · dc · tr, inc · dec · sc2tog · dc2tog, BLO · FLO(뒷이랑 · 앞이랑), FPdc · BPdc(앞걸어 · 뒤걸어). 전체 목록은 «찾아보기 → 코 이름» 표의 «영어» 칸에 있습니다.',
+      '반복 «(sc, inc) x 6» · «*sc, inc* repeat 6 times» · «rep from * 5 more times», 한 바퀴 «sc around» · «sc in each st», 한 자리에 2코 «2 sc in next st», 콧수 «(18)» · «(18 sts)» · «- 18 sts» 도 읽습니다.',
+      '«Fasten off» · «Stuff» 처럼 코가 없는 마무리 줄은 메모로 읽습니다. 모르는 말은 한국어 도안처럼 그 줄에 «해석하지 못한 부분» 으로 알려 줍니다.',
+    ],
+    examples: [
+      { code: 'Start: MR\nRnd 1: 6 sc in MR (6)\nRnd 2: inc x 6 (12)\nRnd 3: (sc, inc) x 6 (18)\nRnds 4-6: sc around (18)', note: '영어 도안 그대로' },
     ],
   },
   {
