@@ -5,6 +5,7 @@ import { StitchGlyph } from '@/components/chart/StitchGlyph';
 import { symbolSegments } from '@/lib/crochet/parser';
 import { STITCHES, glyphHeight } from '@/lib/crochet/stitches';
 import styles from './SymbolView.module.css';
+import { IconText } from '@/components/common/LineIcon';
 
 interface Props {
   text: string;
@@ -52,7 +53,7 @@ export function SymbolView({ text, onEditLine }: Props) {
           </button>
         );
       })}
-      <p className={styles.hint}>{t('symbolHint')}</p>
+      <p className={styles.hint}><IconText text={t('symbolHint')} /></p>
     </div>
   );
 }

@@ -247,19 +247,25 @@
   font-size: 11.5px;
   color: var(--muted);
 }
-/* 안내 줄: 무리 이름은 진하게, 무리 사이는 세로 줄로 나눈다 */
-.helpGroups b {
-  margin-right: 4px;
-  font-weight: 600;
-  color: var(--text);
+/* «? 조작법» 버튼과 펼친 안내 (예전 늘 떠 있던 안내 줄) */
+.howtoWrap {
+  display: contents;
 }
-.helpSep {
-  display: inline-block;
-  width: 1px;
-  height: 11px;
-  margin: 0 10px;
-  vertical-align: -1px;
-  background: var(--border);
+.howtoPop {
+  width: 340px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.howtoPop b {
+  display: block;
+  color: var(--text);
+  font-weight: 700;
+}
+.howtoSep {
+  display: block;
+  height: 8px;
 }
 .canvasBody {
   flex: 1;
@@ -360,7 +366,8 @@
     padding: 12px;
   }
   /* 마우스 사용법 한 줄은 휴대폰에서 자리만 차지한다 */
-  .toolbar .help {
+  .toolbar .help,
+  .howtoWrap {
     display: none;
   }
   .mobileParts {
@@ -406,16 +413,16 @@
     cursor: pointer;
   }
   .mobileNav button span {
-    font-size: 17px;
-    line-height: 1.2;
-    filter: grayscale(1);
+    display: grid;
+    place-items: center;
+    height: 22px;
+    font-size: 19px;
     opacity: 0.6;
   }
   .mobileNav button[aria-pressed='true'] {
     color: var(--accent);
   }
   .mobileNav button[aria-pressed='true'] span {
-    filter: none;
     opacity: 1;
   }
 }

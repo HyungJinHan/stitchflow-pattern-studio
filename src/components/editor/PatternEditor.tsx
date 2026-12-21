@@ -22,6 +22,7 @@ import { Segmented } from '@/components/common/Segmented';
 import { SymbolView } from './SymbolView';
 import { knitLineStates } from '@/lib/knit';
 import styles from './Panel.module.css';
+import { IconText, LineIcon } from '@/components/common/LineIcon';
 
 
 /** 기호가 없는 동작 · 실 바꾸기 등은 지금 줄 아래에 «#» 메모 줄로 (문의 #70) */
@@ -221,7 +222,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
             </button>
           )}
           <button type="button" className={`${styles.iconBtn} ${styles.guideIcon}`} onClick={() => setGuide('top')} data-tip={t('guideTip')} aria-label={t('guide')}>
-            📖
+            <LineIcon e="📖" />
           </button>
         </span>
       </div>}
@@ -266,12 +267,12 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           <>
             {nErr > 0 && (
               <button type="button" className={`${styles.stBad} ${styles.err}`} onPointerDown={keep} onClick={() => goNext(errLines)} data-tip={t('statusNextErr')}>
-                ⚠ {t('statusErr', { count: nErr })} ›
+                <LineIcon e="⚠" /> {t('statusErr', { count: nErr })} ›
               </button>
             )}
             {nWarn > 0 && (
               <button type="button" className={`${styles.stBad} ${styles.warn}`} onPointerDown={keep} onClick={() => goNext(warnLines)} data-tip={t('statusNextWarn')}>
-                ⚠ {t('statusWarn', { count: nWarn })} ›
+                <LineIcon e="⚠" /> {t('statusWarn', { count: nWarn })} ›
               </button>
             )}
           </>
@@ -285,7 +286,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         )}
         {compactCount > 0 && onCompact && (
           <button type="button" className={styles.stCompact} onPointerDown={keep} onClick={onCompact} data-tip={t('compactTip')}>
-            💡 {t('compact', { count: compactCount })}
+            <LineIcon e="💡" /> {t('compact', { count: compactCount })}
           </button>
         )}
       </div>
@@ -326,7 +327,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
                 {r.chainSpaces > 0 && <span className={styles.dim}>{t('chainSpaces', { n: r.chainSpaces })}</span>}
                 {r.messages.map((m, j) => (
                   <div key={j} className={styles.msg}>
-                    {m}
+                    <IconText text={m} />
                   </div>
                 ))}
               </li>
@@ -334,7 +335,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           </ol>
           {warnings.map((w, i) => (
             <div key={i} className={`${styles.msg} ${styles.warn}`}>
-              {t('warnLine', { line: w.line, msg: w.msg })}
+              <IconText text={t('warnLine', { line: w.line, msg: w.msg })} />
             </div>
           ))}
           {(nErr > 0 || nWarn > 0 || warnings.length > 0) && (

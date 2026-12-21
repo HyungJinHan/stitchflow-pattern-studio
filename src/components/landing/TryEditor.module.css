@@ -177,6 +177,12 @@
     color: var(--muted);
     cursor: pointer;
   }
+  .mobileNav button span {
+    display: grid;
+    place-items: center;
+    height: 20px;
+    font-size: 17px;
+  }
   .mobileNav button + button {
     border-left: 1px solid var(--border);
   }

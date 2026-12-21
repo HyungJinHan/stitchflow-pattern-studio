@@ -6,6 +6,7 @@ import type { KnitState } from '@/lib/knit';
 import { PATTERN_TEXT_ATTR } from '@/lib/client/patternInsert';
 import { useTranslations } from 'next-intl';
 import styles from './PatternField.module.css';
+import { IconText, LineIcon } from '@/components/common/LineIcon';
 
 interface Props {
   value: string;
@@ -123,7 +124,7 @@ export const PatternField = forwardRef<HTMLTextAreaElement, Props>(function Patt
                 <div className={styles.pop} data-status={m.status} role="dialog" aria-label={t('lineCheck', { label: m.label ?? t('lineFallback', { n: i + 1 }) })}>
                   <b>{m.label ?? t('lineFallback', { n: i + 1 })}</b>
                   {m.messages.map((msg) => (
-                    <p key={msg}>{msg}</p>
+                    <p key={msg}><IconText text={msg} /></p>
                   ))}
                   {onWarnHelp && (
                     <button
@@ -184,14 +185,14 @@ function Gutter({ mark, onOpen }: { mark?: LineMark; onOpen: () => void }) {
   const t = useTranslations('editor');
   if (!mark) return null;
   if (mark.kind === 'start') return <span className={styles.gDim}>{t('gutterStart')}</span>;
-  if (mark.kind === 'memo') return <span aria-label={t('gutterMemo')}>📝</span>;
+  if (mark.kind === 'memo') return <span aria-label={t('gutterMemo')}><LineIcon e="📝" /></span>;
   if (mark.kind === 'none') return null;
   const bad = mark.status === 'error' || mark.status === 'warn';
   const body = (
     <>
       {mark.label && <span className={styles.gLabel}>{mark.label}</span>}
       {mark.count != null && <span className={styles.gCount}>{mark.count}</span>}
-      <span className={styles.gIcon}>{bad ? '⚠' : '✓'}</span>
+      <span className={styles.gIcon}>{bad ? <LineIcon e="⚠" /> : '✓'}</span>
     </>
   );
   if (!bad) return <span className={styles.gOk}>{body}</span>;

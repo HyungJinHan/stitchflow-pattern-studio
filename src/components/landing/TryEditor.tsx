@@ -25,6 +25,7 @@ import { DEMO_PROJECT } from '@/lib/demo/bear';
 import { TRY_MAX_CHARS, TRY_MAX_ROUNDS, TRY_STITCHES, tryLimit } from '@/lib/demo/tryLimits';
 import studio from '@/components/studio/Studio.module.css';
 import styles from './TryEditor.module.css';
+import { LineIcon, YarnIcon } from '@/components/common/LineIcon';
 
 const LIMIT_KEY = { chars: 'limitChars', rounds: 'limitRounds', syms: 'limitSyms' } as const;
 
@@ -155,7 +156,7 @@ export function TryEditor() {
       <nav className={styles.mobileNav} aria-label={t('tryEditor.tabGroup')}>
         {(['text', 'chart'] as const).map((k) => (
           <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>
-            <span aria-hidden>{k === 'text' ? '✏️' : '🧶'}</span>
+            <span aria-hidden>{k === 'text' ? <LineIcon e="✏" /> : <YarnIcon className="size-[1.05em]" />}</span>
             {t(k === 'text' ? 'tryEditor.tabText' : 'tryEditor.tabChart')}
           </button>
         ))}

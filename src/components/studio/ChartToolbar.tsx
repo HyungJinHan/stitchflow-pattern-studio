@@ -1,7 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Minus, Plus, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CircleHelp, Minus, Plus, X } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/common/Hint';
@@ -12,6 +14,7 @@ import { zoomStep } from '@/lib/client/zoom';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './Studio.module.css';
+import { LineIcon, YarnIcon } from '@/components/common/LineIcon';
 
 interface Props {
   useYarn: boolean;
@@ -74,15 +77,16 @@ export function ChartToolbar(p: Props) {
             {p.knitting ? (
               // 켠 자리 그대로 «뜨는 중 | 끝내기» — 켜기 · 끝내기를 한 버튼에
               <Button size="sm" className={`${styles.knitToggle} ${styles.knitOn}`} onClick={() => p.onKnit?.(false)} aria-pressed data-tip={tk('exitTip')}>
-                <span aria-hidden>🧶</span> {tk('pill')}
+                <YarnIcon /> {tk('pill')}
                 <span className={styles.knitDiv} aria-hidden />
                 {tk('exit')} <X />
               </Button>
             ) : (
               <Button variant="outline" size="sm" className={styles.knitToggle} onClick={() => p.onKnit?.(true)} disabled={!p.canKnit} aria-pressed={false} data-tip={tk('startTip')}>
-                <span aria-hidden>🧶</span> {tk('start')}
+                <YarnIcon /> {tk('start')}
               </Button>
             )}
+            {!p.knitting && <HowTo />}
             {p.knitting && (
               <span className={styles.knitMobileHint}>
                 <span className={styles.knitLong}>{tk('hint')}</span>
@@ -92,7 +96,7 @@ export function ChartToolbar(p: Props) {
           </>
         )}
       </div>
-      {!p.knitting && (
+      {!p.knitting && (p.tool || p.useYarn) && (
       <div className={styles.help}>
         {p.tool ? (
           <>
@@ -104,14 +108,49 @@ export function ChartToolbar(p: Props) {
         ) : p.useYarn ? (
           <>{t.rich('paintHelp', {
               b: (c) => <b>{c}</b>,
+              brush: () => <LineIcon e="🖌" />,
               alt: () => <Keys keys={[mac ? '⌥' : 'Alt', '클릭']} />,
               shift: () => <Keys keys={[mac ? '⇧' : 'Shift', '클릭']} />,
             })}</>
-        ) : (
-          <span className={styles.helpGroups}>{t.rich('editHelp', { b: (c) => <b>{c}</b>, sep: () => <span className={styles.helpSep} aria-hidden /> })}</span>
-        )}
+        ) : null}
       </div>
       )}
     </div>
+  );
+}
+
+const HOWTO_SEEN = 'stitchflow:howtoSeen';
+
+/** «? 조작법» — 늘 떠 있던 도식 조작 안내 줄을 버튼 하나로 접었다. 처음 한 번만 저절로 펼친다 */
+function HowTo() {
+  const t = useTranslations('toolbar');
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem(HOWTO_SEEN)) setOpen(true);
+    } catch {}
+  }, []);
+  const change = (v: boolean) => {
+    setOpen(v);
+    if (!v) {
+      try {
+        localStorage.setItem(HOWTO_SEEN, '1');
+      } catch {}
+    }
+  };
+  return (
+    <span className={styles.howtoWrap}>
+      <span className={styles.sep} />
+      <DropdownMenu open={open} onOpenChange={change} modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm" className={styles.howto}>
+            <CircleHelp /> {t('howto')}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className={styles.howtoPop}>
+          {t.rich('editHelp', { b: (c) => <b>{c}</b>, sep: () => <span className={styles.howtoSep} aria-hidden /> })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
   );
 }

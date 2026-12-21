@@ -59,6 +59,7 @@ import { WorkCard } from './WorkCard';
 import { InfoCard } from './InfoCard';
 import { TABLET_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import styles from './Studio.module.css';
+import { LineIcon, YarnIcon } from '@/components/common/LineIcon';
 
 /** 작품 화면: 왼쪽 파츠 · 도안 글, 오른쪽 기호 도안 */
 export function Studio({ projectId }: { projectId: string }) {
@@ -429,7 +430,7 @@ export function Studio({ projectId }: { projectId: string }) {
         <nav className={styles.mobileNav} aria-label={t('tabGroup')}>
           {(['text', 'chart', 'work'] as const).map((k) => (
             <button key={k} type="button" data-k={k} aria-pressed={mobileTab === k || (k === 'text' && mobileTab === 'chart' && tablet)} onClick={() => setMobileTab(k)}>
-              <span aria-hidden>{k === 'text' ? '✏️' : k === 'chart' ? '🧶' : '📁'}</span>
+              <span aria-hidden>{k === 'text' ? <LineIcon e="✏" /> : k === 'chart' ? <YarnIcon className="size-[1.05em]" /> : <LineIcon e="📁" />}</span>
               {t(k === 'text' && tablet ? 'tabTextChart' : k === 'text' ? 'tabText' : k === 'chart' ? 'tabChart' : 'tabWork')}
             </button>
           ))}

@@ -12,6 +12,7 @@ import { STITCHES } from '@/lib/crochet/stitches';
 import type { Project, StitchId } from '@/lib/crochet/types';
 import { validatePattern } from '@/lib/crochet/validate';
 import styles from './PrintSheet.module.css';
+import { LineIcon } from '@/components/common/LineIcon';
 
 /** 인쇄 전용 종합 도안 (화면에서는 숨김, @media print 에서만 표시) */
 export function PrintSheet({
@@ -92,7 +93,7 @@ export function PrintSheet({
                   isMemoLine(l) ? (
                     // 메모 줄은 도식에 기호로 안 그려지는 동작 — 주황 · 기울임으로 구분 (흑백 인쇄에서도 보이게, 문의 #70)
                     <li key={i} className={styles.memo}>
-                      📝 {l.trim().replace(/^(?:#+|\/\/+)\s*/, '')}
+                      <LineIcon e="📝" /> {l.trim().replace(/^(?:#+|\/\/+)\s*/, '')}
                     </li>
                   ) : (
                     <li key={i}>{l}</li>

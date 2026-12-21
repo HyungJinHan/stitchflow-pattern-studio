@@ -12,6 +12,7 @@ import { PART_FOLD_OVER, visibleParts } from '@/lib/client/partFold';
 import { Stepper } from '@/components/common/Stepper';
 import { Segmented } from '@/components/common/Segmented';
 import styles from './Panel.module.css';
+import { LineIcon } from '@/components/common/LineIcon';
 
 interface Props {
   parts: Part[];
@@ -66,7 +67,7 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
           {startLabel !== SHAPE_LABEL[part.shape] && <span className={styles.partStart}>{startLabel}</span>}
         </span>
         <span className={styles.partGear}>
-          ⚙ {t('settings')} <span aria-hidden>{open ? '▴' : '▾'}</span>
+          <LineIcon e="⚙" /> {t('settings')} <span aria-hidden>{open ? '▴' : '▾'}</span>
         </span>
       </button>
       <div className={styles.partSettings} data-open={open || undefined} data-part-settings="">

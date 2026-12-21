@@ -14,6 +14,7 @@ import styles from './SymbolPalette.module.css';
 import { FoldHead } from '@/components/common/FoldHead';
 import { useTranslations } from 'next-intl';
 import { parseJson, useStoredState } from '@/hooks/useStoredState';
+import { LineIcon } from '@/components/common/LineIcon';
 
 /** 내 기호 (편집 화면만 — 소개 페이지 체험에는 없다) */
 export interface PaletteCustom {
@@ -216,7 +217,7 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
       <div className={styles.mobile}>
         {mSearch ? (
           <label className={`${styles.search} ${styles.mSearch}`} data-on>
-            <span aria-hidden>🔍</span>
+            <LineIcon e="🔍" />
             <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={ts('search')} aria-label={ts('search')} />
             <button type="button" aria-label={ts('searchClear')} onClick={() => (setQuery(''), setMSearch(false))}>
               ✕
@@ -226,7 +227,7 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
         <div className={styles.tabs} role="tablist" aria-label={t('paletteGroups')}>
           {!only && (
             <button type="button" className={styles.tab} aria-label={ts('search')} onClick={() => setMSearch(true)}>
-              🔍
+              <LineIcon e="🔍" />
             </button>
           )}
           {groups.map((g) => (
@@ -255,7 +256,7 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
         <div className={styles.title}>{t('paletteTitle')}</div>
         {!only && (
           <label className={styles.search} data-on={query ? true : undefined}>
-            <span aria-hidden>🔍</span>
+            <LineIcon e="🔍" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={ts('search')} aria-label={ts('search')} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
             {query && (
               <button type="button" aria-label={ts('searchClear')} onClick={() => setQuery('')}>
@@ -281,10 +282,10 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
       </div>
       {menu && (
         <div className={styles.menu} style={{ left: menu.x, top: menu.y }} role="menu" onPointerDown={(e) => e.stopPropagation()}>
-          <button type="button" role="menuitem" onClick={() => (setMenu(null), startEdit(menu.id))}>✏️ {ts('menuEdit')}</button>
+          <button type="button" role="menuitem" onClick={() => (setMenu(null), startEdit(menu.id))}><LineIcon e="✏" /> {ts('menuEdit')}</button>
           <button type="button" role="menuitem" onClick={() => (setMenu(null), startCopy(menu.id))}>⧉ {ts('menuCopy')}</button>
           <hr />
-          <button type="button" role="menuitem" className={styles.danger} onClick={() => (setMenu(null), void askDelete(menu.id))}>🗑 {ts('menuDelete')}</button>
+          <button type="button" role="menuitem" className={styles.danger} onClick={() => (setMenu(null), void askDelete(menu.id))}><LineIcon e="🗑" /> {ts('menuDelete')}</button>
         </div>
       )}
       {dialog && custom && (
