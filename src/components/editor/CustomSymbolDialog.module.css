@@ -101,6 +101,12 @@
 .small svg {
   color: var(--text);
 }
+/* 도식에서 보이는 모양 (양옆 앱 한길긴뜨기와 견주기) */
+.chartStrip {
+  width: auto;
+  border-radius: 6px;
+  background: var(--panel-2);
+}
 .label {
   display: block;
   margin-bottom: 5px;

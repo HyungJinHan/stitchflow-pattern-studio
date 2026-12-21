@@ -477,16 +477,18 @@ export function partHeight(p: Pick<CustomPart, 'sym' | 'n'>): number {
 }
 
 /** 내 기호 조각 하나 (만들기 창의 미리보기도 같이 쓴다) */
-export function CustomPartGlyph({ part, color = 'currentColor', ws = 1 }: { part: CustomPart; color?: string; ws?: number }) {
+export function CustomPartGlyph({ part, color = 'currentColor', ws = 1, k = 1 }: { part: CustomPart; color?: string; ws?: number; k?: number }) {
   const sx = part.scale * (part.flip ? -1 : 1);
   // 조각을 키워도 선은 굵어지지 않게 (12-21 형진님: 내 기호만 두꺼워 보임)
   const w = ws / Math.max(0.05, Math.abs(part.scale));
+  // k: 도식에서 단 높이에 맞춘 배율. 앱 기호처럼 길이(높이)와 자리만 늘리고 막대 · × · 사슬 고리 크기는 그대로 둔다
+  const h = partHeight(part) * k;
   return (
-    <g transform={`translate(${part.x} ${part.y}) rotate(${part.rot}) scale(${sx} ${part.scale})`}>
+    <g transform={`translate(${part.x * k} ${part.y * k}) rotate(${part.rot}) scale(${sx} ${part.scale})`}>
       {part.sym === 'ch' ? (
-        <StitchGlyph sym="ch" standing={Math.max(1, part.n ?? 1)} h={partHeight(part)} color={color} ws={w} />
+        <StitchGlyph sym="ch" standing={Math.max(1, part.n ?? 1)} h={h} color={color} ws={w} />
       ) : (
-        <StitchGlyph sym={part.sym} h={partHeight(part)} color={color} ws={w} />
+        <StitchGlyph sym={part.sym} h={h} color={color} ws={w} />
       )}
     </g>
   );
@@ -496,7 +498,7 @@ export function CustomPartGlyph({ part, color = 'currentColor', ws = 1 }: { part
  * 내 기호 — 조각을 붙인 모양 또는 원 안 글자. 좌표는 기호 칸(30×30, h=18) 기준이라 h 에 맞춰 늘린다.
  * 목록 · 작품에서 모두 지워져 모양을 모르면 «?» 를 그린다.
  */
-export function CustomGlyph({ symbol, h = 18, color = 'currentColor', fitWidth = true, ws = 1 }: { symbol: CustomSymbol | null; h?: number; color?: string; fitWidth?: boolean; ws?: number }) {
+export function CustomGlyph({ symbol, h = 18, color = 'currentColor', ws = 1 }: { symbol: CustomSymbol | null; h?: number; color?: string; ws?: number }) {
   const k = h / 18;
   if (!symbol || symbol.kind === 'letter' || symbol.parts.length === 0) {
     const text = symbol ? (symbol.kind === 'letter' ? symbol.letter || '?' : symbol.short.slice(0, 1)) : '?';
@@ -509,13 +511,13 @@ export function CustomGlyph({ symbol, h = 18, color = 'currentColor', fitWidth =
       </g>
     );
   }
-  // 도식 칸보다 넓으면 줄인다 (앱 기호의 늘리기 폭 정도까지)
-  const half = Math.max(...symbol.parts.map((p) => Math.abs(p.x) + (p.sym === 'ch' ? 3.6 : 6) * p.scale));
-  const fit = fitWidth && half > 8 ? 8 / half : 1;
+  // 앱 기호와 같은 방식으로 키운다: 높이 · 자리만 h 에 맞춰 늘리고 선 · 막대 · 고리 크기는 그대로.
+  // 예전에는 기호 전체를 통째로 키워서 도식에서 앱 기호보다 굵고 넓어 보였고, 넓은 기호는 칸에 맞춰 따로 줄여서
+  // 같은 크기로 만든 기호끼리도 크기가 달랐다 (12-21 형진님)
   return (
-    <g transform={`scale(${k * fit})`}>
+    <g>
       {symbol.parts.map((p, i) => (
-        <CustomPartGlyph key={i} part={p} color={color} ws={ws / (k * fit)} />
+        <CustomPartGlyph key={i} part={p} color={color} ws={ws} k={k} />
       ))}
     </g>
   );
