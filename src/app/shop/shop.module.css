@@ -271,31 +271,28 @@
   margin: 0 auto;
   border-radius: 12px;
 }
-/* 크게 보기 작품 이름 — 사진 오른쪽 위 작은 꼬리표 */
+/* 크게 보기 작품 이름 — 사진 맨 아래 옅은 그늘 위 흰 글씨 (사진은 거의 가리지 않게) */
 .viewerCap {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 2;
-  max-width: 60%;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(251, 248, 243, 0.86);
-  color: var(--ink);
-  font-size: 13.5px;
+  padding: 32px 18px 14px;
+  background: linear-gradient(to bottom, transparent, rgba(30, 24, 20, 0.55));
+  color: #fff;
+  font-size: 16px;
   font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 2px 8px rgba(43, 38, 34, 0.12);
+  pointer-events: none;
 }
 @media (max-width: 640px) {
   .viewerCap {
-    top: 8px;
-    right: 8px;
-    max-width: 55%;
-    padding: 3px 9px;
-    font-size: 12px;
+    padding: 26px 12px 10px;
+    font-size: 14px;
   }
 }
 .viewerClose {
@@ -449,7 +446,6 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  pointer-events: none;
   background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;

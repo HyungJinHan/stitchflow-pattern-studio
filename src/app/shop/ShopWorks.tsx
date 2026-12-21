@@ -58,7 +58,7 @@ export function ShopWorks({ works }: { works: ShowcaseItem[] }) {
                 onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
               />
               <ShopPhoto key={open.id} className={styles.viewerFull} src={shopPhotoUrl(open, 'full')} alt={open.title} />
-              {/* 작품 이름 — 사진 오른쪽 위에 작은 꼬리표로 (사진을 가리지 않게 이름만, 소개는 마우스를 올리면) */}
+              {/* 작품 이름 — 사진 맨 아래 옅은 그늘 위에 (이름만, 소개는 마우스를 올리면) */}
               <figcaption className={styles.viewerCap} title={open.intro || undefined}>
                 {open.title}
               </figcaption>
