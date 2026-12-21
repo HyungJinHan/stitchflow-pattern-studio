@@ -40,7 +40,7 @@ describe('parsePattern', () => {
 
   it('뒷이랑을 기록한다', () => {
     const t = parsePattern('뒷이랑 짧은뜨기 2코').rounds[0].tokens;
-    expect(t).toEqual([{ sym: 'sc', loop: 'back' }, { sym: 'sc', loop: 'back' }]);
+    expect(t).toEqual([{ sym: 'sc_blo' }, { sym: 'sc_blo' }]);
   });
 
   it('첫 줄의 사슬은 기초 사슬로 분리한다', () => {

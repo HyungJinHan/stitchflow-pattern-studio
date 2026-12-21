@@ -654,12 +654,21 @@ function loopOf(mod: string | undefined): LoopMod | undefined {
   return mod.startsWith('뒷') ? 'back' : 'front';
 }
 
+/**
+ * 뒷이랑 · 앞이랑 짧은뜨기는 팔레트에 따로 있는 기호(sc_blo · sc_flo)로 읽는다 — 글로 되돌려도 같은 기호 (목업 1).
+ * 다른 뜨기의 뒷이랑 · 앞이랑은 꾸밈(loop)으로 남는다.
+ */
+export function foldLoop(sym: StitchId, loop?: LoopMod): { sym: StitchId; loop?: LoopMod } {
+  if (sym === 'sc' && loop) return { sym: loop === 'back' ? 'sc_blo' : 'sc_flo' };
+  return loop ? { sym, loop } : { sym };
+}
+
 function pushN(tokens: StitchToken[], over: Over, sym: StitchId | null, n: number, loop?: LoopMod): void {
   if (!sym || !STITCHES[sym]) return;
   const room = MAX_ROUND_TOKENS - tokens.length;
   if (n > room) over.hit = true;
   const cap = Math.max(0, Math.min(n, 500, room));
-  for (let i = 0; i < cap; i++) tokens.push(loop ? { sym, loop } : { sym });
+  for (let i = 0; i < cap; i++) tokens.push(foldLoop(sym, loop));
 }
 
 /** 기호 보기(문의 #40) 한 줄 조각 — 뜨기 이름 · 기호는 sym, 나머지는 원문 글자 그대로 */
@@ -710,14 +719,14 @@ export function symbolSegments(line: string): LineSegment[] {
     const ir = body.slice(pos).match(IRANG_RE);
     if (ir) {
       flush();
-      out.push({ kind: 'sym', text: ir[0], sym: 'sc', loop: 'back' });
+      out.push({ kind: 'sym', text: ir[0], sym: 'sc_blo' });
       pos += ir[0].length;
       continue;
     }
     const m = matchStitch(body, pos);
     if (m) {
       flush();
-      out.push({ kind: 'sym', text: body.slice(pos, pos + m.len), sym: m.sym, ...(m.loop ? { loop: m.loop } : {}) });
+      out.push({ kind: 'sym', text: body.slice(pos, pos + m.len), ...foldLoop(m.sym, m.loop) });
       pos += m.len;
       continue;
     }

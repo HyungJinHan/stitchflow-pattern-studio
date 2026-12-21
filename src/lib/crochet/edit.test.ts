@@ -113,3 +113,25 @@ describe('edit - 접어 그린 범위 단 (#127)', () => {
     expect(s.text.split('\n')[2]).toMatch(/^2단: /);
   });
 });
+
+describe('뒷이랑 · 앞이랑 짧은뜨기 바꾸기 (12-21)', () => {
+  const blo = { text: '시작: 매직링\n1단: 뒷이랑 짧은뜨기 6코 (6코)', colors: {} };
+  const syms = (t: string) => parsePattern(t).rounds[0].tokens.map((k) => `${k.sym}${k.loop ? ':' + k.loop : ''}`);
+
+  it('짧은뜨기로 바꾸면 뒷이랑이 빠진다', () => {
+    expect(syms(replaceStitch(blo, 0, 0, 'sc').text)[0]).toBe('sc');
+  });
+
+  it('다른 뜨기로 바꾸면 뒷이랑을 그대로 옮긴다', () => {
+    expect(syms(replaceStitch(blo, 0, 0, 'dc').text)[0]).toBe('dc:back');
+  });
+
+  it('앞이랑으로 바꾸면 앞이랑만 남는다', () => {
+    expect(syms(replaceStitch(blo, 0, 0, 'sc_flo').text)[0]).toBe('sc_flo');
+  });
+
+  it('뒷이랑 한길긴뜨기를 짧은뜨기로 바꾸면 뒷이랑 짧은뜨기', () => {
+    const dcb = { text: '시작: 매직링\n1단: 뒷이랑 한길긴뜨기 6코 (6코)', colors: {} };
+    expect(syms(replaceStitch(dcb, 0, 0, 'sc').text)[0]).toBe('sc_blo');
+  });
+});

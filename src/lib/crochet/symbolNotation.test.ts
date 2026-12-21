@@ -13,7 +13,7 @@ describe('문의 #40 기호로 적기', () => {
     expect(syms('∧ 1, A 1, Λ 1')).toEqual(['dec', 'dec', 'dec']);
     expect(syms('T 1, Ŧ 1, F 1, W 1')).toEqual(['hdc', 'dc', 'dc', 'inc3']);
     expect(syms('○ 2, O 1, ● 1')).toEqual(['ch', 'ch', 'ch', 'sl']);
-    expect(syms('뒷이랑 × 2')).toEqual(['sc:back', 'sc:back']);
+    expect(syms('뒷이랑 × 2')).toEqual(['sc_blo', 'sc_blo']);
     expect(syms('×6')).toEqual(Array(6).fill('sc'));
   });
 
@@ -49,7 +49,7 @@ describe('문의 #40 기호로 적기', () => {
     const bob = symbolSegments('7단: (긴뜨기 3코 구슬뜨기 1, 사슬 1) x 13').filter((s) => s.kind === 'sym');
     expect(bob.map((s) => s.kind === 'sym' && s.sym)).toEqual(['hdc_bob3', 'ch']);
     const back = symbolSegments('5단: 뒷이랑 짧은뜨기 24코').find((s) => s.kind === 'sym');
-    expect(back).toMatchObject({ sym: 'sc', loop: 'back' });
+    expect(back).toMatchObject({ sym: 'sc_blo' });
     expect(symbolSegments('11단: 구슬 1, 다음코 걸고').some((s) => s.kind === 'text' && s.text.includes('다음코 걸고'))).toBe(true);
   });
 

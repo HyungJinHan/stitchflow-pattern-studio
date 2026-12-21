@@ -6,7 +6,8 @@ export type BuiltinId =
   | 'hdc_inc' | 'hdc_dec' | 'dc_inc' | 'dc_dec'
   | 'dc_inc3' | 'dc3tog' | 'rsc' | 'fpdc' | 'bpdc' | 'fpdc_inc' | 'bpdc_inc' | 'fpdc_x' | 'bpdc_x'
   | 'hdc_bob3' | 'hdc_bob4' | 'dc_bob3' | 'dc_bob4' | 'dc_bob5' | 'hdc_pop4' | 'hdc_pop5' | 'dc_pop4' | 'dc_pop5'
-  | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'shell_ch' | 'pine7' | 'dc_v';
+  | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'shell_ch' | 'pine7' | 'dc_v'
+  | 'sc_blo' | 'sc_flo' | 'dtr' | 'fpsc' | 'bpsc' | 'fptr' | 'bptr';
 
 /** 형진님이 직접 만든 기호 (내 기호) — «u_» 로 시작 */
 export type CustomId = `u_${string}`;

@@ -4,31 +4,38 @@
   gap: 6px;
   width: 100%;
   min-width: 0;
-  margin: 0;
-  padding: 4px 6px;
+  margin: 2px 0;
+  padding: 5px 6px 5px 8px;
   border: 0;
   border-radius: 6px;
-  background: none;
+  background: var(--panel-2);
   color: var(--text);
   font-size: 12.5px;
   text-align: left;
   cursor: pointer;
 }
-.head:hover {
-  background: var(--panel-2);
+@media (hover: hover) {
+  .head:hover {
+    filter: brightness(0.97);
+  }
 }
-.caret {
+/* 오른쪽 끝 꺾쇠: 접혀 있으면 ⌄, 펼쳐 있으면 ⌃ */
+.chevron {
   flex: none;
-  font-size: 10px;
-  color: var(--muted);
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--accent);
   transition: transform 0.15s;
 }
-.head[aria-expanded='true'] .caret {
-  transform: rotate(90deg);
+.head[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
 }
 .title {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   font-weight: 600;
+  line-height: 1.3;
 }
 .count {
   flex: none;
