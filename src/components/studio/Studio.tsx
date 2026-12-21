@@ -53,6 +53,7 @@ import { clampKnit, knitSummary } from '@/lib/knit';
 import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
 import { PrintDialog } from '@/components/dialogs/PrintDialog';
+import { ShareDialog } from '@/components/dialogs/ShareDialog';
 import { StudioError } from './StudioError';
 import { StudioSkeleton } from './StudioSkeleton';
 import { WorkCard } from './WorkCard';
@@ -111,6 +112,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const { parsed, layout, report, roundLines, usedSyms, joinTargets, compact, compactFresh } = usePartAnalysis(part, parts, symVersion);
   // 뜨는 중 모드 — 지금 단은 파츠마다 작품에 저장한다 (저장 버튼으로)
   const [knitting, setKnitting] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const knitTotal = report?.rounds.length ?? 0;
   const knitCur = clampKnit(part?.progress, knitTotal);
   // 뜨는 중에는 화면이 저절로 꺼지지 않게 (못 쓰는 브라우저면 표시 없이 그냥 넘어감)
@@ -259,6 +261,7 @@ export function Studio({ projectId }: { projectId: string }) {
           exporting={exporting}
           onExport={onExport}
           onPrint={() => print.setOpen(true)}
+          onShare={() => setShareOpen(true)}
           onIssue={() => setIssueOpen(true)}
           onWhatsNew={news.show}
           newsDot={news.unseen}
@@ -451,6 +454,7 @@ export function Studio({ projectId }: { projectId: string }) {
         onClose={() => setCompactOpen(false)}
         onApply={applyCompact}
       />
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} projectId={projectId} />
       <PrintDialog
         open={print.open}
         initial={print.options}

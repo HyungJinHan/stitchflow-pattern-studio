@@ -3,6 +3,7 @@ import { SHOWCASE_INTRO_MAX } from './showcase';
 import { CUSTOM_DESC_MAX, CUSTOM_LETTER_MAX, CUSTOM_NAME_MAX, CUSTOM_PARTS_MAX, CUSTOM_SHORT_MAX } from './crochet/custom';
 import { ALL_SYMS } from './crochet/stitches';
 import type { BuiltinId, CustomId } from './crochet/types';
+import { SHARE_NAME_MAX } from '@/lib/share';
 
 // API 요청 본문 검증 스키마 (클라이언트·서버 공용)
 
@@ -79,6 +80,19 @@ export const updateProjectSchema = z.object({
 export const showcaseSchema = z.object({
   on: z.boolean(),
   intro: z.string().max(SHOWCASE_INTRO_MAX).default(''),
+});
+
+export const shareCreateSchema = z.object({
+  name: z.string().trim().max(SHARE_NAME_MAX).default(''),
+  info: z.boolean().default(true),
+});
+
+export const sharePatchSchema = z.object({
+  name: z.string().trim().max(SHARE_NAME_MAX).optional(),
+  on: z.boolean().optional(),
+  info: z.boolean().optional(),
+  /** 새 주소로 다시 만들기 (예전 주소는 막힌다) */
+  renew: z.boolean().optional(),
 });
 
 export const issueSchema = z.object({

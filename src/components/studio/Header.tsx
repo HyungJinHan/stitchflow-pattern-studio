@@ -36,6 +36,8 @@ interface Props {
   onExport: (kind: ExportKind) => void;
   /** 인쇄 설정 창 열기 */
   onPrint: () => void;
+  /** 보기 전용 링크 창 열기 */
+  onShare: () => void;
   onShortcuts: () => void;
   onGuide: () => void;
   onAppGuide: () => void;
@@ -55,7 +57,7 @@ interface Props {
 
 /**
  * 작품 화면 머리말 (Canva · Google Docs 방식)
- * 왼쪽: 작품 목록 · 제목 / 오른쪽: 실행 취소 · 다시 실행 · 저장 상태 · 저장한 상태로 · 저장 · 내려받기 · 도움말 · 프로필
+ * 왼쪽: 작품 목록 · 제목 / 오른쪽: 실행 취소 · 다시 실행 · 저장 상태 · 저장한 상태로 · 저장 · 내보내기 · 도움말 · 프로필
  */
 export function Header(p: Props) {
   const { store } = p;
@@ -141,7 +143,7 @@ export function Header(p: Props) {
             <span className="max-sm:hidden">{t('save')}</span>
           </Button>
         </Hint>
-        <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} />
+        <DownloadMenu exporting={p.exporting} onExport={p.onExport} onPrint={p.onPrint} onShare={p.onShare} />
         <span className={styles.vsep} />
         <HelpMenu
           hint={t('helpHint')}
