@@ -44,6 +44,14 @@ export const STITCHES: Record<StitchId, StitchInfo> = {
   // 역Y뜨기: 아래 두 다리를 두 자리에 떠서 위에서 한 코로 (두길긴뜨기 높이)
   tr_ry:    { name: '역Y뜨기',                 short: '역Y',      label: 'λ',   consume: 2, produce: 1, height: 4, counted: true },
   fptr2tog: { name: '두길긴뜨기 앞걸어 2코 모아뜨기', short: '두길앞모', label: 'Ŧ̶앞∧', consume: 2, produce: 1, height: 4, counted: true },
+  // 12-21 형진님 기호표 2차
+  tr2tog:   { name: '두길긴뜨기 2코 모아뜨기',  short: '두길2모', label: 'Ŧ̶∧',  consume: 2, produce: 1, height: 4, counted: true },
+  tr3tog:   { name: '두길긴뜨기 3코 모아뜨기',  short: '두길3모', label: 'Ŧ̶∧3', consume: 3, produce: 1, height: 4, counted: true },
+  tr_inc:   { name: '두길긴뜨기 2코 늘려뜨기',  short: '두길늘',  label: 'Ŧ̶∨',  consume: 1, produce: 2, height: 4, counted: true },
+  tr_inc3:  { name: '두길긴뜨기 3코 늘려뜨기',  short: '두길3늘', label: 'Ŧ̶W',  consume: 1, produce: 3, height: 4, counted: true },
+  dc4tog:   { name: '한길긴뜨기 4코 모아뜨기',  short: '한길4모', label: 'Ŧ∧4', consume: 4, produce: 1, height: 3, counted: true },
+  dc_blo:   { name: '한길긴뜨기 이랑뜨기',      short: '한길 이랑', label: 'Ŧ̲', consume: 1, produce: 1, height: 3, counted: true },
+  bouillon: { name: '감아뜨기',                 short: '감아',    label: 'Ŧ@',  consume: 1, produce: 1, height: 3, counted: true },
   dtr:    { name: '세길긴뜨기',         short: '세길',   label: 'Ŧ≡', consume: 1, produce: 1, height: 5, counted: true },
   fpsc:   { name: '짧은뜨기 앞걸어뜨기', short: '짧은앞걸', label: '×앞', consume: 1, produce: 1, height: 1, counted: true },
   bpsc:   { name: '짧은뜨기 뒤걸어뜨기', short: '짧은뒤걸', label: '×뒤', consume: 1, produce: 1, height: 1, counted: true },
@@ -109,12 +117,12 @@ export interface StitchGroup {
 
 // 순서 = 기호 목록 순서 (내 기호 만들기 목업 16: 기본 → 늘리기 · 줄이기 → 걸어뜨기 → 교차뜨기 → 구슬 · 팝콘 → 무늬 · 장식)
 export const STITCH_GROUPS: StitchGroup[] = [
-  { id: 'basic', title: '기본', syms: ['sc', 'sc_blo', 'sc_flo', 'sc_twist', 'sc_loop', 'hdc', 'dc', 'tr', 'dtr', 'ch', 'sl', 'rsc', 'sk'] },
-  { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'sc3tog', 'hdc_inc', 'hdc_inc3', 'hdc_dec', 'hdc3tog', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog', 'tr_ry'] },
+  { id: 'basic', title: '기본', syms: ['sc', 'sc_blo', 'sc_flo', 'sc_twist', 'sc_loop', 'hdc', 'dc', 'dc_blo', 'tr', 'dtr', 'ch', 'sl', 'rsc', 'sk'] },
+  { id: 'incdec', title: '늘리기 · 줄이기', syms: ['inc', 'inc3', 'dec', 'sc3tog', 'hdc_inc', 'hdc_inc3', 'hdc_dec', 'hdc3tog', 'dc_inc', 'dc_inc3', 'dc_dec', 'dc3tog', 'dc4tog', 'tr_inc', 'tr_inc3', 'tr2tog', 'tr3tog', 'tr_ry'] },
   { id: 'post', title: '걸어뜨기', syms: ['fpsc', 'bpsc', 'fphdc', 'bphdc', 'fpdc', 'bpdc', 'fptr', 'bptr', 'fpdc_inc', 'bpdc_inc', 'fpdc_x', 'bpdc_x', 'fptr2tog'] },
   { id: 'cross', title: '교차뜨기', syms: ['xdc', 'hdc_x'] },
   { id: 'cluster', title: '구슬 · 팝콘', syms: ['hdc_bob2', 'hdc_bob3', 'hdc_bob4', 'dc_bob3', 'dc_bob4', 'dc_bob5', 'hdc_pop4', 'hdc_pop5', 'dc_pop4', 'dc_pop5'] },
-  { id: 'pattern', title: '무늬 · 장식', syms: ['dc_v', 'shell5', 'shell_ch', 'pine7', 'picot', 'picot_sl', 'sknot'] },
+  { id: 'pattern', title: '무늬 · 장식', syms: ['dc_v', 'shell5', 'shell_ch', 'pine7', 'picot', 'picot_sl', 'sknot', 'bouillon'] },
 ];
 
 /** 전체 앱 기호 (분류 순서) */
@@ -204,6 +212,13 @@ const BUILTIN_ALIASES: [string, StitchId][] = [
   ['칠보뜨기', 'sknot'],
   ['역y뜨기', 'tr_ry'],
   ['두길긴뜨기앞걸어2코모아뜨기', 'fptr2tog'], ['2길긴뜨기앞걸어2코모아뜨기', 'fptr2tog'],
+  ['두길긴뜨기2코모아뜨기', 'tr2tog'], ['2길긴뜨기2코모아뜨기', 'tr2tog'], ['두길긴뜨기줄이기', 'tr2tog'], ['두길2코모아뜨기', 'tr2tog'], ['두길긴2코모아뜨기', 'tr2tog'],
+  ['두길긴뜨기3코모아뜨기', 'tr3tog'], ['2길긴뜨기3코모아뜨기', 'tr3tog'], ['두길3코모아뜨기', 'tr3tog'], ['두길긴3코모아뜨기', 'tr3tog'],
+  ['두길긴뜨기2코늘려뜨기', 'tr_inc'], ['2길긴뜨기2코늘려뜨기', 'tr_inc'], ['두길긴뜨기늘리기', 'tr_inc'], ['두길2코늘리기', 'tr_inc'], ['2길2코늘리기', 'tr_inc'], ['두길긴2코늘려뜨기', 'tr_inc'],
+  ['두길긴뜨기3코늘려뜨기', 'tr_inc3'], ['2길긴뜨기3코늘려뜨기', 'tr_inc3'], ['두길3코늘리기', 'tr_inc3'], ['두길긴3코늘려뜨기', 'tr_inc3'],
+  ['한길긴뜨기4코모아뜨기', 'dc4tog'], ['1길긴뜨기4코모아뜨기', 'dc4tog'], ['한길4코모아뜨기', 'dc4tog'],
+  ['한길긴뜨기이랑뜨기', 'dc_blo'], ['한길이랑뜨기', 'dc_blo'], ['1길긴뜨기이랑뜨기', 'dc_blo'], ['한길긴뜨기뒷이랑', 'dc_blo'],
+  ['감아뜨기', 'bouillon'], ['한길긴감아뜨기', 'bouillon'],
   ['조개뜨기', 'shell5'], ['한길긴뜨기5코조개뜨기', 'shell5'], ['1길긴뜨기5코조개뜨기', 'shell5'],
   ['솔잎뜨기', 'pine7'], ['한길긴뜨기7코솔잎뜨기', 'pine7'], ['1길긴뜨기7코솔잎뜨기', 'pine7'],
   ['긴뜨기4코팝콘뜨기', 'hdc_pop4'], ['긴뜨기5코팝콘뜨기', 'hdc_pop5'],

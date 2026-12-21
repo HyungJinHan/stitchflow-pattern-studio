@@ -8,7 +8,8 @@ export type BuiltinId =
   | 'hdc_bob3' | 'hdc_bob4' | 'dc_bob3' | 'dc_bob4' | 'dc_bob5' | 'hdc_pop4' | 'hdc_pop5' | 'dc_pop4' | 'dc_pop5'
   | 'sk' | 'picot' | 'picot_sl' | 'xdc' | 'shell5' | 'shell_ch' | 'pine7' | 'dc_v'
   | 'sc_blo' | 'sc_flo' | 'dtr' | 'fpsc' | 'bpsc' | 'fptr' | 'bptr'
-  | 'sc_twist' | 'sc_loop' | 'hdc_inc3' | 'hdc3tog' | 'hdc_x' | 'fphdc' | 'bphdc' | 'hdc_bob2' | 'sknot' | 'tr_ry' | 'fptr2tog';
+  | 'sc_twist' | 'sc_loop' | 'hdc_inc3' | 'hdc3tog' | 'hdc_x' | 'fphdc' | 'bphdc' | 'hdc_bob2' | 'sknot' | 'tr_ry' | 'fptr2tog'
+  | 'tr2tog' | 'tr3tog' | 'tr_inc' | 'tr_inc3' | 'dc4tog' | 'dc_blo' | 'bouillon';
 
 /** 형진님이 직접 만든 기호 (내 기호) — «u_» 로 시작 */
 export type CustomId = `u_${string}`;

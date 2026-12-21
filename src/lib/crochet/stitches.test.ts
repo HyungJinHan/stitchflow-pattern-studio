@@ -152,3 +152,19 @@ describe('기호표 기호 추가 (12-21)', () => {
     expect(STITCHES.sknot.consume).toBe(0);
   });
 });
+
+describe('기호표 기호 추가 2차 (12-21)', () => {
+  const read = (line: string) => parsePattern(`시작: 매직링\n1단: 짧은뜨기 12코 (12코)\n2단: ${line}`).rounds[1];
+  it('새 이름을 읽는다', () => {
+    expect(read('두길긴뜨기 2코 모아뜨기 1번, 두길긴뜨기 3코 모아뜨기 1번, 두길긴뜨기 2코 늘려뜨기 1번, 두길긴뜨기 3코 늘려뜨기 1번').tokens.map((t) => t.sym)).toEqual(['tr2tog', 'tr3tog', 'tr_inc', 'tr_inc3']);
+    expect(read('한길긴뜨기 4코 모아뜨기 1번, 한길 이랑뜨기 1코, 감아뜨기 1코').tokens.map((t) => t.sym)).toEqual(['dc4tog', 'dc_blo', 'bouillon']);
+  });
+  it('콧수: 모아뜨기 n→1 · 늘려뜨기 1→n', () => {
+    const rep = validatePattern(
+      parsePattern('시작: 매직링\n1단: 짧은뜨기 12코 (12코)\n2단: 두길긴뜨기 2코 모아뜨기 1번, 두길긴뜨기 3코 모아뜨기 1번, 한길긴뜨기 4코 모아뜨기 1번, 두길긴뜨기 2코 늘려뜨기 1번, 두길긴뜨기 3코 늘려뜨기 1번, 한길긴뜨기 이랑뜨기 1코, 감아뜨기 1코 (10코)'),
+      { shape: 'circle', join: 'joined' },
+    );
+    expect(rep.rounds[1].consumed).toBe(2 + 3 + 4 + 1 + 1 + 1 + 1);
+    expect(rep.rounds[1].stitches).toBe(1 + 1 + 1 + 2 + 3 + 1 + 1);
+  });
+});
