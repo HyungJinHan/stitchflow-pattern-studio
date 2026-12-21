@@ -92,6 +92,13 @@
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+/* 자동으로 만들기 — 창이 열리는 칩이라 강조 테두리 */
+.autoChip {
+  border-color: var(--accent);
+  background: var(--panel);
+  color: var(--accent);
+  font-weight: 700;
+}
 
 @media (max-width: 640px) {
   .backdrop {

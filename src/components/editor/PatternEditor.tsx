@@ -14,10 +14,13 @@ import { JOIN_START_LINE } from '@/lib/crochet/presets';
 import type { Shape, StitchId } from '@/lib/crochet/types';
 import { useTranslations } from 'next-intl';
 import { InsertPanel } from './InsertPanel';
+import { AutoRoundsDialog } from './AutoRoundsDialog';
+import type { AutoKind } from '@/lib/crochet/autoRounds';
 import { PatternField } from './PatternField';
 import { StartPicker } from './StartPicker';
 import { Segmented } from '@/components/common/Segmented';
 import { SymbolView } from './SymbolView';
+import { knitLineStates } from '@/lib/knit';
 import styles from './Panel.module.css';
 
 
@@ -41,6 +44,10 @@ interface Props {
   onGuide?: (t: GuideTopic | null) => void;
   /** 단마다 적힌 줄 번호 (parsed.rounds[].line) — 줄 옆 단 표시에 쓴다 */
   roundLines?: number[];
+  /** 뜨는 중 모드: 지금 단 (parsed.rounds 순서) — 글은 읽기만, 지금 단 줄 강조 · 다 뜬 줄 흐리게 */
+  knit?: number | null;
+  /** 뜨는 중: 글 칸의 단 줄을 누르면 그 단(순서)으로 */
+  onKnitJump?: (i: number) => void;
   /** 커서가 있는 줄의 단 (parsed.rounds 순서) — 도식에서 그 단을 강조한다 */
   onCursorRound?: (r: number | null) => void;
   /** «크게 쓰기» — 화면 반은 글, 반은 도식 */
@@ -61,7 +68,7 @@ interface Props {
   mini?: boolean;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo, mini = false }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo, mini = false, knit = null, onKnitJump }: Props) {
   const t = useTranslations('editor');
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
@@ -70,6 +77,14 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
   const [view, setView] = usePatternView();
   const marks = useMemo(() => lineMarks(text, roundLines, report, warnings), [text, roundLines, report, warnings]);
   const [curLine, setCurLine] = useState<number | null>(null);
+  const knitLines = useMemo(() => (knit == null ? undefined : knitLineStates(marks, knit)), [marks, knit]);
+  const knitting = knitLines !== undefined;
+  // 뜨는 중: 단을 넘기면 그 줄이 보이게
+  useEffect(() => {
+    if (knit == null) return;
+    const line = (roundLines[knit] ?? 1) - 1;
+    document.querySelector(`[data-knitting] [data-line="${line}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [knit, roundLines]);
 
   // 커서가 있는 줄의 단을 도식에 알린다 (범위 단이면 마지막 단)
   const cursorRef = useRef(onCursorRound);
@@ -133,9 +148,21 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
     replaceRange(value, body.length, value.length, add, t('undoLabel.nextRound'));
   };
 
+  /** 넣기 › 자동으로 만들기 — 만든 줄들을 맨 끝에 (마지막 단 다음) */
+  const [auto, setAuto] = useState<AutoKind | null>(null);
+  const lastNo = roundLines.length > 0 ? Number(/^(\d+)/.exec(nextRoundLine(text, roundLines))?.[1] ?? roundLines.length + 1) - 1 : 0;
+  const addAutoRounds = (lines: string[], kind: AutoKind) => {
+    const ta = ref.current;
+    const value = ta?.value ?? text;
+    const body = value.replace(/\s+$/, '');
+    const add = (body === '' ? '' : '\n') + lines.join('\n');
+    replaceRange(value, body.length, value.length, add, t(kind === 'inc' ? 'undoLabel.autoInc' : 'undoLabel.autoDec'));
+  };
+
   // 팔레트 기호를 누르면 (이 칸에 커서가 있을 때) 커서 자리에 뜨기 이름 (문의 #40)
   const insertRef = useRef(insert);
-  insertRef.current = insert;
+  // 뜨는 중에는 팔레트를 눌러도 글을 고치지 않는다
+  insertRef.current = knitting ? () => {} : insert;
   useEffect(() => onInsertStitch((sym) => insertRef.current(`${stitchWord({ sym })} `)), []);
 
   /** 기호 보기에서 줄을 누르면 «글자» 보기의 그 줄 끝으로 */
@@ -200,7 +227,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
       </div>}
       {/* 시작 방법 — 보통은 파츠 칸 요약줄에 늘 전체를 보인다. 크게 쓰기는 파츠 칸이 없어 여기에 (12-15) */}
       {showStart && <div className={styles.startLine}>{startLabel}</div>}
-      {view === 'symbol' ? (
+      {view === 'symbol' && !knitting ? (
         <SymbolView text={text} onEditLine={editLine} />
       ) : (
         <PatternField
@@ -215,9 +242,16 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           onRedo={onRedo}
           placeholder={t('placeholder')}
           label={t('fieldLabel')}
+          knitLines={knitLines}
+          onKnitLine={(line) => {
+            // 범위 줄(3~5단)은 지금 단이 그 안이면 그대로, 아니면 범위 첫 단으로
+            const rs = marks[line]?.rounds ?? [];
+            if (!rs.length || (knit != null && rs.includes(knit))) return;
+            onKnitJump?.(rs[0]);
+          }}
         />
       )}
-      {view === 'text' && empty && onPreset && (
+      {view === 'text' && empty && onPreset && !knitting && (
         <StartPicker
           shape={shape}
           onPick={(key) => (key === 'join' ? onChange(`${JOIN_START_LINE}\n`, { label: t('undoLabel.start') }) : onPreset(key))}
@@ -256,7 +290,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         )}
       </div>
 
-      {view === 'text' && !mini && (
+      {view === 'text' && !mini && !knitting && (
         <div className={styles.insertRow} role="group" aria-label={t('insertTitle')} data-focus={curLine != null || undefined}>
           <button type="button" className={`${styles.chip} ${styles.nextChip}`} onPointerDown={keep} onClick={addNextRound} data-tip={t('nextRoundTip')}>
             {t('nextRound')}
@@ -278,11 +312,11 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
               </button>
             ))}
           </span>
-          <InsertPanel used={used} onInsert={(s) => insert(s)} onAllStitches={() => setGuide('stitches')} />
+          <InsertPanel used={used} onInsert={(s) => insert(s)} onAllStitches={() => setGuide('stitches')} onAuto={setAuto} />
         </div>
       )}
 
-      {view !== 'text' && (
+      {view !== 'text' && !knitting && (
         <div className={styles.report}>
           <ol className={styles.roundList}>
             {/* 단 번호는 사용자가 쓴 글에서 오므로 겹칠 수 있다 (예: "1단"을 두 번) → 순서로 key */}
@@ -316,6 +350,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         </div>
       ))}
 
+      {!mini && <AutoRoundsDialog kind={auto} onClose={() => setAuto(null)} lastNo={lastNo} lastCount={lastStitches(report)} onInsert={addAutoRounds} />}
       {!mini && <GuideDialog open={guide !== null} topic={guide ?? 'top'} onClose={() => setGuide(null)} onInsert={(code) => insertLines(code)} />}
     </section>
   );

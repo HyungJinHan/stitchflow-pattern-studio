@@ -37,6 +37,7 @@
     "helpHint": "도움말 · 단축키 · 작성법 · 새 소식 · 문의",
     "shortcuts": "단축키",
     "guide": "서술형 도안 작성법",
+    "appGuide": "앱 사용법",
     "whatsNew": "새 소식",
     "issue": "문의 · 버그 알리기",
     "issueNew": "새 답변이 있어요",
@@ -262,8 +263,13 @@
       "nextRound": "+ 다음 단",
       "memo": "# 메모",
       "symbol": "기호 {text}",
-      "start": "시작 카드"
-    }
+      "start": "시작 카드",
+      "autoInc": "늘림 단 만들기",
+      "autoDec": "줄임 단 만들기"
+    },
+    "secAuto": "자동으로 만들기",
+    "autoInc": "늘림 단 만들기…",
+    "autoDec": "줄임 단 만들기…"
   },
   "parts": {
     "foldMore": "+ {n}개 더 ▾",
@@ -601,6 +607,7 @@
   },
   "guideUi": {
     "title": "작성법 매뉴얼",
+    "appTitle": "앱 사용법",
     "toc": "목차",
     "tocButton": "☰ 목차",
     "example": "예시",
@@ -879,6 +886,85 @@
     "notFound": "찾는 기호가 없어요",
     "setupNeeded": "내 기호를 쓰려면 DB 준비가 한 번 필요해요 (0003_custom_symbols.sql)",
     "customTip": "내가 만든 기호 · 우클릭(길게 누르기)으로 고치기",
-    "legendCounts": "{name} · 아래 단 {a}코에 떠서 {b}코"
+    "legendCounts": "{name} · 아래 단 {a}코에 떠서 {b}코",
+    "chartLook": "도식에서 보이는 모양",
+    "chartLookTip": "도식에서는 앱 기호처럼 단 높이에 맞춰 길이만 늘어나요 (양옆은 앱 한길긴뜨기)"
+  },
+  "autoRounds": {
+    "titleInc": "늘림 단 만들기",
+    "titleDec": "줄임 단 만들기",
+    "leadInc": "{no}단({count}코) 다음부터 이어서 만들어요. 원형은 보통 한 단에 6코씩 늘려요.",
+    "leadDec": "{no}단({count}코) 다음부터 이어서 만들어요. 인형 몸통은 보통 한 단에 6코씩 줄여요.",
+    "noRound": "먼저 단을 한 줄 이상 적어 주세요. 마지막 단 콧수에서 이어서 만들어요.",
+    "perInc": "한 단에 늘릴 코",
+    "perDec": "한 단에 줄일 코",
+    "rounds": "몇 단",
+    "range": "{from}단 ~ {to}단 · 마지막 {count}코",
+    "base": "뜨기",
+    "spotInc": "늘림 자리",
+    "spotDec": "줄임 자리",
+    "stagger": "단마다 엇갈리기",
+    "staggerHint": "(모서리 없이 더 둥글게)",
+    "preview": "만들어질 줄",
+    "cannot": "콧수가 모자라 더 만들 수 없어요. 한 단에 바꿀 코를 줄여 주세요.",
+    "less": "하나 줄이기",
+    "more": "하나 늘리기",
+    "cancel": "취소",
+    "insert": "{n}단 넣기"
+  },
+  "info": {
+    "title": "작품 정보",
+    "fold": "접기",
+    "unfold": "펼치기",
+    "peekEmpty": "실 · 바늘 · 크기 적기",
+    "colorTip": "실 색 고르기",
+    "note": "비워 둔 칸은 접었을 때 보이지 않아요 · «저장» 하면 작품과 함께 저장",
+    "label": {
+      "yarn": "실",
+      "yarnColor": "실 색",
+      "yarnAmount": "실 양",
+      "hook": "바늘",
+      "size": "완성 크기",
+      "gauge": "게이지",
+      "dates": "뜬 날",
+      "started": "시작한 날",
+      "finished": "완성한 날",
+      "memo": "메모"
+    },
+    "ph": {
+      "yarn": "예: 밀크코튼, 아이보리",
+      "yarnColor": "",
+      "yarnAmount": "예: 3볼",
+      "hook": "예: 5호",
+      "size": "예: 10cm",
+      "gauge": "예: 20코 22단",
+      "started": "예: 12/10",
+      "finished": "예: 12/20",
+      "memo": "예: 5단부터 실 바꿈"
+    }
+  },
+  "knit": {
+    "start": "뜨는 중",
+    "startTip": "지금 뜨는 단만 진하게 보여요. 도안은 고치지 않아요",
+    "pill": "뜨는 중",
+    "hint": "지금 단만 진하게 · 도안은 고치지 않아요",
+    "hintShort": "지금 단만 진하게",
+    "exit": "끝내기",
+    "prev": "이전 단",
+    "round": "{n}단",
+    "of": "/ {n}단",
+    "count": "{n}코",
+    "done": "{n}단 다 떴어요",
+    "doneShort": "{n}단 끝",
+    "finished": "다 떴어요!",
+    "finishedSub": "모든 단을 떴어요 · 이전 단으로 돌아갈 수 있어요",
+    "barLabel": "뜨는 중 진행",
+    "jumpTip": "눌러서 단 번호를 쳐서 바로 가기",
+    "jumpLabel": "갈 단 번호",
+    "jumpUnit": "단으로",
+    "jumpGo": "가기",
+    "jumpHint": "글 칸의 단 줄이나 아래 점을 눌러도 가요",
+    "jumpBad": "{first}단부터 {last}단까지 있어요",
+    "exitTip": "뜨는 중 끝내기 · 다시 도안을 고칠 수 있어요"
   }
 }
