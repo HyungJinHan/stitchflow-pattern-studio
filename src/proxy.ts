@@ -12,7 +12,7 @@ import { authDisabled, SESSION_COOKIE, sessionSecret, verifySession } from '@/li
  * 여기서는 쿠키 서명만 본다(빠름). 비밀번호 버전 대조(DB)는 API 의 requireUser 가 한다.
  * 로컬 개발에서 AUTH_DISABLED=true 면 통과 (운영에서는 무시).
  */
-const PUBLIC = ['/api/auth/login', '/api/auth/logout', '/api/health', '/shop', '/api/shop'];
+const PUBLIC = ['/api/auth/login', '/api/auth/logout', '/api/health', '/shop', '/api/shop', '/v'];
 /** 로그인 전에만 쓰는 화면 (로그인하면 작품 목록으로) */
 const GUEST = ['/login'];
 const CHANGE_PASSWORD = ['/account/password', '/api/auth/password', '/api/auth/me'];

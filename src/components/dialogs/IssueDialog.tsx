@@ -43,7 +43,7 @@ export const shortDate = (iso: string, locale = 'ko') => new Date(iso).toLocaleD
 
 /**
  * 문의 창 (12-15 형진님 목업)
- *  - «문의 목록 | 새 문의 쓰기» 탭
+ *  - 「문의 목록 | 새 문의 쓰기」 탭
  *  - 목록: 상태(답변 대기 · 답변 있음 · 해결됨) + 새 답변 점, 누르면 앱 안에서 대화로 열림
  *  - 상세: 대화처럼 보고 아래에서 바로 답글 (GitHub 계정 없이)
  */
@@ -202,7 +202,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
                   {INQUIRY_FILTERS.map((f) => {
                     const inGroup = issues.filter((i) => matchesFilter(i, f.value));
                     // 새 답변 점은 문의마다 한 번만 — 지금 목록에 보이는 문의는 그 줄에, 안 보이는 문의만 그 거르기에.
-                    // «전체» 는 다른 두 거르기를 합친 것이라 점을 달지 않는다
+                    // 「전체」는 다른 두 거르기를 합친 것이라 점을 달지 않는다
                     const hasNew = f.value !== 'all' && inGroup.some((i) => hasNewReply(i, seen[i.number]) && !matchesFilter(i, filter));
                     return (
                       <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>

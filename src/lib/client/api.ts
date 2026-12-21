@@ -7,6 +7,7 @@ import type { IssueInput } from '@/lib/schemas';
 export type { ProjectSummary };
 
 import type { IssueSummary, IssueThread, ThreadPost } from '@/lib/issues';
+import type { ShareLink } from '@/lib/share';
 
 export type { IssueSummary, IssueThread, ThreadPost };
 
@@ -73,6 +74,11 @@ export const api = {
   },
   setShowcase: (id: string, showcase: { on: boolean; intro: string }) =>
     request<Project>(`/api/projects/${id}/showcase`, json('PUT', showcase)),
+  listShares: (id: string) => request<ShareLink[]>(`/api/projects/${id}/shares`),
+  createShare: (id: string, input: { name: string; info: boolean }) => request<ShareLink[]>(`/api/projects/${id}/shares`, json('POST', input)),
+  updateShare: (id: string, token: string, patch: { name?: string; on?: boolean; info?: boolean; renew?: boolean }) =>
+    request<ShareLink[]>(`/api/projects/${id}/shares/${token}`, json('PATCH', patch)),
+  deleteShare: (id: string, token: string) => request<ShareLink[]>(`/api/projects/${id}/shares/${token}`, { method: 'DELETE' }),
   deletePhoto: (id: string) => request<Project>(`/api/projects/${id}/photo`, { method: 'DELETE' }),
   listIssues: () => request<{ repo: string | null; api: boolean; issues: IssueSummary[]; error: string | null }>('/api/issues'),
   createIssue: (input: IssueInput) =>

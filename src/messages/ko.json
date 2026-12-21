@@ -49,11 +49,11 @@
     "about": "뜨개노트 소개"
   },
   "download": {
-    "hint": "도안을 이미지 · PDF · SVG로 받거나 인쇄",
-    "label": "내려받기",
-    "button": "내려받기 ▾",
+    "hint": "보기 전용 링크로 보내거나 이미지 · PDF · SVG로 받기 · 인쇄",
+    "label": "내보내기",
+    "button": "내보내기 ▾",
     "making": "만드는 중…",
-    "section": "지금 파츠 도안을 파일로",
+    "section": "파일로 내려받기",
     "png": "이미지 (PNG)",
     "pngDesc": "사진 · 메신저로 보내기",
     "pdf": "PDF",
@@ -61,11 +61,14 @@
     "svg": "SVG",
     "svgDesc": "편집 프로그램용",
     "print": "인쇄…",
-    "printDesc": "파츠 · 배치 고르기"
+    "printDesc": "파츠 · 배치 고르기",
+    "linkSection": "링크로 보내기",
+    "link": "보기 전용 링크…",
+    "linkDesc": "로그인 없이 보기"
   },
   "toolbar": {
     "yarn": "실 색상",
-    "yarnTip": "켜면 칠하기 모드가 돼요. 코를 누르면 기호는 그대로 두고 색만 칠해요",
+    "yarnTip": "켜면 「칠하기」 모드가 돼요. 코를 누르면 기호는 그대로 두고 색만 칠해요",
     "clearColors": "색 지우기",
     "slip": "빼뜨기 표시",
     "slipTip": "단 끝 빼뜨기(●)를 도안에 그릴지 정해요. 저장 · 출력에도 똑같이 적용돼요",
@@ -75,8 +78,9 @@
     "byMouse": "마우스",
     "toolHelp": "<b>{name}</b> 선택됨: 코를 누르면 교체, <b>+</b> 는 끼워넣기, 점선은 새 단",
     "clearTool": "선택 해제",
-    "paintHelp": "<b>🖌 칠하기</b>: 코를 누르거나 끌면 색칠 · 단 번호: 그 단 전체 · <alt></alt>: 같은 기호 모두 · <shift></shift>: 앞에 누른 코부터 여기까지 · 같은 색을 다시 누르면 지우기",
-    "editHelp": "<b>기호 끌어 놓기</b> 코 위: 바꾸기 · 코 사이 +: 끼워 넣기 · 바깥 점선: 새 단<sep></sep><b>마우스</b> 클릭: 기호 바꾸기 · 우클릭: 지우기 · 휠 버튼 끌기: 도식 옮기기"
+    "paintHelp": "<b><brush></brush> 칠하기</b>: 코를 누르거나 끌면 색칠 · 단 번호: 그 단 전체 · <alt></alt>: 같은 기호 모두 · <shift></shift>: 앞에 누른 코부터 여기까지 · 같은 색을 다시 누르면 지우기",
+    "editHelp": "<b>기호 끌어 놓기</b>코 위: 바꾸기 · 코 사이 +: 끼워 넣기 · 바깥 점선: 새 단<sep></sep><b>마우스</b>클릭: 기호 바꾸기 · 우클릭: 지우기 · 휠 버튼 끌기: 도식 옮기기",
+    "howto": "조작법"
   },
   "work": {
     "title": "완성 사진",
@@ -250,9 +254,9 @@
     "chainSpaces": " + 사슬 {n}",
     "warnLine": "{line}번째 줄: {msg}",
     "symbolViewLabel": "서술형 도안 기호 보기",
-    "symbolEmpty": "도안이 비어 있습니다. «글자» 에서 적어 주세요.",
+    "symbolEmpty": "도안이 비어 있습니다. 「글자」에서 적어 주세요.",
     "symbolEditTip": "눌러서 이 줄 고치기",
-    "symbolHint": "✏️ 고치려면 «글자» 를 누르거나, 고칠 줄을 누르세요.",
+    "symbolHint": "✏️ 고치려면 「글자」를 누르거나, 고칠 줄을 누르세요.",
     "paletteUsed": "이 도안",
     "paletteTip": "{name}: 끌어서 놓거나 눌러서 고르세요. 서술형 도안에 커서가 있으면 글에 들어가요",
     "paletteGroups": "기호 분류",
@@ -269,7 +273,8 @@
     },
     "secAuto": "자동으로 만들기",
     "autoInc": "늘림 단 만들기…",
-    "autoDec": "줄임 단 만들기…"
+    "autoDec": "줄임 단 만들기…",
+    "statusEnglish": "영어 도안으로 읽었어요"
   },
   "parts": {
     "foldMore": "+ {n}개 더 ▾",
@@ -284,7 +289,7 @@
     "deleteTip": "파츠 삭제",
     "deleteOnly": "파츠가 하나뿐이라 지울 수 없어요",
     "deleteTitle": "'{name}' 파츠를 삭제할까요?",
-    "deleteDesc": "이 파츠의 도안이 지워집니다. 저장하기 전이면 «되돌리기»로 되살릴 수 있어요.",
+    "deleteDesc": "이 파츠의 도안이 지워집니다. 저장하기 전이면 「되돌리기」로 되살릴 수 있어요.",
     "shape": "모양",
     "join": "단 마무리",
     "joined": "빼뜨기로 닫기",
@@ -361,7 +366,7 @@
     "startFromLabel": "단 시작 자리 → {k}코째",
     "editSeamMove": "{n}단을 빼뜨기 {k}코로 옮겨 시작하게 바꿨어요",
     "editSeamMoveOff": "{n}단의 빼뜨기 이동을 지웠어요",
-    "unfolded": "모두 그리기로 펼쳤어요 · 파츠 설정 «한 줄 그리기» 에서 다시 접을 수 있어요",
+    "unfolded": "모두 그리기로 펼쳤어요 · 파츠 설정 「한 줄 그리기」에서 다시 접을 수 있어요",
     "nothingUndo": "실행 취소할 변경이 없어요",
     "nothingRedo": "다시 실행할 변경이 없어요",
     "historyBroken": "그사이 도안이 바뀌어서 되돌릴 수 없어요",
@@ -446,7 +451,11 @@
     "previewTag": "도안 · {name}",
     "newTitle": "새 작품",
     "deleteTitle": "'{title}' 작품을 삭제할까요?",
-    "deleteDesc": "사진도 함께 지워지며 되돌릴 수 없습니다."
+    "deleteDesc": "사진도 함께 지워지며 되돌릴 수 없습니다.",
+    "shareCount": "링크 {count}",
+    "shareOff": "링크 꺼짐",
+    "shareTip": "보기 전용 링크 {count}개가 켜져 있어요 · 누르면 링크 창",
+    "shareOffTip": "보기 전용 링크를 모두 꺼 두었어요 · 누르면 링크 창"
   },
   "chart": {
     "label": "코바늘 기호 도안",
@@ -530,7 +539,7 @@
     "firstTag": "처음 문의",
     "back": "‹ 목록",
     "fallbackTitle": "문의 #{number}",
-    "noReplyYet": "아직 답변이 없어요. 답변이 달리면 목록에 «답변 있음»으로 보여요.",
+    "noReplyYet": "아직 답변이 없어요. 답변이 달리면 목록에 「답변 있음」으로 보여요.",
     "closedNote": "✓ 해결된 문의예요 · 더 궁금하면 새 문의를 남겨 주세요",
     "replyPlaceholder": "답글을 적어 주세요…",
     "sending": "보내는 중…",
@@ -598,7 +607,7 @@
   "shortcutsDialog": {
     "title": "단축키",
     "onChart": "도안 위에서",
-    "saveNote": "저장은 «저장» 버튼이나 단축키로만 합니다. 저장하지 않은 수정은 «되돌리기» 나 새로고침으로 버릴 수 있어요."
+    "saveNote": "저장은 「저장」 버튼이나 단축키로만 합니다. 저장하지 않은 수정은 「되돌리기」나 새로고침으로 버릴 수 있어요."
   },
   "copyright": {
     "githubTip": "GitHub 프로필 (새 창)",
@@ -617,7 +626,8 @@
       "symbol": "기호",
       "stitch": "코",
       "aliases": "이렇게 적어도 됩니다",
-      "count": "콧수"
+      "count": "콧수",
+      "english": "영어"
     },
     "fix": "고치는 법",
     "bad": "틀린 예",
@@ -704,7 +714,9 @@
     "issueNotFound": "문의를 찾을 수 없습니다.",
     "showcaseNeedsPhoto": "완성 사진을 먼저 올려 주세요.",
     "symbolsTableMissing": "내 기호를 저장할 DB 표가 아직 없어요. Supabase 에서 0003_custom_symbols.sql 을 한 번 실행해 주세요.",
-    "symbolNameTaken": "«{name}» 은 이미 있는 기호 이름이라 쓸 수 없어요."
+    "symbolNameTaken": "«{name}» 은 이미 있는 기호 이름이라 쓸 수 없어요.",
+    "shareNotFound": "링크를 찾을 수 없습니다.",
+    "shareTooMany": "링크는 한 작품에 {max}개까지 만들 수 있어요. 안 쓰는 링크를 지워 주세요."
   },
   "landing": {
     "brand": "뜨개노트",
@@ -760,7 +772,7 @@
         "body": "코바늘 기호가 한곳에 모여 있어요.",
         "p1": "누르면 글 도안의 커서 자리에 들어가요",
         "p2": "끌어다 도식 위에 놓으면 그 코가 바뀌어요",
-        "p3": "«이 도안» 묶음에 쓴 기호가 먼저 보여요"
+        "p3": "「이 도안」 묶음에 쓴 기호가 먼저 보여요"
       },
       "chart": {
         "title": "기호 도식",
@@ -918,7 +930,7 @@
     "unfold": "펼치기",
     "peekEmpty": "실 · 바늘 · 크기 적기",
     "colorTip": "실 색 고르기",
-    "note": "비워 둔 칸은 접었을 때 보이지 않아요 · «저장» 하면 작품과 함께 저장",
+    "note": "비워 둔 칸은 접었을 때 보이지 않아요 · 「저장」 하면 작품과 함께 저장",
     "label": {
       "yarn": "실",
       "yarnColor": "실 색",
@@ -936,12 +948,24 @@
       "yarnColor": "",
       "yarnAmount": "예: 3볼",
       "hook": "예: 5호",
-      "size": "예: 10cm",
-      "gauge": "예: 20코 22단",
-      "started": "예: 12/10",
-      "finished": "예: 12/20",
+      "size": "예: 10",
+      "gauge": "예: 20코 22단 (10cm 안)",
+      "started": "시작한 날",
+      "finished": "완성한 날",
       "memo": "예: 5단부터 실 바꿈"
-    }
+    },
+    "cal": {
+      "prev": "이전 달",
+      "next": "다음 달",
+      "month": "{y}년 {m}월",
+      "week": "일,월,화,수,목,금,토",
+      "today": "오늘",
+      "clear": "지우기",
+      "rawTip": "예전에 글로 적은 값이에요 · 날짜를 고르면 이 글은 메모 칸 끝으로 옮겨요"
+    },
+    "oldDate": "예전에 적은 {label}",
+    "unit": "단위",
+    "sizeRawTip": "예전에 적은 «{old}» 에서 숫자만 읽었어요 · 고치면 이 글은 메모 칸 끝으로 옮겨요"
   },
   "knit": {
     "start": "뜨는 중",
@@ -965,6 +989,58 @@
     "jumpGo": "가기",
     "jumpHint": "글 칸의 단 줄이나 아래 점을 눌러도 가요",
     "jumpBad": "{first}단부터 {last}단까지 있어요",
-    "exitTip": "뜨는 중 끝내기 · 다시 도안을 고칠 수 있어요"
+    "exitTip": "「뜨는 중」에는 도안이 잠겨요 · 끝내면 다시 고칠 수 있어요",
+    "stitchName": "코 세기",
+    "stitchLabel": "이 단에서 뜬 코 세기",
+    "stitchPlus": "한 코 떴어요",
+    "stitchMinus": "한 코 빼기",
+    "awake": "화면 켜 둠",
+    "awakeTip": "뜨는 동안 화면이 저절로 꺼지지 않아요"
+  },
+  "shareView": {
+    "badge": "보기 전용 · {workshop}",
+    "badgeShort": "보기 전용",
+    "textLabel": "서술형 도안 (보기 전용)",
+    "zoomIn": "크게",
+    "zoomOut": "작게",
+    "tabGroup": "화면 고르기",
+    "tabText": "글",
+    "tabChart": "도식",
+    "noPrint": "보기 전용 도안은 인쇄할 수 없어요."
+  },
+  "share": {
+    "title": "보기 전용 링크",
+    "lead": "받는 분은 로그인 없이 도안을 보고 「뜨는 중」으로 따라 뜰 수 있어요. 고치거나 내려받을 수는 없고, 화면 전체에 받는 사람 이름이 옅게 깔려요.",
+    "name": "받는 사람 이름",
+    "namePh": "예: 민지 (워터마크에 들어가요)",
+    "info": "작품 정보(실 · 바늘 · 크기)도 보이기",
+    "create": "링크 만들기",
+    "creating": "만드는 중…",
+    "created": "링크를 만들고 복사했어요",
+    "empty": "아직 만든 링크가 없어요.",
+    "noName": "이름 없음",
+    "copy": "주소 복사",
+    "copied": "주소를 복사했어요",
+    "on": "링크 켜기 · 끄기",
+    "off": "꺼짐",
+    "infoShort": "작품 정보",
+    "renew": "새 주소로 다시 만들기",
+    "renewAsk": "지금 주소는 더 이상 열리지 않아요. 새 주소를 만들까요?",
+    "renewed": "새 주소를 만들고 복사했어요",
+    "remove": "링크 지우기",
+    "removeAsk": "이 링크를 지울까요? 받은 분은 더 이상 열 수 없어요.",
+    "list": "만든 링크",
+    "failed": "링크를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요."
+  },
+  "gauge": {
+    "hint": "«20코 22단» 처럼 적으면 이 파츠가 몇 cm쯤 되는지 알려 드려요 (10cm 안의 코 · 단 수)",
+    "noRounds": "단을 적으면 크기를 계산해요",
+    "title": "이 파츠 크기 ({part})",
+    "base": "{name} 게이지 기준",
+    "target": "목표 {what}",
+    "targetLabel": "목표 크기 (cm)",
+    "cmTo": "cm 이면 →",
+    "rounds": "약 {n}단",
+    "lastStitches": "마지막 단 약 {n}코"
   }
 }

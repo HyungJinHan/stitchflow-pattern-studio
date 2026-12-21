@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Link2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import type { ProjectSummary } from '@/lib/client/api';
@@ -10,6 +12,7 @@ import { previewContext } from '@/lib/crochet/summary';
 import { useCustomSymbols } from '@/hooks/useCustomSymbols';
 import { useLocale, useTranslations } from 'next-intl';
 import styles from './Gallery.module.css';
+import { IconText } from '@/components/common/LineIcon';
 
 const PARTS_SHOWN = 4;
 export const nf = new Intl.NumberFormat('ko-KR');
@@ -19,6 +22,14 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
   const t = useTranslations('gallery');
   const tc = useTranslations('common');
   const locale = useLocale();
+  const router = useRouter();
+  const sh = item.shares;
+  // 카드 전체가 작품으로 가는 링크라, 알약은 링크 안의 글로 두고 눌렀을 때 링크 창까지 열어 준다
+  const openShare = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    router.push(`/projects/${item.id}?share=1`);
+  };
   return (
     <li className={styles.card}>
       <Link href={`/projects/${item.id}`} className={styles.cardLink} aria-label={t('open', { title: item.title })}>
@@ -28,12 +39,12 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
             <h2 className={styles.title}>{item.title}</h2>
             {item.digest.errors > 0 && (
               <span className={styles.err} data-tip={t('errorTip')}>
-                {t('errorCount', { count: item.digest.errors })}
+                <IconText text={t('errorCount', { count: item.digest.errors })} />
               </span>
             )}
             {item.digest.warns > 0 && (
               <span className={styles.warn} data-tip={t('warnTip')}>
-                {t('warnCount', { count: item.digest.warns })}
+                <IconText text={t('warnCount', { count: item.digest.warns })} />
               </span>
             )}
           </div>
@@ -56,9 +67,25 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
                       <li className={styles.more}>{t('moreParts', { count: item.digest.parts.length - PARTS_SHOWN })}</li>
                     )}
                   </ul>
-                  <time className={styles.date} dateTime={item.updatedAt}>
-                    {t('updated', { date: new Date(item.updatedAt).toLocaleDateString(locale) })}
-                  </time>
+          {/* 수정 날짜와 같은 줄 오른쪽에 보기 전용 링크 알약 */}
+          <div className={styles.cardFoot}>
+            <time className={styles.date} dateTime={item.updatedAt}>
+              {t('updated', { date: new Date(item.updatedAt).toLocaleDateString(locale) })}
+            </time>
+            {sh && (
+              <span
+                role="button"
+                tabIndex={0}
+                className={`${styles.shareChip} ${sh.on ? '' : styles.shareOff}`}
+                data-tip={sh.on ? t('shareTip', { count: sh.on }) : t('shareOffTip')}
+                onClick={openShare}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openShare(e as unknown as React.MouseEvent); }}
+              >
+                <Link2 size={12} strokeWidth={2} aria-hidden />
+                {sh.on ? t('shareCount', { count: sh.on }) : t('shareOff')}
+              </span>
+            )}
+          </div>
                 </div>
               </Link>
               <button className={styles.del} data-tip={t('deleteTip')} aria-label={t('deleteLabel', { title: item.title })} onClick={() => onRemove(item)}>
@@ -88,7 +115,7 @@ function Thumb({ item }: { item: ProjectSummary }) {
       <div className={styles.thumb}>
         {/* eslint-disable-next-line @next/next/no-img-element -- 로그인 쿠키가 필요한 비공개 사진이라 next/image 최적화를 쓰지 않는다 */}
         <img src={item.thumbUrl ?? item.photoUrl} alt={t('photoAlt', { title: item.title })} loading="lazy" />
-        <span className={styles.thumbTag}>{t('photoTag')}</span>
+        <span className={styles.thumbTag}><IconText text={t('photoTag')} /></span>
       </div>
     );
   }

@@ -22,7 +22,7 @@ export type ChartAction =
   | { type: 'seam'; line: number; number: string; from: number | null }
   /** 둘레뜨기: 빼뜨기로 옮긴 단의 기둥을 끌어 «빼뜨기 N코로 이동» 의 N 을 바꾸기 (0 이면 지움) */
   | { type: 'seamMove'; line: number; number: string; by: number }
-  /** 둘레뜨기 가운데 생략의 물결을 눌러 «모두 그리기» 로 펼치기 */
+  /** 둘레뜨기 가운데 생략의 물결을 눌러 「모두 그리기」로 펼치기 */
   | { type: 'unfold' };
 
 export const DRAG_MIME = 'application/x-stitchflow-symbol';

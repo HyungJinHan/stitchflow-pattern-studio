@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import styles from './Landing.module.css';
 import { SHOT } from './shot';
+import { IconText } from '@/components/common/LineIcon';
 
 /** 구역별 밝게 비출 자리 (그림 대비 %: 왼쪽 · 위 · 너비 · 높이) · eg = 예시 상자가 있는가 (특징 세 줄과 겹치면 뺀다) */
 const STEPS = [
@@ -76,7 +77,7 @@ export function FeatureTour() {
       <h3>{t(`steps.${s.key}.title`)}</h3>
       <p>{t(`steps.${s.key}.body`)}</p>
       <ul className={styles.points}>
-        <li>{t(`steps.${s.key}.p1`)}</li>
+        <li><IconText text={t(`steps.${s.key}.p1`)} /></li>
         <li>{t(`steps.${s.key}.p2`)}</li>
         <li>{t(`steps.${s.key}.p3`)}</li>
       </ul>

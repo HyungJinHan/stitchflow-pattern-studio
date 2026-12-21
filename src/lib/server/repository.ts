@@ -3,6 +3,7 @@ import type { ProjectSummary } from '@/lib/crochet/summary';
 import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import type { PhotoSize } from '@/lib/photo';
 import type { Showcase, ShowcaseItem } from '@/lib/showcase';
+import type { ShareLink } from '@/lib/share';
 import { hasSupabase } from './env';
 import { FileRepository } from './repository.file';
 import { SupabaseRepository } from './repository.supabase';
@@ -40,6 +41,12 @@ export interface ProjectRepository {
   setShowcase(id: string, showcase: Showcase): Promise<Project | null>;
   /** 공방 사이트에 나갈 작품 (켰고 사진이 있는 것, 최근 고친 순) */
   listShowcase(): Promise<ShowcaseItem[]>;
+  /** 보기 전용 링크 목록 (작품이 없으면 null) */
+  listShares(id: string): Promise<ShareLink[] | null>;
+  /** 보기 전용 링크 목록을 통째로 바꾼다 (도안 저장과 따로) */
+  setShares(id: string, shares: ShareLink[]): Promise<ShareLink[] | null>;
+  /** 열쇠로 링크와 작품 찾기 — data 는 저장된 그대로(링크 목록 포함) */
+  findShare(token: string): Promise<{ id: string; title: string; data: ProjectData; link: ShareLink } | null>;
   ping(): Promise<void>;
   /** 내 기호 목록 (만든 순) — 모든 작품에서 쓴다 */
   listSymbols(): Promise<CustomSymbol[]>;

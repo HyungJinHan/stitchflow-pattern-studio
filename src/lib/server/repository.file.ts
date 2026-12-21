@@ -6,6 +6,7 @@ import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import { toProjectSummary } from '@/lib/crochet/summary';
 import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
 import { keepShowcase, splitShowcase, toShowcaseItem, type Showcase, type ShowcaseItem } from '@/lib/showcase';
+import { keepShares, shareCount, splitShares, type ShareLink } from '@/lib/share';
 import { usageOf, type PhotoResult, type PhotoUpload, type ProjectRepository, type ProjectSummary } from './repository';
 
 const extOf = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
@@ -77,7 +78,8 @@ async function save(rows: Stored[]): Promise<void> {
 }
 
 const toProject = (r: Stored): Project => {
-  const { data, showcase } = splitShowcase(r.data);
+  const { data: d, showcase } = splitShowcase(r.data);
+  const { data } = splitShares(d);
   return { id: r.id, title: r.title, data, ...photoUrls(r.id, r.photo), showcase, updatedAt: r.updatedAt };
 };
 
@@ -88,7 +90,7 @@ export class FileRepository implements ProjectRepository {
     const rows = await load();
     return rows
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .map((r) => toProjectSummary(toProject(r)));
+      .map((r) => ({ ...toProjectSummary(toProject(r)), shares: shareCount(r.data) }));
   }
 
   async get(id: string): Promise<Project | null> {
@@ -109,7 +111,7 @@ export class FileRepository implements ProjectRepository {
     const row = rows.find((x) => x.id === id);
     if (!row) return null;
     if (patch.title !== undefined) row.title = patch.title;
-    if (patch.data !== undefined) row.data = keepShowcase(patch.data, splitShowcase(row.data).showcase);
+    if (patch.data !== undefined) row.data = keepShares(keepShowcase(patch.data, splitShowcase(row.data).showcase), splitShares(row.data).shares);
     row.updatedAt = new Date().toISOString();
     await save(rows);
     return toProject(row);
@@ -167,6 +169,28 @@ export class FileRepository implements ProjectRepository {
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .map(toShowcaseItem)
       .filter((x): x is ShowcaseItem => x !== null);
+  }
+
+  async listShares(id: string): Promise<ShareLink[] | null> {
+    const r = (await load()).find((x) => x.id === id);
+    return r ? splitShares(r.data).shares : null;
+  }
+
+  async setShares(id: string, shares: ShareLink[]): Promise<ShareLink[] | null> {
+    const rows = await load();
+    const row = rows.find((x) => x.id === id);
+    if (!row) return null;
+    row.data = keepShares(splitShares(row.data).data, shares);
+    await save(rows);
+    return shares;
+  }
+
+  async findShare(token: string) {
+    for (const r of await load()) {
+      const link = splitShares(r.data).shares.find((x) => x.token === token);
+      if (link) return { id: r.id, title: r.title, data: r.data, link };
+    }
+    return null;
   }
 
   async ping(): Promise<void> {}

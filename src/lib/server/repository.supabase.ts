@@ -5,6 +5,7 @@ import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import { env } from './env';
 import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
 import { keepShowcase, splitShowcase, toShowcaseItem, type Showcase, type ShowcaseItem } from '@/lib/showcase';
+import { keepShares, shareCount, splitShares, type ShareLink } from '@/lib/share';
 import { SymbolsTableMissing, usageOf, type PhotoResult, type PhotoUpload, type ProjectRepository, type ProjectSummary } from './repository';
 
 /** Vercel 함수 응답 한도(4.5MB)보다 큰 예전 사진은 signed URL 로 넘긴다 */
@@ -23,7 +24,8 @@ interface Row {
 }
 
 const toProject = (r: Row): Project => {
-  const { data, showcase } = splitShowcase(r.data);
+  const { data: d, showcase } = splitShowcase(r.data);
+  const { data } = splitShares(d);
   return { id: r.id, title: r.title, data, ...photoUrls(r.id, r.photo_path), showcase, updatedAt: r.updated_at };
 };
 
@@ -47,7 +49,7 @@ export class SupabaseRepository implements ProjectRepository {
       .select('id,title,data,updated_at,photo_path')
       .order('updated_at', { ascending: false });
     if (error) throw error;
-    return ((data ?? []) as Row[]).map((r) => toProjectSummary(toProject(r)));
+    return ((data ?? []) as Row[]).map((r) => ({ ...toProjectSummary(toProject(r)), shares: shareCount(r.data) }));
   }
 
   async get(id: string): Promise<Project | null> {
@@ -65,8 +67,8 @@ export class SupabaseRepository implements ProjectRepository {
   async update(id: string, patch: { title?: string; data?: ProjectData }): Promise<Project | null> {
     if (patch.data) {
       // 도안 저장은 공방 사이트 설정을 건드리지 않는다 — 저장돼 있던 값을 그대로 붙인다
-      const showcase = await this.showcaseOf(id);
-      patch = { ...patch, data: keepShowcase(patch.data, showcase) };
+      const side = await this.sideOf(id);
+      patch = { ...patch, data: keepShares(keepShowcase(patch.data, side.showcase), side.shares) };
     }
     const { data: row, error } = await this.db.from('projects').update(patch).eq('id', id).select('*').maybeSingle();
     if (error) throw error;
@@ -138,10 +140,42 @@ export class SupabaseRepository implements ProjectRepository {
     await this.db.from('projects').update({ photo_path: null }).eq('id', id);
   }
 
-  private async showcaseOf(id: string): Promise<Showcase | null> {
-    const { data, error } = await this.db.from('projects').select('showcase:data->showcase').eq('id', id).maybeSingle();
+  /** 도안 저장이 건드리지 않는 값 (공방 사이트 설정 · 보기 전용 링크) */
+  private async sideOf(id: string): Promise<{ showcase: Showcase | null; shares: ShareLink[] }> {
+    const { data, error } = await this.db.from('projects').select('showcase:data->showcase,shares:data->shares').eq('id', id).maybeSingle();
     if (error) throw error;
-    return (data as { showcase: Showcase | null } | null)?.showcase ?? null;
+    const r = data as { showcase: Showcase | null; shares: ShareLink[] | null } | null;
+    return { showcase: r?.showcase ?? null, shares: r?.shares ?? [] };
+  }
+
+  async listShares(id: string): Promise<ShareLink[] | null> {
+    const { data, error } = await this.db.from('projects').select('shares:data->shares').eq('id', id).maybeSingle();
+    if (error) throw error;
+    return data ? ((data as { shares: ShareLink[] | null }).shares ?? []) : null;
+  }
+
+  async setShares(id: string, shares: ShareLink[]): Promise<ShareLink[] | null> {
+    const { data: cur, error } = await this.db.from('projects').select('data').eq('id', id).maybeSingle();
+    if (error) throw error;
+    if (!cur) return null;
+    const data = keepShares(splitShares((cur as { data: ProjectData }).data).data, shares);
+    const { error: e2 } = await this.db.from('projects').update({ data }).eq('id', id);
+    if (e2) throw e2;
+    return shares;
+  }
+
+  async findShare(token: string) {
+    const { data, error } = await this.db
+      .from('projects')
+      .select('id,title,data')
+      .contains('data', { shares: [{ token }] })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const r = data as { id: string; title: string; data: ProjectData };
+    const link = splitShares(r.data).shares.find((x) => x.token === token);
+    return link ? { ...r, link } : null;
   }
 
   async setShowcase(id: string, showcase: Showcase): Promise<Project | null> {

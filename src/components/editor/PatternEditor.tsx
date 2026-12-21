@@ -22,6 +22,7 @@ import { Segmented } from '@/components/common/Segmented';
 import { SymbolView } from './SymbolView';
 import { knitLineStates } from '@/lib/knit';
 import styles from './Panel.module.css';
+import { IconText, LineIcon } from '@/components/common/LineIcon';
 
 
 /** 기호가 없는 동작 · 실 바꾸기 등은 지금 줄 아래에 «#» 메모 줄로 (문의 #70) */
@@ -36,6 +37,8 @@ interface Props {
   onRedo?: () => void;
   report: PatternReport;
   warnings: ParseWarning[];
+  /** 영어로 적은 줄을 읽었으면 상태줄에 알린다 */
+  english?: boolean;
   startLabel: string;
   /** 도안 아래 안내 (예: 다리 잇기의 다리 파트) */
   notes?: string[];
@@ -50,7 +53,7 @@ interface Props {
   onKnitJump?: (i: number) => void;
   /** 커서가 있는 줄의 단 (parsed.rounds 순서) — 도식에서 그 단을 강조한다 */
   onCursorRound?: (r: number | null) => void;
-  /** «크게 쓰기» — 화면 반은 글, 반은 도식 */
+  /** 「크게 쓰기」 — 화면 반은 글, 반은 도식 */
   wide?: boolean;
   onWide?: (v: boolean) => void;
   /** «반복 줄여 쓰기» 로 바뀔 줄 수 — 0 이면 칩을 숨긴다 */
@@ -58,7 +61,7 @@ interface Props {
   onCompact?: () => void;
   /** 시작 방법 줄을 여기에 보일지 (크게 쓰기 — 파츠 칸이 없을 때) */
   showStart?: boolean;
-  /** 이 도안에서 쓴 코 («넣기» 의 코 이름) */
+  /** 이 도안에서 쓴 코 (「넣기」의 코 이름) */
   used?: StitchId[];
   /** 빈 도안의 시작 카드 — 프리셋 적용 */
   onPreset?: (key: string) => void;
@@ -68,7 +71,7 @@ interface Props {
   mini?: boolean;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo, mini = false, knit = null, onKnitJump }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, english = false, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo, mini = false, knit = null, onKnitJump }: Props) {
   const t = useTranslations('editor');
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
@@ -139,7 +142,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
     replaceRange(value, cut, cut, lead + code, label);
   };
 
-  /** «+ 다음 단» — 마지막 단을 본떠 맨 끝에 한 줄 (번호만 하나 올림) */
+  /** 「+ 다음 단」 — 마지막 단을 본떠 맨 끝에 한 줄 (번호만 하나 올림) */
   const addNextRound = () => {
     const ta = ref.current;
     const value = ta?.value ?? text;
@@ -165,7 +168,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
   insertRef.current = knitting ? () => {} : insert;
   useEffect(() => onInsertStitch((sym) => insertRef.current(`${stitchWord({ sym })} `)), []);
 
-  /** 기호 보기에서 줄을 누르면 «글자» 보기의 그 줄 끝으로 */
+  /** 기호 보기에서 줄을 누르면 「글자」 보기의 그 줄 끝으로 */
   const editLine = (line: number) => {
     setView('text');
     requestAnimationFrame(() => {
@@ -221,7 +224,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
             </button>
           )}
           <button type="button" className={`${styles.iconBtn} ${styles.guideIcon}`} onClick={() => setGuide('top')} data-tip={t('guideTip')} aria-label={t('guide')}>
-            📖
+            <LineIcon e="📖" />
           </button>
         </span>
       </div>}
@@ -266,18 +269,19 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           <>
             {nErr > 0 && (
               <button type="button" className={`${styles.stBad} ${styles.err}`} onPointerDown={keep} onClick={() => goNext(errLines)} data-tip={t('statusNextErr')}>
-                ⚠ {t('statusErr', { count: nErr })} ›
+                <LineIcon e="⚠" /> {t('statusErr', { count: nErr })} ›
               </button>
             )}
             {nWarn > 0 && (
               <button type="button" className={`${styles.stBad} ${styles.warn}`} onPointerDown={keep} onClick={() => goNext(warnLines)} data-tip={t('statusNextWarn')}>
-                ⚠ {t('statusWarn', { count: nWarn })} ›
+                <LineIcon e="⚠" /> {t('statusWarn', { count: nWarn })} ›
               </button>
             )}
           </>
         ) : (
           <span className={styles.stOk}>✓ {t('statusOk', { rounds: report.rounds.length, last: lastStitches(report) })}</span>
         )}
+        {english && report.rounds.length > 0 && <span className={styles.stMuted}>· {t('statusEnglish')}</span>}
         {curMsg && view === 'text' && (
           <span className={`${styles.stMsg} ${curMark?.status === 'error' ? styles.err : styles.warn}`} data-tip={curMark?.messages.join('\n')}>
             {curMark?.label ?? t('lineFallback', { n: (curLine ?? 0) + 1 })}: {curMsg}
@@ -285,7 +289,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         )}
         {compactCount > 0 && onCompact && (
           <button type="button" className={styles.stCompact} onPointerDown={keep} onClick={onCompact} data-tip={t('compactTip')}>
-            💡 {t('compact', { count: compactCount })}
+            <LineIcon e="💡" /> {t('compact', { count: compactCount })}
           </button>
         )}
       </div>
@@ -326,7 +330,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
                 {r.chainSpaces > 0 && <span className={styles.dim}>{t('chainSpaces', { n: r.chainSpaces })}</span>}
                 {r.messages.map((m, j) => (
                   <div key={j} className={styles.msg}>
-                    {m}
+                    <IconText text={m} />
                   </div>
                 ))}
               </li>
@@ -334,7 +338,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
           </ol>
           {warnings.map((w, i) => (
             <div key={i} className={`${styles.msg} ${styles.warn}`}>
-              {t('warnLine', { line: w.line, msg: w.msg })}
+              <IconText text={t('warnLine', { line: w.line, msg: w.msg })} />
             </div>
           ))}
           {(nErr > 0 || nWarn > 0 || warnings.length > 0) && (

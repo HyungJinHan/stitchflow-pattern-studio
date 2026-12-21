@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanInfo, infoPeek } from './workInfo';
+import { cleanInfo, infoPeek, joinSize, onlyNumber, splitSize } from './workInfo';
 import { projectDataSchema } from './schemas';
 
 describe('작품 정보', () => {
@@ -20,5 +20,21 @@ describe('작품 정보', () => {
     const r = projectDataSchema.safeParse(data);
     if (r.success) expect(r.data.info).toEqual(data.info);
     else expect.fail(JSON.stringify(r.error.issues.slice(0, 2)));
+  });
+});
+
+describe('완성 크기 숫자 · 단위', () => {
+  it('저장된 글을 나눈다', () => {
+    expect(splitSize('10cm')).toEqual({ num: '10', unit: 'cm', plain: true });
+    expect(splitSize('1.5 m')).toEqual({ num: '1.5', unit: 'm', plain: true });
+    expect(splitSize('12')).toEqual({ num: '12', unit: 'cm', plain: true });
+    expect(splitSize('10.cm')).toEqual({ num: '10.', unit: 'cm', plain: true });
+    expect(splitSize('지름 10cm')).toEqual({ num: '10', unit: 'cm', plain: false });
+    expect(splitSize(undefined)).toEqual({ num: '', unit: 'cm', plain: true });
+  });
+  it('숫자 칸에는 숫자와 소수점 하나만', () => {
+    expect(onlyNumber('1a0.5.2cm')).toBe('10.52');
+    expect(joinSize('10', 'm')).toBe('10m');
+    expect(joinSize('', 'cm')).toBe('');
   });
 });

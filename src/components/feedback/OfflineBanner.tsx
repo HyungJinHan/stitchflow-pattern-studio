@@ -9,7 +9,7 @@ const BACK_MS = 3000;
 
 /**
  * 인터넷이 끊기면 화면 위에 띠를 띄운다 — 끊긴 실 그림 + 안내.
- * 다시 연결되면 «다시 연결됐어요» 를 잠깐 보여주고 사라진다.
+ * 다시 연결되면 「다시 연결됐어요」를 잠깐 보여주고 사라진다.
  */
 export function OfflineBanner() {
   const online = useOnline();

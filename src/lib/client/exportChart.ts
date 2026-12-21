@@ -5,6 +5,9 @@
  * 계산된 스타일을 요소마다 속성으로 옮겨 적고, 다크 모드여도 종이에 맞게 라이트 테마 색으로 바꿔 내보낸다.
  */
 
+/** 메모 선 아이콘 (lucide notebook-pen 경로) */
+const MEMO_ICON = ['M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4', 'M2 6h4', 'M2 10h4', 'M2 14h4', 'M2 18h4', 'M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z'];
+
 /** 라이트 테마 색 (globals.css :root 와 같게 유지) */
 const LIGHT: Record<string, string> = {
   '--ink': '#1e293b',
@@ -263,7 +266,19 @@ async function renderSheet(src: SVGSVGElement, meta: ExportMeta, scale: number):
     let y = head + ch + 14 + 14;
     ctx.fillStyle = LIGHT['--warn'];
     ctx.font = `700 13px ${font}`;
-    ctx.fillText('📝 메모', pad, y);
+    // 메모 선 아이콘 (lucide notebook-pen) — 이모지 대신 글자 색으로
+    if (typeof Path2D !== 'undefined') {
+      ctx.save();
+      ctx.translate(pad, y - 12);
+      ctx.scale(14 / 24, 14 / 24);
+      ctx.strokeStyle = LIGHT['--warn'];
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const d of MEMO_ICON) ctx.stroke(new Path2D(d));
+      ctx.restore();
+    }
+    ctx.fillText('메모', pad + 20, y);
     ctx.font = memoFont;
     for (const rows of memoRows) {
       rows.forEach((row, i) => {

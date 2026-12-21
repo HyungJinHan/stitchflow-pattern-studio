@@ -1,6 +1,6 @@
 // 앱 문의(GitHub 이슈) — 서버 · 브라우저가 같이 쓰는 타입과 규칙
 //  - 앱 사용자는 GitHub 계정이 없으므로, 앱에서 쓴 글은 서버의 토큰으로 대신 올리고 끝에 표시를 붙인다.
-//  - 표시가 있으면 «앱 사용자» 글, 없으면 GitHub 에서 직접 쓴 «개발자 답변»으로 본다 (12-15 형진님 목업)
+//  - 표시가 있으면 «앱 사용자» 글, 없으면 GitHub 에서 직접 쓴 「개발자 답변」으로 본다 (12-15 형진님 목업)
 
 export const APP_MARK = '뜨개노트 앱에서 등록됨';
 
@@ -35,7 +35,7 @@ export interface Attachment {
 
 const DETAILS_RE = /<details>\s*<summary>([\s\S]*?)<\/summary>\s*```[^\n]*\n([\s\S]*?)```\s*<\/details>/g;
 
-/** 본문에서 «현재 도안» 같은 접힌 첨부(<details> + 코드 블록)를 따로 꺼낸다 */
+/** 본문에서 「현재 도안」 같은 접힌 첨부(<details> + 코드 블록)를 따로 꺼낸다 */
 export function splitAttachments(text: string): { text: string; attachments: Attachment[] } {
   const attachments: Attachment[] = [];
   const rest = text.replace(DETAILS_RE, (_m, summary: string, code: string) => {
@@ -105,7 +105,7 @@ export type InquiryFilter = 'active' | 'closed' | 'all';
 export const INQUIRY_FILTERS: { value: InquiryFilter; label: string; empty: string }[] = [
   { value: 'active', label: '진행 중', empty: '진행 중인 문의가 없어요.' },
   { value: 'closed', label: '해결됨', empty: '해결된 문의가 없어요.' },
-  { value: 'all', label: '전체', empty: '아직 문의가 없어요. «새 문의 쓰기»로 남겨 주세요.' },
+  { value: 'all', label: '전체', empty: '아직 문의가 없어요. 「새 문의 쓰기」로 남겨 주세요.' },
 ];
 
 export function matchesFilter(issue: Pick<IssueSummary, 'status'>, f: InquiryFilter): boolean {

@@ -247,19 +247,29 @@
   font-size: 11.5px;
   color: var(--muted);
 }
-/* 안내 줄: 무리 이름은 진하게, 무리 사이는 세로 줄로 나눈다 */
-.helpGroups b {
-  margin-right: 4px;
-  font-weight: 600;
-  color: var(--text);
+/* 안내 줄 안의 키 상자 [Alt] + [클릭] — 글자 기준선에 맞추면 상자가 1.5px 처져 보여서 가운데를 글자 가운데에 맞춘다 */
+.helpKeys {
+  vertical-align: 0.12em;
 }
-.helpSep {
-  display: inline-block;
-  width: 1px;
-  height: 11px;
-  margin: 0 10px;
-  vertical-align: -1px;
-  background: var(--border);
+/* «? 조작법» 버튼과 펼친 안내 (예전 늘 떠 있던 안내 줄) */
+.howtoWrap {
+  display: contents;
+}
+.howtoPop {
+  width: 340px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.howtoPop b {
+  display: block;
+  color: var(--text);
+  font-weight: 700;
+}
+.howtoSep {
+  display: block;
+  height: 8px;
 }
 .canvasBody {
   flex: 1;
@@ -360,7 +370,8 @@
     padding: 12px;
   }
   /* 마우스 사용법 한 줄은 휴대폰에서 자리만 차지한다 */
-  .toolbar .help {
+  .toolbar .help,
+  .howtoWrap {
     display: none;
   }
   .mobileParts {
@@ -406,16 +417,16 @@
     cursor: pointer;
   }
   .mobileNav button span {
-    font-size: 17px;
-    line-height: 1.2;
-    filter: grayscale(1);
+    display: grid;
+    place-items: center;
+    height: 22px;
+    font-size: 19px;
     opacity: 0.6;
   }
   .mobileNav button[aria-pressed='true'] {
     color: var(--accent);
   }
   .mobileNav button[aria-pressed='true'] span {
-    filter: none;
     opacity: 1;
   }
 }
@@ -621,6 +632,11 @@
 .infoAmount {
   flex: 0 0 64px !important;
 }
+/* 완성 크기 단위 (cm · m) — 숫자 칸 옆 작은 고르기 */
+.infoUnit {
+  flex: 0 0 64px !important;
+  height: 30px !important;
+}
 .infoSwatch {
   position: absolute;
   left: 8px;
@@ -717,7 +733,7 @@
   left: 50%;
   bottom: 14px;
   transform: translateX(-50%);
-  width: min(560px, calc(100% - 24px));
+  width: min(700px, calc(100% - 24px));
   display: flex;
   align-items: center;
   gap: 14px;
@@ -730,6 +746,60 @@
 .knitPrev {
   flex: none;
   height: 40px;
+}
+/* 코 세기 — 확대 «− 140% +» 와 같은 모양 */
+.knitCount {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+}
+.knitStep {
+  height: 100%;
+  width: 36px;
+  padding: 0;
+}
+.knitCountNow {
+  min-width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+.knitCountNow b {
+  font-size: 17px;
+  color: var(--accent);
+}
+.knitCountNow small {
+  font-size: 11px;
+  color: var(--muted);
+}
+/* 그 단 콧수를 다 셌으면 «다 떴어요» 가 살짝 반짝 */
+.knitDone[data-ready] {
+  animation: knitReady 1.4s ease-in-out infinite;
+}
+@keyframes knitReady {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knitDone[data-ready] {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+.knitAwake {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 6px;
+}
+.knitAwake svg {
+  width: 14px;
+  height: 14px;
 }
 .knitNow {
   flex: 1;
@@ -862,7 +932,245 @@
     flex: 0 1 46%;
     font-size: 16px;
   }
+  /* 휴대폰: 코 세기는 아랫줄 전체 — 한 줄에 다 넣지 않는다 */
+  .knitBar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .knitCount {
+    order: 9;
+    flex-basis: 100%;
+    justify-content: space-between;
+    height: 52px;
+    border-radius: 12px;
+  }
+  .knitStep {
+    width: 64px;
+  }
+  .knitCountNow b {
+    font-size: 20px;
+  }
   .knitNow b {
     font-size: 18px;
   }
+}
+
+/* 게이지로 크기 계산 (목업 4) — 게이지 칸 바로 아래 */
+.gaugeHint {
+  grid-column: 1 / -1;
+  margin: -2px 0 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.gaugeBox {
+  grid-column: 1 / -1;
+  margin: -1px 0 4px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.gaugeHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.gaugeHead b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.gaugeHead b svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+.gaugeHead span {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.gaugeMain {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.gaugeNote {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.gaugeWarn {
+  color: var(--warn, #c2410c);
+  font-size: 11.5px;
+}
+.gaugeRev {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.gaugeRev input {
+  width: 54px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 6px;
+  background: var(--panel);
+  color: inherit;
+  font-size: 12.5px;
+}
+.footSize {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* «뜬 날» 날짜 칸 + 달력 (확인 피드백 4) — 글 칸과 같은 높이 · 바탕 */
+.dateWrap {
+  position: relative;
+  container-type: inline-size;
+}
+/* 칸이 좁으면 달력 그림을 빼서 요일까지 한 줄에 넣는다 */
+@container (max-width: 132px) {
+  .dateBtn svg {
+    display: none;
+  }
+}
+.dateBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 6px);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+}
+.dateBtn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dateBtn svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.dateBtn[data-empty] span,
+.dateBtn[data-raw] span {
+  color: var(--muted);
+}
+.dateBtn[aria-expanded='true'],
+.dateBtn:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent-soft);
+}
+.cal {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: 252px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.14);
+}
+.cal[data-align='right'] {
+  left: auto;
+  right: 0;
+}
+.calHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+}
+.calNav {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+.calNav svg {
+  width: 14px;
+  height: 14px;
+}
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.calWeek {
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.calWeek[data-sun] {
+  color: var(--err);
+}
+.calDay {
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.calDay:hover {
+  background: var(--panel-2);
+}
+.calDay[data-today] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+.calDay[data-on] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+.calFoot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.calToday,
+.calClear {
+  border: none;
+  background: none;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.calToday {
+  color: var(--accent);
+  font-weight: 700;
+}
+.calClear {
+  color: var(--muted);
+}
+.calClear:disabled {
+  opacity: 0.4;
+  cursor: default;
 }

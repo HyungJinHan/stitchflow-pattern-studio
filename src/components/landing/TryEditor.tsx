@@ -25,6 +25,7 @@ import { DEMO_PROJECT } from '@/lib/demo/bear';
 import { TRY_MAX_CHARS, TRY_MAX_ROUNDS, TRY_STITCHES, tryLimit } from '@/lib/demo/tryLimits';
 import studio from '@/components/studio/Studio.module.css';
 import styles from './TryEditor.module.css';
+import { LineIcon, YarnIcon } from '@/components/common/LineIcon';
 
 const LIMIT_KEY = { chars: 'limitChars', rounds: 'limitRounds', syms: 'limitSyms' } as const;
 
@@ -32,7 +33,7 @@ const LIMIT_KEY = { chars: 'limitChars', rounds: 'limitRounds', syms: 'limitSyms
  * 소개 페이지 «직접 고쳐 보세요» 의 미니 편집기 (12-18 목업 9-③).
  * 예시 «곰돌이 인형» 을 고쳐 볼 수만 있다: 파츠 보기 · 서술형 도안 · 기초 기호 7개 · 기호 도식 · 칠하기 · 확대 · 되돌리기.
  * 저장 · 내려받기 · 인쇄 · 파츠 추가와 설정 · 프리셋 · 작성법은 없고, 서버로 아무것도 보내지 않는다(새로고침하면 처음으로).
- * 한 파츠에 15단 · 600자 · 기초 기호 7개를 넘는 바꿈은 받지 않고 안내를 한 번 띄운다. 도식에는 «뜨개노트 체험» 비침 글씨.
+ * 한 파츠에 15단 · 600자 · 기초 기호 7개를 넘는 바꿈은 받지 않고 안내를 한 번 띄운다. 도식에는 「뜨개노트 체험」 비침 글씨.
  */
 export function TryEditor() {
   const t = useTranslations('landing');
@@ -114,6 +115,7 @@ export function TryEditor() {
             onRedo={history.redo}
             report={report}
             warnings={parsed.warnings}
+              english={parsed.english}
             startLabel={startLabel(parsed, part)}
             roundLines={roundLines}
             onCursorRound={setFocusRound}
@@ -155,7 +157,7 @@ export function TryEditor() {
       <nav className={styles.mobileNav} aria-label={t('tryEditor.tabGroup')}>
         {(['text', 'chart'] as const).map((k) => (
           <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>
-            <span aria-hidden>{k === 'text' ? '✏️' : '🧶'}</span>
+            <span aria-hidden>{k === 'text' ? <LineIcon e="✏" /> : <YarnIcon className="size-[1.05em]" />}</span>
             {t(k === 'text' ? 'tryEditor.tabText' : 'tryEditor.tabChart')}
           </button>
         ))}

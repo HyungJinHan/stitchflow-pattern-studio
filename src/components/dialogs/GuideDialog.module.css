@@ -1,7 +1,7 @@
 /* 노션 문서처럼 — 왼쪽 목차 · 넓은 본문 · 강조 상자 · 코드 블록 · 접는 목록 */
 .layout {
   display: grid;
-  grid-template-columns: 188px minmax(0, 1fr);
+  grid-template-columns: 236px minmax(0, 1fr);
   gap: 18px;
 }
 
@@ -37,6 +37,8 @@
   background: transparent;
   text-align: left;
   line-height: 1.35;
+  /* 한글을 글자 중간에서 끊지 않는다 — «「뜨는 중」 모 / 드» 처럼 잘리지 않고 띄어쓰기에서만 줄을 바꾼다 */
+  word-break: keep-all;
   cursor: pointer;
 }
 .tocChapter {
@@ -238,6 +240,12 @@
 .aliases {
   color: var(--muted) !important;
   word-break: keep-all;
+}
+.english {
+  white-space: nowrap;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  color: var(--muted) !important;
 }
 .count {
   white-space: nowrap;
@@ -484,4 +492,11 @@
   letter-spacing: 0.03em;
   vertical-align: middle;
   white-space: nowrap;
+}
+
+/* 목차 안 NEW 는 작게 — 항목 이름이 한 줄에 들어가게 */
+.tocItem .newBadge {
+  margin-left: auto;
+  padding: 1px 5px;
+  font-size: 9px;
 }

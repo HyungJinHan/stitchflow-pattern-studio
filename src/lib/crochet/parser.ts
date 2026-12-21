@@ -1,5 +1,6 @@
 import { SAME_SPOT_REST, STITCHES, aliasPattern, lookupAlias, plainOfHeight, symbolsVersion, turningChainsFor } from './stitches';
 import { joinRingCount, type JoinMode, type LoopMod, type ParseContext, type ParsedPattern, type PatternStart, type RepeatInfo, type StitchId, type StitchToken } from './types';
+import { fromEnglish } from './english';
 import { chainCount, consumedCount, stitchCount, workableCount } from './validate';
 
 // 서술형 도안 텍스트 → 구조화된 도안 모델
@@ -361,7 +362,9 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
   lines.forEach((raw, lineNo) => {
     // 예상 못 한 글로 파서가 멈춰도 화면은 그대로 두고 그 줄만 경고한다 (편집 중인 글을 잃지 않게)
     try {
-      readLine(raw, lineNo);
+      const en = fromEnglish(raw);
+      if (en != null) result.english = true;
+      readLine(en ?? raw, lineNo);
     } catch {
       result.warnings.push({ line: lineNo + 1, msg: '이 줄을 읽지 못했습니다. 괄호 · 반복 표기를 확인해 주세요.' });
     }
