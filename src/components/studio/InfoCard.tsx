@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { useStoredState } from '@/hooks/useStoredState';
 import type { WorkInfo } from '@/lib/crochet/types';
 import { cleanInfo, infoPeek } from '@/lib/workInfo';
+import { GaugeBox } from './GaugeBox';
+import type { Gauge, SizeResult } from '@/lib/crochet/gauge';
 import styles from './Studio.module.css';
 import panel from '@/components/editor/Panel.module.css';
 
@@ -15,7 +17,20 @@ const FOLD_KEY = 'stitchflow:infoCardOpen';
 type Key = keyof WorkInfo;
 
 /** 왼쪽 패널 «작품 정보» 칸 — 실 · 바늘 · 크기 · 게이지 · 뜬 날 · 메모 (목업 2). 도안 «저장» 때 작품과 함께 저장 */
-export function InfoCard({ info, onChange }: { info: WorkInfo | undefined; onChange: (next: WorkInfo | undefined) => void }) {
+export function InfoCard({
+  info,
+  onChange,
+  gauge,
+  size,
+  partLabel,
+}: {
+  info: WorkInfo | undefined;
+  onChange: (next: WorkInfo | undefined) => void;
+  /** 게이지 칸을 읽은 값 · 지금 파츠 크기 (게이지 칸 아래 상자) */
+  gauge: Gauge | null;
+  size: SizeResult | null;
+  partLabel: string;
+}) {
   const t = useTranslations('info');
   const [open, setOpen] = useStoredState(FOLD_KEY, false, (raw) => (raw === '0' ? false : raw === '1' ? true : undefined), (v) => (v ? '1' : '0'));
   const v = info ?? {};
@@ -65,6 +80,7 @@ export function InfoCard({ info, onChange }: { info: WorkInfo | undefined; onCha
           {field('size')}
           <label className={styles.infoLabel} htmlFor="info-gauge">{t('label.gauge')}</label>
           {field('gauge')}
+          {v.gauge?.trim() && <GaugeBox gauge={gauge} size={size} partLabel={partLabel} />}
           <label className={styles.infoLabel} htmlFor="info-started">{t('label.dates')}</label>
           <div className={styles.infoPair}>
             {field('started', 40)}
