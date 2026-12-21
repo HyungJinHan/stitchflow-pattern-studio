@@ -945,3 +945,76 @@
     font-size: 18px;
   }
 }
+
+/* 게이지로 크기 계산 (목업 4) — 게이지 칸 바로 아래 */
+.gaugeHint {
+  grid-column: 1 / -1;
+  margin: -2px 0 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.gaugeBox {
+  grid-column: 1 / -1;
+  margin: -1px 0 4px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.gaugeHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.gaugeHead b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.gaugeHead b svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+.gaugeHead span {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.gaugeMain {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.gaugeNote {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.gaugeWarn {
+  color: var(--warn, #c2410c);
+  font-size: 11.5px;
+}
+.gaugeRev {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.gaugeRev input {
+  width: 54px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 6px;
+  background: var(--panel);
+  color: inherit;
+  font-size: 12.5px;
+}
+.footSize {
+  color: var(--accent);
+  font-weight: 700;
+}

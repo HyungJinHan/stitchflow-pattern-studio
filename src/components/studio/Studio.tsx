@@ -50,6 +50,7 @@ import { useWatermark } from '@/lib/client/watermark';
 import { ChartToolbar } from './ChartToolbar';
 import { KnitBar } from './KnitBar';
 import { clampKnit, knitSummary } from '@/lib/knit';
+import { estimateSize, parseGauge } from '@/lib/crochet/gauge';
 import { Header } from './Header';
 import { PrintSheet } from './PrintSheet';
 import { PrintDialog } from '@/components/dialogs/PrintDialog';
@@ -250,6 +251,9 @@ export function Studio({ projectId }: { projectId: string }) {
 
   if (store.error && !project) return <StudioError notFound={store.notFound} error={store.error} onRetry={store.retryLoad} />;
   if (!project || !part || !parsed || !layout || !report) return <StudioSkeleton />;
+  // 게이지로 크기 짐작 (작품 정보 «게이지» 칸 → 게이지 칸 아래 상자 · 상태 줄)
+  const gauge = parseGauge(project.data.info?.gauge);
+  const size = gauge ? estimateSize(gauge, parsed, report, part) : null;
 
   return (
     <>
@@ -288,7 +292,13 @@ export function Studio({ projectId }: { projectId: string }) {
             {!wide && (
               <div className={styles.paneWork}>
                 <WorkCard project={project} onOpen={() => setPhotoOpen(true)} onShowcase={(showcase) => store.setProject((cur) => (cur ? { ...cur, showcase } : cur))} />
-                <InfoCard info={project.data.info} onChange={(info) => setData((d) => ({ ...d, info }))} />
+                <InfoCard
+                  info={project.data.info}
+                  onChange={(info) => setData((d) => ({ ...d, info }))}
+                  gauge={gauge}
+                  size={size}
+                  partLabel={`${part.name} · ${SHAPE_LABEL[part.shape]}`}
+                />
               </div>
             )}
             {!wide && <PartsPanel
@@ -422,6 +432,7 @@ export function Studio({ projectId }: { projectId: string }) {
             <footer className={styles.bottom}>
               <span>
                 <b>{part.name}</b> · {t('footer', { rounds: report.rounds.length, last: lastStitches(report) })}
+                {size && <span className={styles.footSize}> · {size.main}</span>}
               </span>
               <span className={styles.legend}>
                 {part.join === 'spiral' || part.shape === 'flat' ? (
