@@ -358,7 +358,18 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
             <div className={styles.small}>
               {t('chartSize')}
               <svg width="30" height="30" viewBox="-15 -15 30 30"><CustomGlyph symbol={draft} h={glyphHeight('dc')} /></svg>
-              <svg width="22" height="22" viewBox="-15 -15 30 30"><CustomGlyph symbol={draft} h={glyphHeight('dc')} /></svg>
+              {/* 도식에서 실제로 그려지는 모양 — 단 높이(layout 의 thicknessFor - 6)에 맞춰, 양옆 앱 한길긴뜨기와 함께 (12-21 형진님) */}
+              {(() => {
+                const ch = 6 + 9 * Math.max(3, draft.height);
+                const half = ch / 2 + 4;
+                return (
+                  <svg className={styles.chartStrip} height={half * 2 * 1.4} viewBox={`-40 ${-half} 80 ${half * 2}`} role="img" aria-label={t('chartLook')} data-tip={t('chartLookTip')}>
+                    <g transform="translate(-26 0)"><StitchGlyph sym="dc" h={ch} /></g>
+                    <CustomGlyph symbol={draft} h={ch} />
+                    <g transform="translate(26 0)"><StitchGlyph sym="dc" h={ch} /></g>
+                  </svg>
+                );
+              })()}
               {draft.kind === 'parts' && draft.parts.length > 0 && (
                 <Button type="button" variant="outline" size="sm" className={styles.push} onClick={() => change((d) => ({ ...d, parts: centerParts(d.parts, boxFor) }))}>
                   ↔ {t('centerAll')}
