@@ -68,7 +68,7 @@ describe('기호 추가 (12-14)', () => {
   });
 
   it('이랑뜨기 = 뒷이랑 짧은뜨기', () => {
-    expect(first('이랑뜨기 6코').tokens).toEqual(Array.from({ length: 6 }, () => ({ sym: 'sc', loop: 'back' })));
+    expect(first('이랑뜨기 6코').tokens).toEqual(Array.from({ length: 6 }, () => ({ sym: 'sc_blo' })));
   });
 
   it('구슬 · 팝콘은 1자리에 1코, 3코 모아뜨기는 3자리에 1코', () => {
@@ -116,5 +116,21 @@ describe('기호 추가 (12-14)', () => {
     expect(nextStitch('dc_pop5')).toBe(STITCH_GROUPS.find((g) => g.id === 'cluster')!.syms[0]);
     expect(nextStitch('fpdc')).toBe('bpdc');
     for (const sym of ALL_SYMS) expect(nextStitch(sym)).toBeTruthy();
+  });
+});
+
+describe('기호 더하기 (12-21)', () => {
+  const syms = (t: string) => parsePattern('시작: 매직링\n1단: ' + t).rounds[0].tokens.map((k) => k.sym);
+
+  it('세길긴뜨기 · 걸어 짧은 · 걸어 두길을 읽는다', () => {
+    expect(syms('세길긴뜨기 1코, 3길긴뜨기 1코')).toEqual(['dtr', 'dtr']);
+    expect(syms('짧은뜨기 앞걸어뜨기 1코, 뒤걸어 짧은뜨기 1코')).toEqual(['fpsc', 'bpsc']);
+    expect(syms('두길긴뜨기 앞걸어뜨기 1코, 뒤걸어 두길긴뜨기 1코')).toEqual(['fptr', 'bptr']);
+  });
+
+  it('뒷이랑 · 앞이랑 짧은뜨기는 팔레트 기호로 읽고, 다른 뜨기는 꾸밈으로 남긴다', () => {
+    expect(syms('뒷이랑 짧은뜨기 1코, 앞이랑 짧은뜨기 1코, 이랑뜨기 1코')).toEqual(['sc_blo', 'sc_flo', 'sc_blo']);
+    const t = parsePattern('시작: 매직링\n1단: 뒷이랑 한길긴뜨기 2코').rounds[0].tokens;
+    expect(t[0]).toEqual({ sym: 'dc', loop: 'back' });
   });
 });

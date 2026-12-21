@@ -165,7 +165,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       break;
     case 'sc_blo':
     case 'sc_flo':
-      // 시안: 팔레트 버튼 모양만 (글에서는 이미 «뒷이랑 · 앞이랑» 꾸밈으로 그린다)
+      // 뒷이랑 · 앞이랑 짧은뜨기 — 다른 뜨기의 꾸밈(loop)과 같은 반원
       body = [
         line(-4.2, -4.2, 4.2, 4.2, 'a'),
         line(4.2, -4.2, -4.2, 4.2, 'b'),
