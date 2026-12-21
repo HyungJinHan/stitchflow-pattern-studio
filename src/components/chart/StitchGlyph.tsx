@@ -160,6 +160,46 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
     case 'tr':
       body = [line(0, base, 0, top, 'a'), bar(0, top, 10, 'b'), ...slashes(0, base, 0, top, 2, 's')];
       break;
+    case 'dtr':
+      body = [line(0, base, 0, top, 'a'), bar(0, top, 10, 'b'), ...slashes(0, base, 0, top, 3, 's')];
+      break;
+    case 'sc_blo':
+    case 'sc_flo':
+      // 시안: 팔레트 버튼 모양만 (글에서는 이미 «뒷이랑 · 앞이랑» 꾸밈으로 그린다)
+      body = [
+        line(-4.2, -4.2, 4.2, 4.2, 'a'),
+        line(4.2, -4.2, -4.2, 4.2, 'b'),
+        sym === 'sc_blo' ? (
+          <path key="u" d={`M-5,${base + 1.5} Q0,${base + 6} 5,${base + 1.5}`} fill="none" stroke={color} strokeWidth={1.3} />
+        ) : (
+          <path key="u" d={`M-5,${base + 5} Q0,${base} 5,${base + 5}`} fill="none" stroke={color} strokeWidth={1.3} />
+        ),
+      ];
+      break;
+    case 'fpsc':
+    case 'bpsc': {
+      // 짧은뜨기(×) + 아래 갈고리 (걸어뜨기와 같은 모양)
+      const k = sym === 'fpsc' ? -1 : 1;
+      const cy = base - 12;
+      body = [
+        line(-4.2, cy - 4.2, 4.2, cy + 4.2, 'a'),
+        line(4.2, cy - 4.2, -4.2, cy + 4.2, 'b'),
+        line(0, base - 7.5, 0, cy + 2.2, 'c'),
+        <path key="h" d={`M0,${base - 7.5} c${-5 * k},0 ${-5 * k},7.5 ${k},7.5`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
+      ];
+      break;
+    }
+    case 'fptr':
+    case 'bptr': {
+      const k = sym === 'fptr' ? -1 : 1;
+      body = [
+        line(0, base - 7.5, 0, top, 'a'),
+        bar(0, top, 10, 'b'),
+        ...slashes(0, base - 7.5, 0, top, 2, 's'),
+        <path key="h" d={`M0,${base - 7.5} c${-5 * k},0 ${-5 * k},7.5 ${k},7.5`} fill="none" stroke={color} strokeWidth={SW} strokeLinecap="round" />,
+      ];
+      break;
+    }
     case 'inc':
       // 상단 가로선 없는 순수 ∨
       body = (
