@@ -8,6 +8,8 @@ import { useStoredState } from '@/hooks/useStoredState';
 import type { WorkInfo } from '@/lib/crochet/types';
 import { cleanInfo, infoPeek } from '@/lib/workInfo';
 import { GaugeBox } from './GaugeBox';
+import { DateField } from './DateField';
+import { keepOldDate, parseLooseDate } from '@/lib/workDate';
 import type { Gauge, SizeResult } from '@/lib/crochet/gauge';
 import styles from './Studio.module.css';
 import panel from '@/components/editor/Panel.module.css';
@@ -17,7 +19,7 @@ const FOLD_KEY = 'stitchflow:infoCardOpen';
 
 type Key = keyof WorkInfo;
 
-/** 왼쪽 패널 «작품 정보» 칸 — 실 · 바늘 · 크기 · 게이지 · 뜬 날 · 메모 (목업 2). 도안 «저장» 때 작품과 함께 저장 */
+/** 왼쪽 패널 「작품 정보」 칸 — 실 · 바늘 · 크기 · 게이지 · 뜬 날 · 메모 (목업 2). 도안 「저장」 때 작품과 함께 저장 */
 export function InfoCard({
   info,
   onChange,
@@ -46,8 +48,9 @@ export function InfoCard({
     }
   }, [info]);
   const v = draft ?? {};
-  const set = (k: Key, value: string) => {
-    const next = cleanInfo({ ...v, [k]: value });
+  const set = (k: Key, value: string) => setMany({ [k]: value });
+  const setMany = (patch: Partial<WorkInfo>) => {
+    const next = cleanInfo({ ...v, ...patch });
     setDraft(next);
     sent.current = next;
     startTransition(() => onChange(next));
@@ -62,6 +65,16 @@ export function InfoCard({
       aria-label={t(`label.${k}`)}
       onChange={(e) => set(k, e.target.value)}
     />
+  );
+  // 날짜를 고르면 «YYYY-MM-DD» 로 저장. 예전에 글로 적어 날짜로 못 읽던 값은 메모 끝으로 옮겨 잃지 않게 한다
+  const pickDate = (k: 'started' | 'finished', iso: string) => {
+    const old = v[k]?.trim();
+    const patch: Partial<WorkInfo> = { [k]: iso };
+    if (old && !parseLooseDate(old)) patch.memo = keepOldDate(v.memo, t('oldDate', { label: t(`label.${k}`) }), old);
+    setMany(patch);
+  };
+  const dateField = (k: 'started' | 'finished', align: 'left' | 'right') => (
+    <DateField id={`info-${k}`} value={v[k]} label={t(`label.${k}`)} placeholder={t(`ph.${k}`)} align={align} onPick={(iso) => pickDate(k, iso)} />
   );
   const peek = infoPeek(draft);
 
@@ -100,8 +113,8 @@ export function InfoCard({
           {v.gauge?.trim() && <GaugeBox gauge={gauge} size={size} partLabel={partLabel} />}
           <label className={styles.infoLabel} htmlFor="info-started">{t('label.dates')}</label>
           <div className={styles.infoPair}>
-            {field('started', 40)}
-            {field('finished', 40)}
+            {dateField('started', 'left')}
+            {dateField('finished', 'right')}
           </div>
           <label className={styles.infoLabel} htmlFor="info-memo">{t('label.memo')}</label>
           <textarea

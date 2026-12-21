@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Link2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import type { ProjectSummary } from '@/lib/client/api';
@@ -20,6 +22,14 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
   const t = useTranslations('gallery');
   const tc = useTranslations('common');
   const locale = useLocale();
+  const router = useRouter();
+  const sh = item.shares;
+  // 카드 전체가 작품으로 가는 링크라, 알약은 링크 안의 글로 두고 눌렀을 때 링크 창까지 열어 준다
+  const openShare = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    router.push(`/projects/${item.id}?share=1`);
+  };
   return (
     <li className={styles.card}>
       <Link href={`/projects/${item.id}`} className={styles.cardLink} aria-label={t('open', { title: item.title })}>
@@ -57,9 +67,25 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
                       <li className={styles.more}>{t('moreParts', { count: item.digest.parts.length - PARTS_SHOWN })}</li>
                     )}
                   </ul>
-                  <time className={styles.date} dateTime={item.updatedAt}>
-                    {t('updated', { date: new Date(item.updatedAt).toLocaleDateString(locale) })}
-                  </time>
+          {/* 수정 날짜와 같은 줄 오른쪽에 보기 전용 링크 알약 */}
+          <div className={styles.cardFoot}>
+            <time className={styles.date} dateTime={item.updatedAt}>
+              {t('updated', { date: new Date(item.updatedAt).toLocaleDateString(locale) })}
+            </time>
+            {sh && (
+              <span
+                role="button"
+                tabIndex={0}
+                className={`${styles.shareChip} ${sh.on ? '' : styles.shareOff}`}
+                data-tip={sh.on ? t('shareTip', { count: sh.on }) : t('shareOffTip')}
+                onClick={openShare}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openShare(e as unknown as React.MouseEvent); }}
+              >
+                <Link2 size={12} strokeWidth={2} aria-hidden />
+                {sh.on ? t('shareCount', { count: sh.on }) : t('shareOff')}
+              </span>
+            )}
+          </div>
                 </div>
               </Link>
               <button className={styles.del} data-tip={t('deleteTip')} aria-label={t('deleteLabel', { title: item.title })} onClick={() => onRemove(item)}>

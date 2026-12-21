@@ -77,7 +77,7 @@ export function ChartToolbar(p: Props) {
           <>
             <span className={styles.sep} />
             {p.knitting ? (
-              // 켠 자리 그대로 «뜨는 중 | 끝내기» — 켜기 · 끝내기를 한 버튼에
+              // 켠 자리 그대로 「뜨는 중 | 끝내기」 — 켜기 · 끝내기를 한 버튼에
               <Button size="sm" className={`${styles.knitToggle} ${styles.knitOn}`} onClick={() => p.onKnit?.(false)} aria-pressed data-tip={tk('exitTip')}>
                 <YarnIcon /> {tk('pill')}
                 <span className={styles.knitDiv} aria-hidden />
@@ -129,7 +129,7 @@ export function ChartToolbar(p: Props) {
 
 const HOWTO_SEEN = 'stitchflow:howtoSeen';
 
-/** «? 조작법» — 늘 떠 있던 도식 조작 안내 줄을 버튼 하나로 접었다. 처음 한 번만 저절로 펼친다 */
+/** 「? 조작법」 — 늘 떠 있던 도식 조작 안내 줄을 버튼 하나로 접었다. 처음 한 번만 저절로 펼친다 */
 function HowTo() {
   const t = useTranslations('toolbar');
   const [open, setOpen] = useState(false);

@@ -19,9 +19,9 @@ export interface PartSummary {
   totalStitches: number;
   /** 콧수 검증 오류가 있는지 */
   hasError: boolean;
-  /** 오류(콧수 틀림) 줄 수 — 서술형 도안 상태줄 «⚠ 오류 N» 과 같은 셈 */
+  /** 오류(콧수 틀림) 줄 수 — 서술형 도안 상태줄 「⚠ 오류 N」과 같은 셈 */
   errors: number;
-  /** 주의 줄 수 — 상태줄 «⚠ 주의 N» 과 같은 셈 */
+  /** 주의 줄 수 — 상태줄 「⚠ 주의 N」과 같은 셈 */
   warns: number;
 }
 
@@ -81,6 +81,8 @@ export interface ProjectSummary {
   digest: ProjectDigest;
   /** 사진이 없을 때 카드에 그릴 대표 파츠(첫 파츠) 도안 */
   preview: PartPreview | null;
+  /** 보기 전용 링크 수 (켜 둔 것 · 전체). 링크가 없으면 없음 */
+  shares?: { on: number; total: number };
 }
 
 /** 카드 미리보기 파츠. 다리 잇기로 시작하면 이을 파츠의 마지막 단 콧수 · 수량을 같이 싣는다 */

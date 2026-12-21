@@ -6,7 +6,7 @@ import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import { toProjectSummary } from '@/lib/crochet/summary';
 import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
 import { keepShowcase, splitShowcase, toShowcaseItem, type Showcase, type ShowcaseItem } from '@/lib/showcase';
-import { keepShares, splitShares, type ShareLink } from '@/lib/share';
+import { keepShares, shareCount, splitShares, type ShareLink } from '@/lib/share';
 import { usageOf, type PhotoResult, type PhotoUpload, type ProjectRepository, type ProjectSummary } from './repository';
 
 const extOf = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
@@ -90,7 +90,7 @@ export class FileRepository implements ProjectRepository {
     const rows = await load();
     return rows
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .map((r) => toProjectSummary(toProject(r)));
+      .map((r) => ({ ...toProjectSummary(toProject(r)), shares: shareCount(r.data) }));
   }
 
   async get(id: string): Promise<Project | null> {

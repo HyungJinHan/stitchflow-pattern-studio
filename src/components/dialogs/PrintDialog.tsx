@@ -62,7 +62,7 @@ function Group<T extends string>({ label, value, choices, onChange }: { label: s
   );
 }
 
-/** 🖨 인쇄 설정 — 고른 뒤 «인쇄» 를 누르면 브라우저 인쇄 미리보기로 */
+/** 🖨 인쇄 설정 — 고른 뒤 「인쇄」를 누르면 브라우저 인쇄 미리보기로 */
 export function PrintDialog({
   open,
   initial,

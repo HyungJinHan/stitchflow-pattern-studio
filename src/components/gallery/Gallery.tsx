@@ -30,7 +30,7 @@ export function Gallery() {
   const { theme, toggle } = useTheme();
   const { items, config, me, online, error, loadError, busy, loadList, create, remove } = useGallery();
   const [query, setQuery] = useState('');
-  /** «새 작품» 바탕 고르기 창 */
+  /** 「새 작품」 바탕 고르기 창 */
   const [picking, setPicking] = useState(false);
   const [sort, setSort] = useState<Sort>('recent');
   const [issueOpen, setIssueOpen] = useState(false);

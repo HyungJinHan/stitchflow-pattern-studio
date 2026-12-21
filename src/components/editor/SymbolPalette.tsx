@@ -31,7 +31,7 @@ interface Props {
   onToolChange: (t: StitchId | null) => void;
   /** 지금 파트 도안에서 쓴 기호 (맨 위에 따로 모은다) */
   used?: StitchId[];
-  /** 이 기호만 보인다 (소개 페이지 체험: 기초 7개) — «이 도안» 묶음 없이 */
+  /** 이 기호만 보인다 (소개 페이지 체험: 기초 7개) — 「이 도안」 묶음 없이 */
   only?: readonly StitchId[];
   /** 팔레트 맨 아래 안내 한 줄 */
   note?: string;
@@ -67,7 +67,7 @@ function matches(sym: StitchId, q: string): boolean {
  * 기호 팔레트: 끌어서 놓거나, 눌러서 도구로 선택한 뒤 도안을 탭 (12-14 형진님 권장안)
  *  - 분류별로 묶고 제목을 누르면 접고 펼친다 (기기에 기억)
  *  - 한 줄에 2개
- *  - «이 도안» = 지금 파트에서 쓴 기호를 맨 위에
+ *  - 「이 도안」 = 지금 파트에서 쓴 기호를 맨 위에
  *  - 서술형 도안 칸에 커서가 있을 때 누르면 커서 자리에 뜨기 이름을 넣는다 (문의 #40)
  *  - 좁은 화면(휴대폰)은 이모지 키보드처럼 위에 분류 탭, 아래에 고른 분류의 기호 한 줄 (12-14 형진님 권장안)
  *  - 내 기호 (목업 16): 직접 만든 분류 → 내 기호 → 앱 분류(골라 둔 내 기호는 끝에) 순, 내 기호는 ★ · 우클릭 메뉴, 맨 위 찾기 칸
@@ -77,7 +77,7 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
   const ts = useTranslations('symbol');
   const confirm = useConfirm();
   const [open, setOpen] = useStoredState(OPEN_KEY, DEFAULT_OPEN, parseOpen, JSON.stringify);
-  /** null = 아직 고른 적 없음 → «이 도안»(없으면 «기본») */
+  /** null = 아직 고른 적 없음 → 「이 도안」(없으면 「기본」) */
   const [tab, pickTab] = useStoredState<string | null>(TAB_KEY, null, (raw) => raw || undefined, (v) => v ?? '');
   const [query, setQuery] = useState('');
   const [mSearch, setMSearch] = useState(false);

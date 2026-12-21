@@ -5,7 +5,7 @@ import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import { env } from './env';
 import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
 import { keepShowcase, splitShowcase, toShowcaseItem, type Showcase, type ShowcaseItem } from '@/lib/showcase';
-import { keepShares, splitShares, type ShareLink } from '@/lib/share';
+import { keepShares, shareCount, splitShares, type ShareLink } from '@/lib/share';
 import { SymbolsTableMissing, usageOf, type PhotoResult, type PhotoUpload, type ProjectRepository, type ProjectSummary } from './repository';
 
 /** Vercel 함수 응답 한도(4.5MB)보다 큰 예전 사진은 signed URL 로 넘긴다 */
@@ -49,7 +49,7 @@ export class SupabaseRepository implements ProjectRepository {
       .select('id,title,data,updated_at,photo_path')
       .order('updated_at', { ascending: false });
     if (error) throw error;
-    return ((data ?? []) as Row[]).map((r) => toProjectSummary(toProject(r)));
+    return ((data ?? []) as Row[]).map((r) => ({ ...toProjectSummary(toProject(r)), shares: shareCount(r.data) }));
   }
 
   async get(id: string): Promise<Project | null> {

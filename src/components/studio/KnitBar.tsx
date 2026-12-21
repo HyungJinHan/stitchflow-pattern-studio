@@ -41,7 +41,7 @@ export function KnitBar({ cur, total, number, summary, count, onPrev, onDone, nu
     onJump(i);
     setTyping(false);
   };
-  // 코 세기 — 단을 넘기면 0부터, 그 단 콧수에 닿으면 «다 떴어요» 가 반짝
+  // 코 세기 — 단을 넘기면 0부터, 그 단 콧수에 닿으면 「다 떴어요」가 반짝
   const [stitch, setStitch] = useState(0);
   useEffect(() => setStitch(readStitch(readStored(stitchKey), cur)), [stitchKey, cur]);
   const step = (d: number) => {

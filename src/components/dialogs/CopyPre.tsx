@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { isMac } from '@/lib/client/shortcuts';
 import s from './Inquiry.module.css';
 
-/** 문의 글의 코드 블록 — 오른쪽 위 «복사» 로 안의 글(도안)을 그대로 복사한다 */
+/** 문의 글의 코드 블록 — 오른쪽 위 「복사」로 안의 글(도안)을 그대로 복사한다 */
 export function CopyPre({ text, children }: { text?: string; children?: React.ReactNode }) {
   const t = useTranslations('inquiry');
   const ref = useRef<HTMLPreElement>(null);

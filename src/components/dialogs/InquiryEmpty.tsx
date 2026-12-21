@@ -12,7 +12,7 @@ interface Props {
   counts: Record<'active' | 'closed', number> | null;
   filter: InquiryFilter;
   kinds: readonly Kind[];
-  /** 도안 칸에 «지금 파츠 도안을 붙여 보내요» 를 덧붙일지 */
+  /** 도안 칸에 「지금 파츠 도안을 붙여 보내요」를 덧붙일지 */
   canAttach: boolean;
   onKind: (kind: Kind) => void;
   onFilter: (f: InquiryFilter) => void;

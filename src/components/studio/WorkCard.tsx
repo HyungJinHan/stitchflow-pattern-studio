@@ -16,7 +16,7 @@ import panel from '@/components/editor/Panel.module.css';
 /** 접었는지는 기기에 기억한다 (작품마다가 아니라 한 번 접으면 다른 작품도) — 12-19 목업 17 */
 const FOLD_KEY = 'stitchflow:workCardOpen';
 
-/** 왼쪽 패널 맨 위 «작품» 칸 — 완성 사진은 작품의 일부라 여기서 바로 보이게 */
+/** 왼쪽 패널 맨 위 「작품」 칸 — 완성 사진은 작품의 일부라 여기서 바로 보이게 */
 export function WorkCard({ project, onOpen, onShowcase }: { project: Project; onOpen: () => void; onShowcase: (s: Showcase | null) => void }) {
   const src = project.thumbUrl ?? project.photoUrl;
   const t = useTranslations('work');
@@ -64,7 +64,7 @@ export function WorkCard({ project, onOpen, onShowcase }: { project: Project; on
   );
 }
 
-/** «공방 사이트에 보이기» — 누르는 즉시 저장한다 (도안 «저장» 과 따로) */
+/** 「공방 사이트에 보이기」 — 누르는 즉시 저장한다 (도안 「저장」과 따로) */
 function ShowcaseBox({ project, onChange }: { project: Project; onChange: (s: Showcase | null) => void }) {
   const t = useTranslations('work');
   const on = !!project.showcase?.on && !!project.photoUrl;

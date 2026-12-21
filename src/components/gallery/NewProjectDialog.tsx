@@ -12,7 +12,7 @@ import styles from './NewProjectDialog.module.css';
 
 type Key = ProjectTemplate['key'];
 
-/** «새 작품» — 첫 도안 바탕을 고른다 (파츠 묶음째로 시작) */
+/** 「새 작품」 — 첫 도안 바탕을 고른다 (파츠 묶음째로 시작) */
 export function NewProjectDialog({ open, busy, onClose, onPick }: { open: boolean; busy: boolean; onClose: () => void; onPick: (key: Key) => void }) {
   const t = useTranslations('gallery');
   return (

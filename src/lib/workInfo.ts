@@ -1,6 +1,6 @@
 import type { WorkInfo } from './crochet/types';
 
-/** 접은 «작품 정보» 칸에 보일 한 줄 — 실 이름 · 바늘 · 크기 (빈 칸은 뺀다) */
+/** 접은 「작품 정보」 칸에 보일 한 줄 — 실 이름 · 바늘 · 크기 (빈 칸은 뺀다) */
 export function infoPeek(info: WorkInfo | undefined): string {
   if (!info) return '';
   // 실 이름 뒤 색 이름은 쉼표 · 빗금 · 가운데 점 어느 것으로 나눠도 된다 («밀크코튼, 아이보리» → «밀크코튼»)

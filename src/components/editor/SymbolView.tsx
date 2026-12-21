@@ -9,7 +9,7 @@ import { IconText } from '@/components/common/LineIcon';
 
 interface Props {
   text: string;
-  /** 줄을 누르면 «글자» 보기의 그 줄로 */
+  /** 줄을 누르면 「글자」 보기의 그 줄로 */
   onEditLine: (line: number) => void;
 }
 
@@ -17,9 +17,9 @@ interface Props {
 const BIG = new Set(['dc_v', 'shell5', 'shell_ch', 'pine7', 'xdc', 'fpdc_x', 'bpdc_x']);
 
 /**
- * 서술형 도안 «기호» 보기 (문의 #40, 12-15 형진님 목업 확정)
+ * 서술형 도안 「기호」 보기 (문의 #40, 12-15 형진님 목업 확정)
  * 뜨기 이름 · 기호를 도식과 같은 기호 그림으로 바꿔 보여 준다. 단 번호 · 반복 · 콧수 · 그 밖의 말은 글자 그대로.
- * 보기 전용 — 원문은 바뀌지 않고, 고칠 때는 «글자» 보기에서 고친다.
+ * 보기 전용 — 원문은 바뀌지 않고, 고칠 때는 「글자」 보기에서 고친다.
  */
 export function SymbolView({ text, onEditLine }: Props) {
   const t = useTranslations('editor');

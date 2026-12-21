@@ -2,7 +2,7 @@ import { STITCHES } from './stitches';
 import type { FlatDir, ParsedPattern, Round, Shape } from './types';
 import type { PatternReport } from './validate';
 
-// 게이지로 크기 짐작 (목업 4) — 작품 정보 «게이지» 칸 하나만 읽는다. 결과는 언제나 «약».
+// 게이지로 크기 짐작 (목업 4) — 작품 정보 「게이지」 칸 하나만 읽는다. 결과는 언제나 «약».
 //
 //   «20코 22단» · «20/22» · «10cm 20코 22단» · «5cm에 10코 11단» · «20 sts 22 rows»
 //   게이지를 잰 뜨기는 칸에 함께 적는다 «20코 22단 (한길긴뜨기)» — 없으면 짧은뜨기로 본다

@@ -33,7 +33,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           '--normal-text': 'var(--text)',
           '--normal-border': 'var(--border)',
           '--border-radius': '10px',
-          // 성공 초록 · 실패 빨강 · 대기 노랑 — 앱 «콧수 검증» 띠와 같은 색 (라이트/다크 함께)
+          // 성공 초록 · 실패 빨강 · 대기 노랑 — 앱 「콧수 검증」 띠와 같은 색 (라이트/다크 함께)
           '--success-bg': 'color-mix(in srgb, var(--ok) 14%, var(--panel))',
           '--success-border': 'color-mix(in srgb, var(--ok) 35%, var(--panel))',
           '--success-text': 'var(--ok)',

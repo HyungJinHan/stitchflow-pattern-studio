@@ -27,7 +27,7 @@ export interface HelpItem {
   dot?: boolean;
   /** 새 답변 수 같은 것 — 오른쪽 끝에 빨간 숫자 (단축키 자리) */
   count?: number;
-  /** count 가 있을 때 말풍선에 붙일 말 (예: «새 답변이 있어요») */
+  /** count 가 있을 때 말풍선에 붙일 말 (예: 「새 답변이 있어요」) */
   countHint?: string;
   /** 오른쪽 끝 파란 뱃지 (예: NEW) */
   badge?: string;
@@ -35,7 +35,7 @@ export interface HelpItem {
 }
 
 /**
- * 오른쪽 위 «?» 도움말 (GitHub · Figma 방식) — 프로필 옆.
+ * 오른쪽 위 「?」 도움말 (GitHub · Figma 방식) — 프로필 옆.
  * 오른쪽 아래 구석은 알림 · 도안 아래 정보줄 자리라 비워 둔다.
  */
 export function HelpMenu({ items, hint: hintProp }: { items: HelpItem[]; hint?: string }) {
@@ -50,7 +50,7 @@ export function HelpMenu({ items, hint: hintProp }: { items: HelpItem[]; hint?: 
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <Hint label={note ? `${hint} · ${note}` : hint} suppress={open}>
         <DropdownMenuTrigger asChild>
-          {/* 아이콘만 있으면 눌러지는 버튼으로 안 보여서 «도움말» 글자를 붙인 고스트 버튼 (모바일은 아이콘만).
+          {/* 아이콘만 있으면 눌러지는 버튼으로 안 보여서 「도움말」 글자를 붙인 고스트 버튼 (모바일은 아이콘만).
               말풍선이 data-state 를 덮어쓰므로 열림 표시는 aria-expanded 로 */}
           <Button
             variant="ghost"

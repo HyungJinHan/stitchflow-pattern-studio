@@ -59,3 +59,10 @@ export function watermarkText(workshop: string, link: Pick<ShareLink, 'name' | '
   const date = Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}/${d.getDate()}`;
   return [workshop, link.name.trim(), date].filter(Boolean).join(' · ');
 }
+
+/** 목록 카드에 보일 링크 수 — 링크가 하나도 없으면 undefined */
+export function shareCount(raw: ProjectData): { on: number; total: number } | undefined {
+  const { shares } = splitShares(raw);
+  if (!shares.length) return undefined;
+  return { on: shares.filter((l) => l.on).length, total: shares.length };
+}

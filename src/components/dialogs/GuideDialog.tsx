@@ -20,7 +20,7 @@ export type GuideBook = 'pattern' | 'app';
 interface Props {
   open: boolean;
   onClose: () => void;
-  /** 예시를 도안 입력란에 넣는다 — 창이 닫히고 포커스 가두기가 풀린 뒤에 부른다 (그래야 입력란이 되돌리기 기록에 남긴다). 없으면 «+ 넣기» 를 숨긴다 */
+  /** 예시를 도안 입력란에 넣는다 — 창이 닫히고 포커스 가두기가 풀린 뒤에 부른다 (그래야 입력란이 되돌리기 기록에 남긴다). 없으면 「+ 넣기」를 숨긴다 */
   onInsert?: (code: string) => void;
   /** pattern = 서술형 도안 작성법 · app = 앱 사용법 (12-21 목업 4: 매뉴얼 나누기) */
   book?: GuideBook;
@@ -52,7 +52,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top', book = 'pa
   const { chapters, toc: TOC } = BOOKS[book];
   const tg = useTranslations('guideUi');
   const body = useRef<HTMLDivElement>(null);
-  /** «+ 넣기» 로 고른 예시 — 창이 닫힌 뒤 넣는다 */
+  /** 「+ 넣기」로 고른 예시 — 창이 닫힌 뒤 넣는다 */
   const pending = useRef<string | null>(null);
   const pick = (code: string) => {
     pending.current = code;
@@ -156,8 +156,8 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top', book = 'pa
             <h2 className={styles.pageTitle}>{book === 'app' ? '앱 사용법' : '서술형 도안 작성법'}</h2>
             <p className={styles.pageLead}>
               {book === 'app'
-                ? <IconText text="화면 곳곳의 버튼과 기능을 다루는 법입니다. 도안 글을 적는 규칙은 서술형 도안 칸의 📖 «작성법» 에서 봅니다." />
-                : '한 줄에 한 단씩 글로 적으면 도식으로 그려 줍니다. 예시의 «+ 넣기» 를 누르면 도안 입력란에 바로 들어갑니다.'}
+                ? <IconText text="화면 곳곳의 버튼과 기능을 다루는 법입니다. 도안 글을 적는 규칙은 서술형 도안 칸의 📖 「작성법」에서 봅니다." />
+                : '한 줄에 한 단씩 글로 적으면 도식으로 그려 줍니다. 예시의 「+ 넣기」를 누르면 도안 입력란에 바로 들어갑니다.'}
             </p>
             {book === 'pattern' && (
               <p className={styles.moved}>
@@ -283,7 +283,7 @@ function Stitches() {
   return (
     <section id="guide-stitches" className={styles.section}>
       <h3>코 이름</h3>
-      <Callout icon="💡">아래 이름 중 아무거나 쓰면 됩니다. 띄어쓰기는 상관없습니다. 영어 도안은 «영어» 칸의 약자(sc · inc · sc2tog …)와 Rnd · MR · BLO 를 그대로 읽습니다.</Callout>
+      <Callout icon="💡">아래 이름 중 아무거나 쓰면 됩니다. 띄어쓰기는 상관없습니다. 영어 도안은 「영어」 칸의 약자(sc · inc · sc2tog …)와 Rnd · MR · BLO 를 그대로 읽습니다.</Callout>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
