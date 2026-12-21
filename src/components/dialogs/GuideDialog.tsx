@@ -11,6 +11,7 @@ import type { StitchId } from '@/lib/crochet/types';
 import { Dialog } from './Dialog';
 import styles from './GuideDialog.module.css';
 import { useTranslations } from 'next-intl';
+import { IconText, LineIcon } from '@/components/common/LineIcon';
 
 export type GuideTopic = 'top' | 'warnings' | 'stitches';
 export type GuideBook = 'pattern' | 'app';
@@ -154,7 +155,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top', book = 'pa
             <h2 className={styles.pageTitle}>{book === 'app' ? '앱 사용법' : '서술형 도안 작성법'}</h2>
             <p className={styles.pageLead}>
               {book === 'app'
-                ? '화면 곳곳의 버튼과 기능을 다루는 법입니다. 도안 글을 적는 규칙은 서술형 도안 칸의 📖 «작성법» 에서 봅니다.'
+                ? <IconText text="화면 곳곳의 버튼과 기능을 다루는 법입니다. 도안 글을 적는 규칙은 서술형 도안 칸의 📖 «작성법» 에서 봅니다." />
                 : '한 줄에 한 단씩 글로 적으면 도식으로 그려 줍니다. 예시의 «+ 넣기» 를 누르면 도안 입력란에 바로 들어갑니다.'}
             </p>
             {book === 'pattern' && (
@@ -171,7 +172,7 @@ export function GuideDialog({ open, onClose, onInsert, topic = 'top', book = 'pa
             <div key={ch.id} className={styles.chapter}>
               <div id={`guide-ch-${ch.id}`} className={styles.chapterHead}>
                 <h2>
-                  <span aria-hidden>{ch.icon}</span> {i + 1}. {ch.title}
+                  <LineIcon e={ch.icon} /> {i + 1}. {ch.title}
                 </h2>
                 <p>{ch.lead}</p>
               </div>
@@ -196,7 +197,7 @@ function TocList({ chapters, toc, active, onPick }: { chapters: GuideChapter[]; 
     <div key={ch.id} className={styles.tocGroup}>
       <button type="button" className={styles.tocChapter} aria-current={activeChapter === ch.id ? 'true' : undefined} onClick={() => onPick(ch.sections[0], `ch-${ch.id}`)}>
         <span className={styles.tocIcon} aria-hidden>
-          {ch.icon}
+          <LineIcon e={ch.icon} />
         </span>
         {i + 1}. {ch.title}
       </button>
@@ -214,7 +215,7 @@ function Callout({ icon, tone = 'info', children }: { icon: string; tone?: 'info
   return (
     <div className={styles.callout} data-tone={tone}>
       <span className={styles.calloutIcon} aria-hidden>
-        {icon}
+        <LineIcon e={icon} />
       </span>
       <p>{children}</p>
     </div>
@@ -236,12 +237,12 @@ function Section({ sec, onInsert }: { sec: GuideSection; onInsert?: (code: strin
       </h3>
       {sec.callout && (
         <Callout icon={sec.callout.icon} tone={sec.callout.tone}>
-          {sec.callout.text}
+          <IconText text={sec.callout.text} />
         </Callout>
       )}
       <ul>
         {sec.points.map((p) => (
-          <li key={p}>{p}</li>
+          <li key={p}><IconText text={p} /></li>
         ))}
       </ul>
       {sec.examples.map((ex) => (
@@ -327,16 +328,16 @@ function Warnings() {
   return (
     <section id="guide-warnings" className={styles.section}>
       <h3>경고가 뜰 때</h3>
-      <p className={styles.lead}>경고 문구를 누르면 원인과 고치는 법이 펼쳐집니다. 서술형 도안에서는 줄 왼쪽 ⚠ 를 누르면 그 줄의 경고가 바로 보이고, 상태줄의 빨간 «⚠ 오류 N ›»(콧수가 틀린 줄) · 주황 «⚠ 주의 N ›»(콧수는 맞지만 확인할 줄)을 누르면 그 종류의 다음 줄로 옮겨 갑니다. 작품 목록 카드에도 같은 두 표시가 나옵니다.</p>
+      <p className={styles.lead}>경고 문구를 누르면 원인과 고치는 법이 펼쳐집니다. 서술형 도안에서는 줄 왼쪽 <LineIcon e="⚠" /> 를 누르면 그 줄의 경고가 바로 보이고, 상태줄의 빨간 «<LineIcon e="⚠" /> 오류 N ›»(콧수가 틀린 줄) · 주황 «<LineIcon e="⚠" /> 주의 N ›»(콧수는 맞지만 확인할 줄)을 누르면 그 종류의 다음 줄로 옮겨 갑니다. 작품 목록 카드에도 같은 두 표시가 나옵니다.</p>
       {GUIDE_WARNINGS.map((w) => (
         <details key={w.message} className={styles.toggle}>
           <summary>
-            <span className={styles.warnMsg}>{w.message}</span>
+            <span className={styles.warnMsg}><IconText text={w.message} /></span>
           </summary>
           <div className={styles.toggleBody}>
             <p>{w.why}</p>
             <p>
-              <b>{tg('fix')}</b> {w.fix}
+              <b>{tg('fix')}</b> <IconText text={w.fix} />
             </p>
             {w.wrong && (
               <div className={styles.compare}>

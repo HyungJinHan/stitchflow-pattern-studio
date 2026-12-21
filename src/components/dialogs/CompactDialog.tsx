@@ -11,6 +11,7 @@ import { useIsMac } from '@/hooks/useIsMac';
 import { shortcutKeys } from '@/lib/client/shortcuts';
 import { Dialog } from './Dialog';
 import styles from './CompactDialog.module.css';
+import { IconText } from '@/components/common/LineIcon';
 
 /** ⇣ 반복 줄여 쓰기 — 바뀔 줄을 전 → 후로 먼저 보여 주고, 고른 줄만 바꾼다 */
 export function CompactDialog({
@@ -80,7 +81,7 @@ export function CompactDialog({
           );
         })}
       </div>
-      {kept.length > 0 && <p className={styles.kept}>{t('kept', { list: kept.join(' · ') })}</p>}
+      {kept.length > 0 && <p className={styles.kept}><IconText text={t('kept', { list: kept.join(' · ') })} /></p>}
       <div className={styles.foot}>
         <small>{t.rich('foot', { undo: () => <Keys keys={shortcutKeys('undo', mac)} /> })}</small>
         <div className={styles.actions}>

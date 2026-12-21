@@ -10,6 +10,7 @@ import { previewContext } from '@/lib/crochet/summary';
 import { useCustomSymbols } from '@/hooks/useCustomSymbols';
 import { useLocale, useTranslations } from 'next-intl';
 import styles from './Gallery.module.css';
+import { IconText } from '@/components/common/LineIcon';
 
 const PARTS_SHOWN = 4;
 export const nf = new Intl.NumberFormat('ko-KR');
@@ -28,12 +29,12 @@ export function ProjectCard({ item, onRemove }: { item: ProjectSummary; onRemove
             <h2 className={styles.title}>{item.title}</h2>
             {item.digest.errors > 0 && (
               <span className={styles.err} data-tip={t('errorTip')}>
-                {t('errorCount', { count: item.digest.errors })}
+                <IconText text={t('errorCount', { count: item.digest.errors })} />
               </span>
             )}
             {item.digest.warns > 0 && (
               <span className={styles.warn} data-tip={t('warnTip')}>
-                {t('warnCount', { count: item.digest.warns })}
+                <IconText text={t('warnCount', { count: item.digest.warns })} />
               </span>
             )}
           </div>
@@ -88,7 +89,7 @@ function Thumb({ item }: { item: ProjectSummary }) {
       <div className={styles.thumb}>
         {/* eslint-disable-next-line @next/next/no-img-element -- 로그인 쿠키가 필요한 비공개 사진이라 next/image 최적화를 쓰지 않는다 */}
         <img src={item.thumbUrl ?? item.photoUrl} alt={t('photoAlt', { title: item.title })} loading="lazy" />
-        <span className={styles.thumbTag}>{t('photoTag')}</span>
+        <span className={styles.thumbTag}><IconText text={t('photoTag')} /></span>
       </div>
     );
   }
