@@ -120,7 +120,7 @@ export interface ParsedPattern {
   start: PatternStart;
   rounds: Round[];
   warnings: ParseWarning[];
-  /** 영어로 적은 줄을 읽었으면 true (상태줄에 «영어 도안으로 읽었어요») */
+  /** 영어로 적은 줄을 읽었으면 true (상태줄에 「영어 도안으로 읽었어요」) */
   english?: boolean;
 }
 

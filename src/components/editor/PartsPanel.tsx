@@ -33,7 +33,7 @@ interface Props {
 
 /**
  * 작품 파츠 — 탭 + 요약줄(모양 · 단 마무리 · ⚙). 이름 · 수량 · 모양 · 단 마무리는 ⚙ 를 눌러 펼친다.
- *  파츠를 새로 만들면 바로 펼친다. 휴대폰 «작품» 탭에서는 늘 펼쳐 둔다 (data-part-settings).
+ *  파츠를 새로 만들면 바로 펼친다. 휴대폰 「작품」 탭에서는 늘 펼쳐 둔다 (data-part-settings).
  */
 export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, startLabel, startFrom, onStartFrom, aroundView }: Props) {
   const t = useTranslations('parts');
@@ -164,7 +164,7 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
   );
 }
 
-/** 파츠 탭 — 작품 파츠 칸과 «크게 쓰기» 화면에서 같이 쓴다. 많으면 «+ N개 더» 로 접는다 */
+/** 파츠 탭 — 작품 파츠 칸과 「크게 쓰기」 화면에서 같이 쓴다. 많으면 「+ N개 더」로 접는다 */
 export function PartTabs({ parts, activeId, onSelect, label }: { parts: Part[]; activeId: string; onSelect: (id: string) => void; label?: string }) {
   const t = useTranslations('parts');
   const [open, setOpen] = useState(false);

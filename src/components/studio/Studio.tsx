@@ -86,11 +86,11 @@ export function Studio({ projectId }: { projectId: string }) {
   /** 도움말 › 앱 사용법 (12-21 목업 4) — 한 번 열어 보면 NEW 를 거둔다 */
   const [appGuide, setAppGuide] = useState(false);
   const [appGuideSeen, setAppGuideSeen] = useStoredState('stitchflow:appGuideSeen', false, (raw) => raw === '1', (v) => (v ? '1' : '0'));
-  /** «크게 쓰기» — 왼쪽은 서술형 도안만, 화면 반씩 */
+  /** 「크게 쓰기」 — 왼쪽은 서술형 도안만, 화면 반씩 */
   const [wide, setWide] = useState(false);
   /** 휴대폰 아래 탭 (넓은 화면에서는 쓰지 않는다) */
   const [mobileTab, setMobileTab] = useState<'text' | 'chart' | 'work'>('text');
-  // 세로 태블릿: 글과 도식을 위아래로 함께 본다 (탭은 «글 · 도식» · «작품» 둘)
+  // 세로 태블릿: 글과 도식을 위아래로 함께 본다 (탭은 «글 · 도식» · 「작품」 둘)
   const tablet = useMediaQuery(TABLET_QUERY);
   useViewportHeight();
   /** 서술형 도안 커서가 있는 단 — 도식에서 강조 */
@@ -114,6 +114,14 @@ export function Studio({ projectId }: { projectId: string }) {
   // 뜨는 중 모드 — 지금 단은 파츠마다 작품에 저장한다 (저장 버튼으로)
   const [knitting, setKnitting] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  // 작품 목록의 「링크」 알약으로 들어오면 (?share=1) 링크 창을 바로 연다 — 주소에서는 지워 새로 고침해도 다시 안 뜨게
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('share') !== '1') return;
+    url.searchParams.delete('share');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    setShareOpen(true);
+  }, []);
   const knitTotal = report?.rounds.length ?? 0;
   const knitCur = clampKnit(part?.progress, knitTotal);
   // 뜨는 중에는 화면이 저절로 꺼지지 않게 (못 쓰는 브라우저면 표시 없이 그냥 넘어감)
@@ -131,7 +139,7 @@ export function Studio({ projectId }: { projectId: string }) {
 
   /** 도식 변경의 실행 취소 · 다시 실행 (Ctrl/⌘+Z · Ctrl/⌘+Shift+Z) */
   const history = useEditHistory(parts, updatePart, show, (id) => setData((d) => (d.activePartId === id ? d : { ...d, activePartId: id })));
-  /** 파츠 설정 변경의 되돌리기 알림 이름 (예: «모양 바꾸기») */
+  /** 파츠 설정 변경의 되돌리기 알림 이름 (예: 「모양 바꾸기」) */
   const settingLabel = (patch: Partial<Part>) => {
     const key = Object.keys(patch)[0];
     const what =
@@ -251,7 +259,7 @@ export function Studio({ projectId }: { projectId: string }) {
 
   if (store.error && !project) return <StudioError notFound={store.notFound} error={store.error} onRetry={store.retryLoad} />;
   if (!project || !part || !parsed || !layout || !report) return <StudioSkeleton />;
-  // 게이지로 크기 짐작 (작품 정보 «게이지» 칸 → 게이지 칸 아래 상자 · 상태 줄)
+  // 게이지로 크기 짐작 (작품 정보 「게이지」 칸 → 게이지 칸 아래 상자 · 상태 줄)
   const gauge = parseGauge(project.data.info?.gauge);
   const size = gauge ? estimateSize(gauge, parsed, report, part) : null;
 
@@ -370,7 +378,7 @@ export function Studio({ projectId }: { projectId: string }) {
 
           <main className={styles.right}>
             {project.data.parts.length > 1 && (
-              // 휴대폰 «도식» 탭 — 파츠를 바로 바꾼다
+              // 휴대폰 「도식」 탭 — 파츠를 바로 바꾼다
               <div className={styles.mobileParts}>
                 <PartTabs parts={project.data.parts} activeId={part.id} onSelect={(id) => setData((d) => ({ ...d, activePartId: id }))} />
               </div>

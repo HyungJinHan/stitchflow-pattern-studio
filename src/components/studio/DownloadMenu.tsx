@@ -25,7 +25,7 @@ const ITEMS: { kind: ExportKind; icon: typeof FileImage }[] = [
   { kind: 'svg', icon: PenTool },
 ];
 
-/** «내보내기 ▾» — 보기 전용 링크로 보내기 · 도안을 파일로 받기 · 인쇄 (작품 «저장»과 헷갈리지 않게 이름을 나눔) */
+/** 「내보내기 ▾」 — 보기 전용 링크로 보내기 · 도안을 파일로 받기 · 인쇄 (작품 「저장」과 헷갈리지 않게 이름을 나눔) */
 export function DownloadMenu({
   exporting,
   onExport,

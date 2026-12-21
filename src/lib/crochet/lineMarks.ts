@@ -3,7 +3,7 @@ import type { ParseWarning } from './types';
 import type { PatternReport, RoundStatus } from './validate';
 
 /**
- * 서술형 도안 입력란 왼쪽 «단 표시줄» — 줄마다 무엇이 적혔고 맞는지
+ * 서술형 도안 입력란 왼쪽 「단 표시줄」 — 줄마다 무엇이 적혔고 맞는지
  *  시작 줄 · 단 줄(콧수 ✓ / ⚠) · 메모 줄(📝) · 읽지 못한 줄(⚠) · 빈 줄
  */
 export interface LineMark {
@@ -64,7 +64,7 @@ export function lineAt(text: string, pos: number): number {
 const ROUND_HEAD_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
 
 /**
- * «+ 다음 단» — 마지막 단 줄을 본떠 번호만 하나 올린 줄
+ * 「+ 다음 단」 — 마지막 단 줄을 본떠 번호만 하나 올린 줄
  *  «6~7단: 한길긴뜨기 59 (60코)» → «8단: 한길긴뜨기 59 (60코)»
  *  단이 없으면 «1단: »
  */

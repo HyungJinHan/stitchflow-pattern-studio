@@ -47,7 +47,7 @@ interface Props {
 
 /**
  * 수정 버전 업데이트를 알리는 위 가운데 토스트 (12-18 형진님): 폭죽이 한 번 터지고, 6초 뒤 저절로 사라진다.
- * «자세히» 는 «새 소식» 창을 연다. 동작 줄이기를 켠 분에게는 폭죽 없이 (CSS 가 고른다).
+ * 「자세히」는 「새 소식」 창을 연다. 동작 줄이기를 켠 분에게는 폭죽 없이 (CSS 가 고른다).
  */
 export function UpdateToast({ open, onMore, onClose }: Props) {
   const t = useTranslations('news');

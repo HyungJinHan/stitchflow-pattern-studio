@@ -53,7 +53,7 @@ interface Props {
   onKnitJump?: (i: number) => void;
   /** 커서가 있는 줄의 단 (parsed.rounds 순서) — 도식에서 그 단을 강조한다 */
   onCursorRound?: (r: number | null) => void;
-  /** «크게 쓰기» — 화면 반은 글, 반은 도식 */
+  /** 「크게 쓰기」 — 화면 반은 글, 반은 도식 */
   wide?: boolean;
   onWide?: (v: boolean) => void;
   /** «반복 줄여 쓰기» 로 바뀔 줄 수 — 0 이면 칩을 숨긴다 */
@@ -61,7 +61,7 @@ interface Props {
   onCompact?: () => void;
   /** 시작 방법 줄을 여기에 보일지 (크게 쓰기 — 파츠 칸이 없을 때) */
   showStart?: boolean;
-  /** 이 도안에서 쓴 코 («넣기» 의 코 이름) */
+  /** 이 도안에서 쓴 코 (「넣기」의 코 이름) */
   used?: StitchId[];
   /** 빈 도안의 시작 카드 — 프리셋 적용 */
   onPreset?: (key: string) => void;
@@ -142,7 +142,7 @@ export function PatternEditor({ text, onChange, report, warnings, english = fals
     replaceRange(value, cut, cut, lead + code, label);
   };
 
-  /** «+ 다음 단» — 마지막 단을 본떠 맨 끝에 한 줄 (번호만 하나 올림) */
+  /** 「+ 다음 단」 — 마지막 단을 본떠 맨 끝에 한 줄 (번호만 하나 올림) */
   const addNextRound = () => {
     const ta = ref.current;
     const value = ta?.value ?? text;
@@ -168,7 +168,7 @@ export function PatternEditor({ text, onChange, report, warnings, english = fals
   insertRef.current = knitting ? () => {} : insert;
   useEffect(() => onInsertStitch((sym) => insertRef.current(`${stitchWord({ sym })} `)), []);
 
-  /** 기호 보기에서 줄을 누르면 «글자» 보기의 그 줄 끝으로 */
+  /** 기호 보기에서 줄을 누르면 「글자」 보기의 그 줄 끝으로 */
   const editLine = (line: number) => {
     setView('text');
     requestAnimationFrame(() => {

@@ -25,7 +25,7 @@ const themeScript = `try{var t=localStorage.getItem('stitchflow:theme');if(!t&&m
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   return (
-    // 소개 화면은 «체험해 보기 ↓» 를 부드럽게 내려가도록 smooth — 화면 이동(뒤로 가기 등) 때는 Next.js 가 끈다
+    // 소개 화면은 「체험해 보기 ↓」를 부드럽게 내려가도록 smooth — 화면 이동(뒤로 가기 등) 때는 Next.js 가 끈다
     <html lang={locale} suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

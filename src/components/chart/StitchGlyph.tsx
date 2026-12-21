@@ -535,7 +535,7 @@ export function CustomPartGlyph({ part, color = 'currentColor', ws = 1, k = 1 }:
 
 /**
  * 내 기호 — 조각을 붙인 모양 또는 원 안 글자. 좌표는 기호 칸(30×30, h=18) 기준이라 h 에 맞춰 늘린다.
- * 목록 · 작품에서 모두 지워져 모양을 모르면 «?» 를 그린다.
+ * 목록 · 작품에서 모두 지워져 모양을 모르면 「?」를 그린다.
  */
 export function CustomGlyph({ symbol, h = 18, color = 'currentColor', ws = 1 }: { symbol: CustomSymbol | null; h?: number; color?: string; ws?: number }) {
   const k = h / 18;
