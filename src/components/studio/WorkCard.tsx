@@ -1,6 +1,6 @@
 'use client';
 
-import { Camera } from 'lucide-react';
+import { Camera, ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -25,10 +25,7 @@ export function WorkCard({ project, onOpen, onShowcase }: { project: Project; on
   return (
     <section className={panel.section}>
       <button type="button" className={styles.workHead} aria-expanded={open} aria-controls="work-card-body" onClick={() => setOpen(!open)}>
-        <span className={styles.workCaret} aria-hidden>
-          ▸
-        </span>
-        <span>{t('title')}</span>
+        <b className={styles.workTitle}>{t('title')}</b>
         {!open && (
           <span className={styles.workPeek}>
             <span className={styles.workPeekThumb}>
@@ -38,6 +35,9 @@ export function WorkCard({ project, onOpen, onShowcase }: { project: Project; on
             {t(src ? 'peekPhoto' : 'peekNoPhoto')} · {t(shown ? 'peekShopOn' : 'peekShopOff')}
           </span>
         )}
+        <span className={styles.workToggle}>
+          {t(open ? 'fold' : 'unfold')} <ChevronDown className={styles.workChevron} aria-hidden />
+        </span>
       </button>
       {open && (
       <div id="work-card-body">
