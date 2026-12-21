@@ -7,6 +7,8 @@ describe('작품 정보', () => {
     expect(infoPeek({ yarn: '밀크코튼 · 아이보리', hook: '5호 (3.0mm)', size: '지름 10cm', memo: '메모' })).toBe('밀크코튼 · 5호 바늘 · 지름 10cm');
     expect(infoPeek({ hook: '코바늘 4mm' })).toBe('코바늘 4mm');
     expect(infoPeek({ size: '20cm' })).toBe('20cm');
+    expect(infoPeek({ yarn: '밀크코튼, 아이보리' })).toBe('밀크코튼');
+    expect(infoPeek({ yarn: '밀크코튼/아이보리' })).toBe('밀크코튼');
     expect(infoPeek(undefined)).toBe('');
   });
   it('빈 칸은 지우고, 모두 비면 없앤다', () => {
