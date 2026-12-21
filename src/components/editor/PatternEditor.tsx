@@ -37,6 +37,8 @@ interface Props {
   onRedo?: () => void;
   report: PatternReport;
   warnings: ParseWarning[];
+  /** 영어로 적은 줄을 읽었으면 상태줄에 알린다 */
+  english?: boolean;
   startLabel: string;
   /** 도안 아래 안내 (예: 다리 잇기의 다리 파트) */
   notes?: string[];
@@ -69,7 +71,7 @@ interface Props {
   mini?: boolean;
 }
 
-export function PatternEditor({ text, onChange, report, warnings, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo, mini = false, knit = null, onKnitJump }: Props) {
+export function PatternEditor({ text, onChange, report, warnings, english = false, startLabel, notes = [], guide: guideProp, onGuide, roundLines = [], onCursorRound, wide = false, onWide, compactCount = 0, onCompact, showStart = false, used = [], onPreset, shape = 'circle', onUndo, onRedo, mini = false, knit = null, onKnitJump }: Props) {
   const t = useTranslations('editor');
   const [ownGuide, setOwnGuide] = useState<GuideTopic | null>(null);
   const guide = guideProp !== undefined ? guideProp : ownGuide;
@@ -279,6 +281,7 @@ export function PatternEditor({ text, onChange, report, warnings, startLabel, no
         ) : (
           <span className={styles.stOk}>✓ {t('statusOk', { rounds: report.rounds.length, last: lastStitches(report) })}</span>
         )}
+        {english && report.rounds.length > 0 && <span className={styles.stMuted}>· {t('statusEnglish')}</span>}
         {curMsg && view === 'text' && (
           <span className={`${styles.stMsg} ${curMark?.status === 'error' ? styles.err : styles.warn}`} data-tip={curMark?.messages.join('\n')}>
             {curMark?.label ?? t('lineFallback', { n: (curLine ?? 0) + 1 })}: {curMsg}

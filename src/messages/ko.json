@@ -273,7 +273,8 @@
     },
     "secAuto": "자동으로 만들기",
     "autoInc": "늘림 단 만들기…",
-    "autoDec": "줄임 단 만들기…"
+    "autoDec": "줄임 단 만들기…",
+    "statusEnglish": "영어 도안으로 읽었어요"
   },
   "parts": {
     "foldMore": "+ {n}개 더 ▾",
@@ -621,7 +622,8 @@
       "symbol": "기호",
       "stitch": "코",
       "aliases": "이렇게 적어도 됩니다",
-      "count": "콧수"
+      "count": "콧수",
+      "english": "영어"
     },
     "fix": "고치는 법",
     "bad": "틀린 예",

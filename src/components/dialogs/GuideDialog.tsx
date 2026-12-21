@@ -7,6 +7,7 @@ import { StitchGlyph } from '@/components/chart/StitchGlyph';
 import { APP_CHAPTERS, APP_SECTIONS, GUIDE_CHAPTERS, GUIDE_SECTIONS, GUIDE_WARNINGS, type GuideChapter, type GuideSection } from '@/lib/crochet/guide';
 import { Compass } from 'lucide-react';
 import { STITCHES, STITCH_GROUPS, aliasesOf, glyphHeight } from '@/lib/crochet/stitches';
+import { englishName } from '@/lib/crochet/english';
 import type { StitchId } from '@/lib/crochet/types';
 import { Dialog } from './Dialog';
 import styles from './GuideDialog.module.css';
@@ -282,7 +283,7 @@ function Stitches() {
   return (
     <section id="guide-stitches" className={styles.section}>
       <h3>코 이름</h3>
-      <Callout icon="💡">아래 이름 중 아무거나 쓰면 됩니다. 띄어쓰기는 상관없습니다.</Callout>
+      <Callout icon="💡">아래 이름 중 아무거나 쓰면 됩니다. 띄어쓰기는 상관없습니다. 영어 도안은 «영어» 칸의 약자(sc · inc · sc2tog …)와 Rnd · MR · BLO 를 그대로 읽습니다.</Callout>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -290,6 +291,7 @@ function Stitches() {
               <th>{tg('th.symbol')}</th>
               <th>{tg('th.stitch')}</th>
               <th>{tg('th.aliases')}</th>
+              <th>{tg('th.english')}</th>
               <th>{tg('th.count')}</th>
             </tr>
           </thead>
@@ -297,7 +299,7 @@ function Stitches() {
             {STITCH_GROUPS.map((g) => (
               <Fragment key={g.id}>
                 <tr className={styles.groupRow}>
-                  <th colSpan={4}>{g.title}</th>
+                  <th colSpan={5}>{g.title}</th>
                 </tr>
                 {g.syms.map((sym) => (
                   <tr key={sym}>
@@ -308,9 +310,10 @@ function Stitches() {
                     </td>
                     <td className={styles.name}>{STITCHES[sym].name}</td>
                     <td className={styles.aliases}>
-                      {aliasesOf(sym).join(' · ')}
+                      {aliasesOf(sym).filter((a) => !/^[a-z]+$/.test(a)).join(' · ')}
                       {sym === 'sc' && ' · (이랑뜨기 = 뒷이랑 짧은뜨기)'}
                     </td>
+                    <td className={styles.english}>{englishName(sym) ?? ''}</td>
                     <td className={styles.count}>{countNote(sym)}</td>
                   </tr>
                 ))}

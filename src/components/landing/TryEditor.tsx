@@ -115,6 +115,7 @@ export function TryEditor() {
             onRedo={history.redo}
             report={report}
             warnings={parsed.warnings}
+              english={parsed.english}
             startLabel={startLabel(parsed, part)}
             roundLines={roundLines}
             onCursorRound={setFocusRound}
