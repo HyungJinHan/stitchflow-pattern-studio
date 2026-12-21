@@ -37,6 +37,8 @@
   background: transparent;
   text-align: left;
   line-height: 1.35;
+  /* 한글을 글자 중간에서 끊지 않는다 — «「뜨는 중」 모 / 드» 처럼 잘리지 않고 띄어쓰기에서만 줄을 바꾼다 */
+  word-break: keep-all;
   cursor: pointer;
 }
 .tocChapter {
