@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronDown } from 'lucide-react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { useStoredState } from '@/hooks/useStoredState';
@@ -33,8 +34,24 @@ export function InfoCard({
 }) {
   const t = useTranslations('info');
   const [open, setOpen] = useStoredState(FOLD_KEY, false, (raw) => (raw === '0' ? false : raw === '1' ? true : undefined), (v) => (v ? '1' : '0'));
-  const v = info ?? {};
-  const set = (k: Key, value: string) => onChange(cleanInfo({ ...v, [k]: value }));
+  // 입력은 이 칸의 상태로 바로 그리고, 작품(편집기 전체)에는 급하지 않은 갱신으로 넘긴다.
+  // 작품 정보를 바꿀 때마다 도식 · 도안 칸까지 다시 그려져 한 글자에 수백 ms 걸리던 것을 타자와 떼어 놓는다.
+  const [draft, setDraft] = useState(info);
+  const sent = useRef(info);
+  useEffect(() => {
+    // 되돌리기 · 다른 작품 열기처럼 밖에서 바뀐 값만 받아 온다 (내가 보낸 값이 돌아온 것은 무시)
+    if (info !== sent.current) {
+      sent.current = info;
+      setDraft(info);
+    }
+  }, [info]);
+  const v = draft ?? {};
+  const set = (k: Key, value: string) => {
+    const next = cleanInfo({ ...v, [k]: value });
+    setDraft(next);
+    sent.current = next;
+    startTransition(() => onChange(next));
+  };
   const field = (k: Key, max = 100, cls = '') => (
     <Input
       id={`info-${k}`}
@@ -46,7 +63,7 @@ export function InfoCard({
       onChange={(e) => set(k, e.target.value)}
     />
   );
-  const peek = infoPeek(info);
+  const peek = infoPeek(draft);
 
   return (
     <section className={panel.section}>

@@ -117,8 +117,8 @@ export function ChartToolbar(p: Props) {
           <>{t.rich('paintHelp', {
               b: (c) => <b>{c}</b>,
               brush: () => <LineIcon e="🖌" />,
-              alt: () => <Keys keys={[mac ? '⌥' : 'Alt', '클릭']} />,
-              shift: () => <Keys keys={[mac ? '⇧' : 'Shift', '클릭']} />,
+              alt: () => <Keys keys={[mac ? '⌥' : 'Alt', '클릭']} className={styles.helpKeys} />,
+              shift: () => <Keys keys={[mac ? '⇧' : 'Shift', '클릭']} className={styles.helpKeys} />,
             })}</>
         ) : null}
       </div>

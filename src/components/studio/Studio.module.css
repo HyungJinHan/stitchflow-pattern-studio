@@ -247,6 +247,10 @@
   font-size: 11.5px;
   color: var(--muted);
 }
+/* 안내 줄 안의 키 상자 [Alt] + [클릭] — 글자 기준선에 맞추면 상자가 1.5px 처져 보여서 가운데를 글자 가운데에 맞춘다 */
+.helpKeys {
+  vertical-align: 0.12em;
+}
 /* «? 조작법» 버튼과 펼친 안내 (예전 늘 떠 있던 안내 줄) */
 .howtoWrap {
   display: contents;
