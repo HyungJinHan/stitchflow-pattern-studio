@@ -8,8 +8,9 @@ src/
 │  ├─ page.tsx             # 작품 목록
 │  ├─ projects/[id]/       # 작품 편집 화면
 │  ├─ login/ · account/    # 로그인 · 비밀번호 변경
+│  ├─ shop/                # 공방 사이트(monique.co.kr) — 첫 화면 · 작품 화면 · 404 · 오류, 낮 · 밤 모드
 │  └─ api/                 # projects · issues · health · config · auth
-├─ proxy.ts                # 접근 제어 (Next 16 의 middleware)
+├─ proxy.ts                # 접근 제어 · 공방 주소 나누기 (Next 16 의 middleware)
 ├─ components/
 │  ├─ studio/              # 편집 화면 조립 (Studio, Header, 도식 도구, 인쇄)
 │  ├─ editor/              # 파츠 · 서술형 도안 입력란 · 넣기 메뉴 · 기호 판

@@ -7,6 +7,8 @@
 
 🌐 **사이트**: https://stitch.monique.co.kr (로그인 후 사용)
 
+🧵 **공방 사이트**: https://monique.co.kr (모닉손뜨개 소개 · 작품 모음, 로그인 없이 누구나) · 같은 앱이 주소를 보고 공방 화면을 보여 줍니다
+
 ![뜨개노트 편집 화면: 왼쪽 서술형 도안, 오른쪽 기호 도안](docs/images/studio.png)
 
 전체 문서 목록은 [docs/](docs/README.md) 에 있습니다.
