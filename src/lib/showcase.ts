@@ -1,5 +1,6 @@
 import type { ProjectData } from '@/lib/crochet/types';
 import { photoVersion } from '@/lib/photo';
+import { parseLooseDate } from './workDate';
 
 /**
  * 공방 사이트(monique.co.kr)에 보이기 — 작품마다 켜고 끈다.
@@ -22,6 +23,8 @@ export interface ShowcaseItem {
   /** 사진 주소 버전 (?v=) */
   version: string;
   updatedAt: string;
+  /** 작품 정보 「다 뜬 날」 (적은 그대로, 안 적었으면 없음) */
+  finished?: string;
 }
 
 type Stored = ProjectData & { showcase?: Showcase };
@@ -41,7 +44,7 @@ export function keepShowcase(data: ProjectData, showcase: Showcase | null): Proj
 export function toShowcaseItem(r: { id: string; title: string; data: ProjectData; photo: string | null; updatedAt: string }): ShowcaseItem | null {
   const s = (r.data as Stored).showcase;
   if (!s?.on || !r.photo) return null;
-  return { id: r.id, title: r.title, intro: s.intro, version: photoVersion(r.photo), updatedAt: r.updatedAt };
+  return { id: r.id, title: r.title, intro: s.intro, version: photoVersion(r.photo), updatedAt: r.updatedAt, ...(r.data.info?.finished ? { finished: r.data.info.finished } : {}) };
 }
 
 /** 공방 사이트용 사진 주소 (로그인 없이 열린다) */
@@ -79,4 +82,25 @@ export function stripJpegMeta(bytes: Uint8Array): Uint8Array {
     at += b.length;
   }
   return merged;
+}
+
+/** 작품 주소 앞 번호 — 작품 id 앞 8자리 (이름을 고쳐도 이 번호로 같은 작품을 찾는다) */
+export const workKey = (id: string) => id.slice(0, 8);
+
+/** 작품 이름을 주소 뒤 글로 — 한글 · 영문 · 숫자만 남기고 띄어쓰기는 «-» («곰돌이 인형 (S)» → «곰돌이-인형-s») */
+export function workSlug(title: string): string {
+  const s = title
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+  return s.slice(0, 60) || 'work';
+}
+
+/** 공방 사이트의 작품 한 장 주소 «/works/ab12cd34/곰돌이-인형» */
+export const workPath = (item: Pick<ShowcaseItem, 'id' | 'title'>) => `/works/${workKey(item.id)}/${workSlug(item.title)}`;
+
+/** 작품 이름표의 해 — 「다 뜬 날」을 적었으면 그 해, 없거나 못 읽으면 마지막으로 저장한 해 */
+export function workYear(item: Pick<ShowcaseItem, 'finished' | 'updatedAt'>): number {
+  const iso = parseLooseDate(item.finished);
+  return iso ? Number(iso.slice(0, 4)) : new Date(item.updatedAt).getFullYear();
 }
