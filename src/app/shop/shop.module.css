@@ -139,7 +139,8 @@
   grid-template-columns: 1.2fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: 14px;
-  height: 440px;
+  /* 첫 칸이 너무 길쭉하지 않게 (4:5 쯤) — 정사각형 · 가로 사진도 덜 잘린다 */
+  height: 360px;
 }
 .collage > :first-child {
   grid-row: span 2;
@@ -312,7 +313,7 @@
     font-size: 15.5px;
   }
   .collage {
-    height: 300px;
+    height: 260px;
   }
   .works {
     padding: 48px 0 56px;
