@@ -997,10 +997,29 @@
   .visit {
     padding: 48px 0;
   }
-  .makeGrid,
   .klass .inner {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+  /* 휴대폰: 여섯 칸을 두 줄씩 */
+  .makeGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .makeCard {
+    padding: 18px 16px;
+  }
+  .makeArt {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 10px;
+  }
+  .makeCard b {
+    font-size: 15px;
+  }
+  .makeCard p {
+    font-size: 13px;
+    line-height: 1.6;
   }
   .klass .inner {
     gap: 28px;
