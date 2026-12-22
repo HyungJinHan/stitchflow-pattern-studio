@@ -6,6 +6,7 @@ import { ShopPhoto } from './ShopPhoto';
 import { ShopWorks } from './ShopWorks';
 import { HeroDeco } from './ShopDeco';
 import { StoryArt } from './StoryArt';
+import { ShopClass, ShopMake, ShopVisit } from './ShopSections';
 import { ShopFooter, ShopNav } from './ShopChrome';
 import styles from './shop.module.css';
 
@@ -53,7 +54,17 @@ function Tile({ item, tone, className }: { item?: ShowcaseItem; tone: string; cl
 export default async function ShopPage() {
   const works = await getRepository().listShowcase();
   // 검색엔진이 «공방 이름 · 주소 · 인스타그램» 을 한 곳의 정보로 묶어 보게 하는 구조화 데이터
-  const ld = { '@context': 'https://schema.org', '@type': 'Organization', name: SHOP.name, url: SHOP.url, logo: `${SHOP.url}/brand/monic.png`, description: DESCRIPTION, sameAs: [SHOP.instagram] };
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    name: SHOP.name,
+    url: SHOP.url,
+    logo: `${SHOP.url}/brand/monic.png`,
+    image: `${SHOP.url}/brand/monic.png`,
+    description: DESCRIPTION,
+    sameAs: [SHOP.instagram],
+    address: { '@type': 'PostalAddress', addressCountry: 'KR', addressRegion: SHOP.address.region, addressLocality: SHOP.address.locality, streetAddress: SHOP.address.street },
+  };
   return (
     <div className={styles.page} id="top">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
@@ -112,6 +123,9 @@ export default async function ShopPage() {
         </div>
       </section>
 
+      <ShopMake />
+      <ShopClass />
+
       <section className={styles.story} id="story">
         {/* 왼쪽 그림 «실 한 타래에서 작품 하나까지» · 오른쪽 글 */}
         <div className={styles.inner}>
@@ -120,10 +134,11 @@ export default async function ShopPage() {
             <div className={styles.kicker}>공방 이야기</div>
             <h2 className={styles.storyTitle}>실 한 타래에서 시작해요</h2>
             <p>{SHOP.name}는 코바늘로 생활 소품을 뜨는 작은 공방이에요. 실을 고르고, 도안을 정리하고, 한 단씩 떠 올리는 과정을 좋아해요.</p>
-            <p>작품 주문이나 궁금한 점은 인스타그램 메시지로 편하게 남겨 주세요.</p>
           </div>
         </div>
       </section>
+
+      <ShopVisit />
 
       <ShopFooter />
     </div>
