@@ -125,7 +125,10 @@ export function ShopVisit() {
                 지번 {locality} {jibun}
               </small>
             </address>
-            <p className={styles.visitNote}>자리를 비울 때가 있어요. 들르시기 전에 인스타그램 메시지로 먼저 알려 주세요.</p>
+            <p className={styles.visitNote}>
+              <span className={styles.dayOnly}>자리를 비울 때가 있어요. 들르시기 전에 인스타그램 메시지로 먼저 알려 주세요.</span>
+              <span className={styles.nightOnly}>공방 불은 꺼졌지만 메시지는 늘 열려 있어요. 아침에 확인하고 답장할게요.</span>
+            </p>
             <div className={styles.cta}>
               <a className={`${styles.btn} ${styles.line}`} href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noreferrer">
                 네이버 지도 ↗

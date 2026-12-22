@@ -16,15 +16,44 @@ function Ball({ className }: { className?: string }) {
   );
 }
 
-/** 첫 화면 꾸밈 — 사진 묶음 왼쪽 아래로 실타래가 굴러 들어오고, 실 한 가닥이 풀려 나간다 */
+/** 밤 첫 화면의 별 — [x, y, 반짝이는 때(초)] (사진 묶음 크기에 맞춰 늘어나는 좌표) */
+const STARS: [number, number, number][] = [
+  [30, 22, 0],
+  [150, 10, 0.8],
+  [255, 60, 1.6],
+  [340, 18, 0.4],
+  [70, 250, 1.2],
+  [300, 290, 2],
+  [205, 165, 0.6],
+];
+const star = ([x, y]: [number, number, number]) =>
+  `M${x} ${y - 6} L${x + 1.6} ${y - 1.6} L${x + 6} ${y} L${x + 1.6} ${y + 1.6} L${x} ${y + 6} L${x - 1.6} ${y + 1.6} L${x - 6} ${y} L${x - 1.6} ${y - 1.6} Z`;
+
+/**
+ * 첫 화면 꾸밈.
+ * 낮: 실타래가 사진 칸 아래를 따라 왼쪽으로 굴러가고, 지나온 자리에 실이 같은 빠르기로 풀려 남는다.
+ * 밤: 실타래가 크림색 «달» 이 되어 실에 매달려 천천히 흔들리고, 둘레에 별이 반짝인다.
+ */
 export function HeroDeco() {
   return (
     <>
-      <svg className={styles.thread} viewBox="0 0 620 120" aria-hidden>
-        <path d="M610 40 C 540 110, 470 10, 400 70 S 260 120, 200 60 S 80 20, 10 95" />
+      <svg className={`${styles.thread} ${styles.dayOnly}`} viewBox="0 0 440 80" preserveAspectRatio="none" aria-hidden>
+        <path pathLength={1} d="M440 30 C 370 80, 300 0, 220 50 S 90 80, 4 20" />
       </svg>
-      <svg className={styles.yarn} viewBox="0 0 100 100" aria-hidden>
+      <svg className={`${styles.yarn} ${styles.dayOnly}`} viewBox="0 0 100 100" aria-hidden>
         <Ball />
+      </svg>
+      <svg className={`${styles.stars} ${styles.nightOnly}`} viewBox="0 0 360 312" preserveAspectRatio="none" aria-hidden>
+        {STARS.map((s) => (
+          <path key={`${s[0]}-${s[1]}`} className={styles.star} style={{ animationDelay: `${s[2]}s` }} d={star(s)} />
+        ))}
+      </svg>
+      <svg className={`${styles.moon} ${styles.nightOnly}`} viewBox="0 0 110 230" aria-hidden>
+        <line x1="55" y1="0" x2="55" y2="125" />
+        <circle className={styles.moonGlow} cx="55" cy="170" r="60" />
+        <g transform="translate(10 125) scale(0.9)">
+          <Ball />
+        </g>
       </svg>
     </>
   );
