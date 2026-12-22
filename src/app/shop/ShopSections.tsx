@@ -2,40 +2,81 @@ import { MapPin } from 'lucide-react';
 import { SHOP } from '@/lib/site';
 import styles from './shop.module.css';
 
-/** 만드는 것 — 공방이 뜨는 것 세 가지. 그림은 실타래와 같은 테라코타 선 그림 */
+/** 만드는 것 — 공방이 뜨는 것 여섯 가지 (플리마켓 부스 사진 기준). 그림은 실타래와 같은 테라코타 선 그림 */
 const MAKES = [
-  {
-    key: 'doll',
-    title: '인형 · 키링',
-    text: '손바닥만 한 인형과 가방에 다는 키링을 떠요. 선물로도 좋아요.',
-    art: (
-      <>
-        <circle cx="16" cy="15" r="6" />
-        <circle cx="32" cy="15" r="6" />
-        <circle cx="24" cy="26" r="13" />
-        <circle cx="19.5" cy="25" r="1.2" className={styles.makeDot} />
-        <circle cx="28.5" cy="25" r="1.2" className={styles.makeDot} />
-        <path d="M21 31 q 3 2.4 6 0" />
-      </>
-    ),
-  },
   {
     key: 'bag',
     title: '가방',
-    text: '장보기 · 산책에 가볍게 드는 손뜨개 가방이에요.',
+    text: '네트백 · 숄더백 · 토트백. 장보기와 산책에 가볍게 들어요.',
     art: (
       <>
         <path d="M15 18 C 15 6, 33 6, 33 18" />
         <rect x="9" y="17" width="30" height="24" rx="5" />
-        <path d="M15 25 l4 4 M19 25 l-4 4 M22 25 l4 4 M26 25 l-4 4 M29 25 l4 4 M33 25 l-4 4" className={styles.makeThin} />
-        <path d="M15 32 l4 4 M19 32 l-4 4 M22 32 l4 4 M26 32 l-4 4 M29 32 l4 4 M33 32 l-4 4" className={styles.makeThin} />
+        <path d="M9 25 h30 M9 33 h30 M17 17 v24 M24 17 v24 M31 17 v24" className={styles.makeThin} />
+      </>
+    ),
+  },
+  {
+    key: 'blanket',
+    title: '담요 · 쿠션',
+    text: '조개무늬 · 지그재그 담요와 그래니 스퀘어 쿠션이에요.',
+    art: (
+      <>
+        <rect x="7" y="9" width="34" height="30" rx="4" />
+        <path d="M7 18 l5.7 -5 l5.7 5 l5.6 -5 l5.7 5 l5.6 -5 l5.7 5" className={styles.makeThin} />
+        <path d="M7 27 l5.7 -5 l5.7 5 l5.6 -5 l5.7 5 l5.6 -5 l5.7 5" className={styles.makeThin} />
+        <path d="M11 39 v4 M17 39 v4 M23 39 v4 M29 39 v4 M35 39 v4" className={styles.makeThin} />
+      </>
+    ),
+  },
+  {
+    key: 'hat',
+    title: '모자',
+    text: '햇볕 가리는 버킷햇과 끈 달린 보닛이에요.',
+    art: (
+      <>
+        <path d="M15 29 L17 15 C 18 9, 30 9, 31 15 L33 29" />
+        <path d="M6 33 C 12 26, 36 26, 42 33" />
+        <path d="M16 24 h16" className={styles.makeThin} />
+      </>
+    ),
+  },
+  {
+    key: 'doll',
+    title: '인형',
+    text: '토끼 · 곰처럼 손바닥만 한 인형이에요. 선물로도 좋아요.',
+    art: (
+      <>
+        <path d="M18 14 C 15 2, 21 2, 21 13 M30 14 C 33 2, 27 2, 27 13" />
+        <circle cx="24" cy="24" r="11" />
+        <circle cx="20" cy="23" r="1.2" className={styles.makeDot} />
+        <circle cx="28" cy="23" r="1.2" className={styles.makeDot} />
+        <path d="M22 28 q 2 1.6 4 0" />
+        <path d="M17 33 C 14 44, 34 44, 31 33" />
+      </>
+    ),
+  },
+  {
+    key: 'keyring',
+    title: '키링 · 작은 장식',
+    text: '가방에 다는 꽃 · 동물 키링과 머리핀이에요.',
+    art: (
+      <>
+        <circle cx="24" cy="8" r="4.5" />
+        <path d="M24 12.5 v8" className={styles.makeThin} />
+        <circle cx="24.0" cy="25.0" r="4.2" />
+        <circle cx="30.7" cy="29.8" r="4.2" />
+        <circle cx="28.1" cy="37.7" r="4.2" />
+        <circle cx="19.9" cy="37.7" r="4.2" />
+        <circle cx="17.3" cy="29.8" r="4.2" />
+        <circle cx="24" cy="32" r="2.6" className={styles.makeDot} />
       </>
     ),
   },
   {
     key: 'home',
-    title: '생활 소품',
-    text: '컵받침, 파우치처럼 집에서 자주 쓰는 작은 것들이에요.',
+    title: '수세미 · 생활 소품',
+    text: '매일 쓰는 주방 수세미와 컵받침, 머리끈이에요.',
     art: (
       <>
         <circle cx="24" cy="24" r="16" />

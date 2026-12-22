@@ -13,7 +13,7 @@ import styles from './shop.module.css';
 /** 스위치를 바꾸면 바로 보이도록 요청마다 그린다 (작품 수가 적어 가볍다) */
 export const dynamic = 'force-dynamic';
 
-const DESCRIPTION = '가방, 인형, 컵받침처럼 매일 손이 가는 것들을 코바늘로 뜨는 작은 공방이에요.';
+const DESCRIPTION = '가방, 담요, 인형처럼 오래 곁에 두는 것들을 코바늘로 뜨는 작은 공방이에요.';
 
 /**
  * 검색 노출 (네이버 · 구글) — 정식 주소는 monique.co.kr 하나. 링크 미리 보기 그림은 공방에 올린 첫 작품 사진,
@@ -81,7 +81,7 @@ export default async function ShopPage() {
               <br />
               만들어요
             </h1>
-            <p className={styles.lead}>가방, 인형, 컵받침처럼 매일 손이 가는 것들을 코바늘로 뜹니다. 새로 뜬 작품은 인스타그램에서 가장 먼저 보여 드려요.</p>
+            <p className={styles.lead}>가방, 담요, 인형처럼 오래 곁에 두는 것들을 코바늘로 떠요. 새로 뜬 작품은 인스타그램에서 가장 먼저 보여 드려요.</p>
             <div className={styles.cta}>
               <a className={`${styles.btn} ${styles.fill}`} href="#works">
                 작품 보기
