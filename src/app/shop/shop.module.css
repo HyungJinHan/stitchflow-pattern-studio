@@ -501,3 +501,142 @@
     font-size: 24px;
   }
 }
+
+/* 공방 화면을 여는 동안 (loading.tsx) */
+.loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 16px;
+}
+.loading span {
+  font-size: 14px;
+  color: var(--sub);
+  letter-spacing: 0.02em;
+}
+
+/* 꾸밈: 실타래와 풀리는 실 — 들어올 때 한 번 굴러오고 실이 그려진 뒤, 실타래만 아주 천천히 흔들린다 */
+.collage {
+  position: relative;
+}
+.yBody {
+  fill: #c9714f;
+}
+.yLine {
+  fill: none;
+  stroke: #9c4a2e;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.yarn {
+  position: absolute;
+  left: -46px;
+  bottom: -34px;
+  z-index: 2;
+  width: 118px;
+  height: 118px;
+  filter: drop-shadow(0 6px 10px rgba(80, 40, 20, 0.15));
+  animation: yarnRoll 1.6s cubic-bezier(0.3, 0.7, 0.3, 1) both, yarnBob 5s 1.6s ease-in-out infinite;
+}
+@keyframes yarnRoll {
+  from {
+    transform: translateX(120px) rotate(200deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes yarnBob {
+  50% {
+    transform: rotate(-6deg) translateY(-3px);
+  }
+}
+.thread {
+  position: absolute;
+  left: -560px;
+  bottom: -70px;
+  z-index: 1;
+  width: 620px;
+  height: 120px;
+  overflow: visible;
+  pointer-events: none;
+}
+.thread path {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  opacity: 0.75;
+  animation: threadDraw 2.4s 0.6s ease-out forwards;
+}
+@keyframes threadDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.loadYarn {
+  width: 96px;
+  height: 96px;
+  overflow: visible;
+}
+.loadBall {
+  transform-origin: 50px 50px;
+  transform: scale(0.78);
+  animation: loadSpin 2.4s linear infinite;
+}
+@keyframes loadSpin {
+  from {
+    transform: scale(0.78) rotate(0deg);
+  }
+  to {
+    transform: scale(0.78) rotate(360deg);
+  }
+}
+.loadWind {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 120;
+  animation: loadWind 2.4s ease-in-out infinite;
+}
+@keyframes loadWind {
+  0% {
+    stroke-dashoffset: 120;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@media (max-width: 760px) {
+  /* 사진 묶음이 글 아래로 내려가니 실타래는 오른쪽 위로, 풀린 실은 숨긴다 */
+  .yarn {
+    left: auto;
+    right: -8px;
+    top: -34px;
+    bottom: auto;
+    width: 80px;
+    height: 80px;
+  }
+  .thread {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yarn,
+  .thread path,
+  .loadBall,
+  .loadWind {
+    animation: none;
+  }
+  .thread path {
+    stroke-dashoffset: 0;
+  }
+}
