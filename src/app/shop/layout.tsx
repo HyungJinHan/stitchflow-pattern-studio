@@ -1,4 +1,8 @@
+import { Gowun_Batang } from 'next/font/google';
 import { SHOP } from '@/lib/site';
+
+/** 공방 사이트 제목 글꼴 — 부드러운 명조(고운바탕). 본문은 읽기 편한 고딕 그대로 */
+const title = Gowun_Batang({ weight: ['400', '700'], display: 'swap', variable: '--font-title', preload: false });
 
 /**
  * 구글 · 네이버 소유 확인 태그.
@@ -11,7 +15,9 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
     <>
       {google && <meta name="google-site-verification" content={google} />}
       {naver && <meta name="naver-site-verification" content={naver} />}
-      {children}
+      <div className={title.variable} style={{ display: 'contents' }}>
+        {children}
+      </div>
     </>
   );
 }
