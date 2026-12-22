@@ -106,13 +106,17 @@ export function StoryArt() {
         <path d="M52 192 c-6 -8 6 -12 0 -22" />
         <path d="M66 192 c-6 -8 6 -12 0 -22" style={{ animationDelay: '1.2s' }} />
       </g>
-      <g transform="translate(100 192)">
-        <path className={`${styles.nCat} ${styles.nTail}`} d="M6 38 C -10 40, -12 24, 0 22" />
-        <path className={styles.nCat} d="M4 42 C 0 12, 80 8, 86 36 C 88 44, 8 48, 4 42 Z" />
-        <path className={styles.nCat} d="M62 16 l3 -11 l8 9 l7 -9 l1 13" />
+      {/* 잠든 고양이 — 둥글게 웅크린 몸, 세모 귀, 감은 눈, 앞으로 감은 꼬리 */}
+      <g transform="translate(96 190)">
+        <path className={styles.nCat} d="M8 44 C 4 22, 30 12, 54 16 C 68 19, 74 30, 72 44 Z" />
+        <path className={styles.nCat} d="M59 22 L61 7 L70 16 Z" />
+        <path className={styles.nCat} d="M74 16 L83 6 L84 22 Z" />
+        <circle className={styles.nCat} cx="71" cy="28" r="14" />
+        <path className={styles.nFace} d="M63 29 q3 2.4 6 0 M74 29 q3 2.4 6 0 M70.5 34 l1 1 l1 -1" />
+        <path className={`${styles.nCat} ${styles.nTail}`} d="M10 42 C -2 46, 4 53, 22 50 L58 46 L58 42 L22 45 C 13 46, 9 45, 13 42 Z" />
       </g>
-      <text className={styles.nZ} x="186" y="188">z</text>
-      <text className={styles.nZ} x="198" y="174" style={{ animationDelay: '2s' }}>z</text>
+      <text className={styles.nZ} x="186" y="180">z</text>
+      <text className={styles.nZ} x="198" y="166" style={{ animationDelay: '2s' }}>z</text>
       <g transform="translate(206 196) scale(0.38)">
         <circle cx="50" cy="50" r="44" className={styles.yBody} />
         <g className={styles.yLine}>

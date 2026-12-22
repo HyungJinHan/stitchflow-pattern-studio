@@ -112,7 +112,8 @@
 .hero .inner {
   display: grid;
   grid-template-columns: 1fr 1.05fr;
-  gap: 56px;
+  /* 글과 사진 사이를 넓혀 실타래 · 달이 그 사이에 놓인다 (사진을 가리지 않게) */
+  gap: 120px;
   align-items: center;
   padding-top: 72px;
   padding-bottom: 80px;
@@ -133,6 +134,7 @@
 }
 .lead {
   margin: 0 0 30px;
+  word-break: keep-all;
   font-size: 17px;
   line-height: 1.8;
   color: var(--sub);
@@ -517,11 +519,11 @@
 }
 .yarn {
   position: absolute;
-  left: -46px;
-  bottom: -34px;
+  left: -105px;
+  bottom: 2px;
   z-index: 2;
-  width: 118px;
-  height: 118px;
+  width: 90px;
+  height: 90px;
   filter: drop-shadow(0 6px 10px rgba(80, 40, 20, 0.15));
   animation: yarnRollLeft 1.8s cubic-bezier(0.25, 0.6, 0.3, 1) both, yarnBob 5s 1.8s ease-in-out infinite;
 }
@@ -550,9 +552,9 @@
 }
 .thread {
   position: absolute;
-  left: 10px;
+  left: -60px;
   right: -10px;
-  bottom: -46px;
+  bottom: -30px;
   z-index: 1;
   height: 90px;
   overflow: visible;
@@ -612,13 +614,14 @@
 }
 @media (max-width: 760px) {
   /* 사진 묶음이 글 아래로 내려가니 실타래는 오른쪽 위로, 풀린 실은 숨긴다 */
+  /* 휴대폰: 사진 묶음이 글 아래로 내려가니, 실타래는 버튼과 사진 사이 오른쪽에 */
   .yarn {
     left: auto;
-    right: -8px;
-    top: -34px;
+    right: 4px;
+    top: -60px;
     bottom: auto;
-    width: 80px;
-    height: 80px;
+    width: 54px;
+    height: 54px;
     animation: yarnRoll 1.6s cubic-bezier(0.3, 0.7, 0.3, 1) both, yarnBob 5s 1.6s ease-in-out infinite;
   }
   .thread {
@@ -1059,11 +1062,12 @@
 /* 밤 첫 화면: 실타래가 크림색 «달» 이 되어 실에 매달려 흔들리고, 둘레에 별이 반짝인다 */
 .moon {
   position: absolute;
-  right: 40px;
-  top: -40px;
+  /* 글과 사진 사이에 매달아 작품 사진을 가리지 않는다 */
+  left: -103px;
+  top: -30px;
   z-index: 2;
-  width: 110px;
-  height: 230px;
+  width: 86px;
+  height: 180px;
   overflow: visible;
   transform-origin: 50% 0;
   animation: moonDrop 1.4s cubic-bezier(0.3, 0.7, 0.3, 1) both, moonSwing 5s 1.4s ease-in-out infinite;
@@ -1087,13 +1091,17 @@
     opacity: 1;
   }
 }
+/* 내려온 자리(0도)에서 그대로 이어 흔들린다 — 시작 각도가 0이 아니면 내려온 뒤 한 번 뚝 끊긴다 */
 @keyframes moonSwing {
   0%,
   100% {
-    transform: rotate(-4deg);
+    transform: rotate(0deg);
   }
-  50% {
+  25% {
     transform: rotate(4deg);
+  }
+  75% {
+    transform: rotate(-4deg);
   }
 }
 @keyframes moonGlow {
@@ -1103,9 +1111,11 @@
 }
 .stars {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: -120px;
   z-index: 1;
-  width: 100%;
+  width: 120px;
   height: 100%;
   overflow: visible;
   pointer-events: none;
@@ -1170,8 +1180,13 @@
   stroke: var(--yarnLine);
   stroke-width: 1.4;
 }
-.nTail {
+.nFace {
   fill: none;
+  stroke: var(--yarnLine);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.nTail {
   transform-box: fill-box;
   transform-origin: right center;
   animation: nTail 3s ease-in-out infinite;
@@ -1238,7 +1253,7 @@
 }
 @keyframes nTail {
   50% {
-    transform: rotate(12deg);
+    transform: rotate(-4deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1278,14 +1293,22 @@
 @media (max-width: 760px) {
   /* 휴대폰: 달은 작게, 오른쪽 위 칸에 */
   .moon {
-    right: 8px;
-    top: -30px;
-    width: 64px;
-    height: 134px;
+    left: auto;
+    right: 4px;
+    top: -116px;
+    width: 52px;
+    height: 109px;
+  }
+  .stars {
+    display: none;
   }
 }
-/* 밤: 빈 사진 칸의 실타래 표시도 어두운 바탕에서 보이게 */
-:global(html[data-shop='night']) .ball {
+/* 밤: 흰 바탕 그림(로고 · 빈 사진 칸 표시)을 뒤집고 screen 으로 겹쳐, 검게 된 바탕은 사라지고 선만 밝게 남게 */
+:global(html[data-shop='night']) .ball,
+:global(html[data-shop='night']) .logo img {
   filter: invert(1);
-  opacity: 0.45;
+  mix-blend-mode: screen;
+}
+:global(html[data-shop='night']) .ball {
+  opacity: 0.4;
 }

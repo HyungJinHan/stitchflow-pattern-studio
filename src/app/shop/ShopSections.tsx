@@ -85,8 +85,14 @@ export function ShopClass() {
       <div className={styles.inner}>
         <div>
           <div className={styles.kicker}>코바늘 클래스</div>
-          <h2>편한 날, 함께 떠요</h2>
-          <p className={styles.klassLead}>수업은 시간을 정해 두지 않아요. 메시지로 편한 날을 맞춰서 공방에서 함께 떠요.</p>
+          <h2>
+            <span className={styles.dayOnly}>편한 날, 함께 떠요</span>
+            <span className={styles.nightOnly}>내일, 함께 떠요</span>
+          </h2>
+          <p className={styles.klassLead}>
+            <span className={styles.dayOnly}>수업은 시간을 정해 두지 않아요. 메시지로 편한 날을 맞춰서 공방에서 함께 떠요.</span>
+            <span className={styles.nightOnly}>늦은 밤에 남긴 메시지도 괜찮아요. 아침에 확인하고 편한 날을 맞춰 드릴게요.</span>
+          </p>
           <a className={`${styles.btn} ${styles.fill}`} href={SHOP.instagram} target="_blank" rel="noreferrer">
             인스타그램으로 수업 문의 ↗
           </a>
