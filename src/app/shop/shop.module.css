@@ -1347,3 +1347,76 @@
 .collage:not([data-go]) .thread path {
   animation-play-state: paused;
 }
+
+/* 없는 주소 · 오류 화면 — 가운데에 그림과 안내 */
+.oops {
+  min-height: calc(100vh - 160px);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+  padding: 64px 24px;
+}
+.oops h1 {
+  margin: 4px 0 10px;
+  font-family: var(--font-title), serif;
+  font-size: 30px;
+  font-weight: 700;
+  word-break: keep-all;
+}
+.oopsText {
+  max-width: 400px;
+  color: var(--sub);
+  line-height: 1.75;
+  word-break: keep-all;
+}
+.oopsBtns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+.oopsBtns button {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.oopsArt {
+  width: 240px;
+  height: 140px;
+  margin-bottom: 18px;
+  overflow: visible;
+}
+.oopsThread {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.6;
+  opacity: 0.75;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: threadDraw 1.6s 0.2s ease-out forwards;
+}
+.oopsBall {
+  transform-origin: 50px 50px;
+  animation: yarnBob 4s ease-in-out infinite;
+}
+@media (max-width: 760px) {
+  .oops h1 {
+    font-size: 24px;
+  }
+  .oopsArt {
+    width: 200px;
+    height: 117px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oopsThread {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .oopsBall {
+    animation: none;
+  }
+}
