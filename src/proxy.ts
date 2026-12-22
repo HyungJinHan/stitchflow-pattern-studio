@@ -24,10 +24,7 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   // 공방 사이트: 첫 주소는 공방 화면, 사진만 함께 열고 나머지 주소는 뜨개노트(stitch.monique.co.kr)로 보낸다
   if (isShopHost(req.headers.get('host'))) {
-    // www 로 들어오면 정식 주소(monique.co.kr)로 — 검색에 주소가 둘로 나뉘지 않게
-    if (req.headers.get('host')?.toLowerCase().startsWith('www.')) {
-      return NextResponse.redirect(new URL(pathname + req.nextUrl.search, SHOP.url), 308);
-    }
+    // www ↔ 맨 주소 넘기기는 Vercel 도메인 설정에 맡긴다 (여기서도 넘기면 Vercel 의 반대 방향 넘기기와 끝없이 돈다)
     if (pathname === '/') {
       const url = req.nextUrl.clone();
       url.pathname = '/shop';
