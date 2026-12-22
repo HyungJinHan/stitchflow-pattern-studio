@@ -650,8 +650,7 @@
 .artHook,
 .artChain,
 .artSc,
-.artBag,
-.artLabel {
+.artBag {
   opacity: 0;
 }
 .artBall {
@@ -713,11 +712,6 @@
 .artHookTip {
   stroke-width: 4.4;
 }
-.artLabel {
-  font-size: 14px;
-  fill: var(--sub);
-  text-anchor: middle;
-}
 .artGo .artBall {
   animation: artRoll 1.4s cubic-bezier(0.3, 0.7, 0.3, 1) forwards, artSway 6s 1.4s ease-in-out infinite;
 }
@@ -736,15 +730,6 @@
 }
 .artGo .artHook {
   animation: artFade 0.5s 1.8s forwards, artBob 1.2s 2s ease-in-out 4, artRest 6s 7s ease-in-out infinite;
-}
-.artGo .artL1 {
-  animation: artFade 0.6s 1.2s forwards;
-}
-.artGo .artL2 {
-  animation: artFade 0.6s 2.4s forwards;
-}
-.artGo .artL3 {
-  animation: artFade 0.6s 7s forwards;
 }
 @keyframes artRoll {
   from {
@@ -813,8 +798,7 @@
   .artHook,
   .artChain,
   .artSc,
-  .artBag,
-  .artLabel {
+  .artBag {
     opacity: 1;
   }
   .artThread,

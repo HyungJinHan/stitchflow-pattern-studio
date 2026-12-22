@@ -82,15 +82,6 @@ export function StoryArt() {
           <path d="M106 204 C 92 250, 98 306, 124 350" />
         </g>
       </g>
-      <text className={`${styles.artLabel} ${styles.artL1}`} x="110" y="384">
-        실 한 타래
-      </text>
-      <text className={`${styles.artLabel} ${styles.artL2}`} x="230" y="344">
-        한 코씩
-      </text>
-      <text className={`${styles.artLabel} ${styles.artL3}`} x="389" y="344">
-        작품 하나
-      </text>
     </svg>
   );
 }
