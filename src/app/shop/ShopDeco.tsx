@@ -102,9 +102,12 @@ export function OopsArt({ kind }: { kind: 'lost' | 'tangled' }) {
     <svg className={styles.oopsArt} viewBox="0 0 240 140" aria-hidden>
       {kind === 'lost' ? (
         <>
-          <path className={styles.oopsThread} pathLength={1} d="M80 108 C 120 124, 150 96, 178 108 S 220 126, 236 104" />
+          {/* 실타래가 오른쪽에서 굴러 들어와 멈추고, 지나온 자리에 실이 남는다 (실은 끝에서부터 실타래 쪽으로 그려진다) */}
+          <path className={`${styles.oopsThread} ${styles.oopsTrail}`} pathLength={1} d="M80 108 C 120 124, 150 96, 178 108 S 220 126, 236 104" />
           <g transform="translate(30 50) scale(.68)">
-            <Ball className={styles.oopsBall} />
+            <g className={styles.oopsRoll}>
+              <Ball className={styles.oopsBall} />
+            </g>
           </g>
         </>
       ) : (

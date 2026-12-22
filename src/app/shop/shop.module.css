@@ -1402,6 +1402,31 @@
   transform-origin: 50px 50px;
   animation: yarnBob 4s ease-in-out infinite;
 }
+/* 404: 실타래가 오른쪽에서 굴러 들어온다 (실타래 그림 좌표로 약 170px) — 멈춘 뒤에 흔들리기 시작 */
+.oopsRoll {
+  transform-origin: 50px 50px;
+  animation: oopsRollIn 1.6s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+}
+@keyframes oopsRollIn {
+  from {
+    transform: translateX(250px) rotate(540deg);
+  }
+  to {
+    transform: none;
+  }
+}
+.oopsRoll .oopsBall {
+  animation-delay: 1.6s;
+}
+.oopsTrail {
+  stroke-dashoffset: -1;
+  animation: oopsTrail 1.6s cubic-bezier(0.25, 0.6, 0.3, 1) forwards;
+}
+@keyframes oopsTrail {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 @media (max-width: 760px) {
   .oops h1 {
     font-size: 24px;
@@ -1416,7 +1441,8 @@
     animation: none;
     stroke-dashoffset: 0;
   }
-  .oopsBall {
+  .oopsBall,
+  .oopsRoll {
     animation: none;
   }
 }
