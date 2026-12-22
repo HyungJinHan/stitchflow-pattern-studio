@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { apiTranslator } from '@/i18n/api';
 import { LOCALE_COOKIE } from '@/i18n/config';
-import { SHOP, SITE_URL } from '@/lib/site';
+import { isShopHost, SHOP, SITE_URL } from '@/lib/site';
 import { authDisabled, SESSION_COOKIE, sessionSecret, verifySession } from '@/lib/server/session';
 
 /**
@@ -19,13 +19,15 @@ const CHANGE_PASSWORD = ['/account/password', '/api/auth/password', '/api/auth/m
 
 const match = (list: string[], p: string) => list.some((x) => p === x || p.startsWith(`${x}/`));
 
-/** 공방 사이트 주소(monique.co.kr)로 들어왔는가 */
-const isShopHost = (host: string | null) => !!host && SHOP.hosts.includes(host.split(':')[0].toLowerCase());
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   // 공방 사이트: 첫 주소는 공방 화면, 사진만 함께 열고 나머지 주소는 뜨개노트(stitch.monique.co.kr)로 보낸다
   if (isShopHost(req.headers.get('host'))) {
+    // www 로 들어오면 정식 주소(monique.co.kr)로 — 검색에 주소가 둘로 나뉘지 않게
+    if (req.headers.get('host')?.toLowerCase().startsWith('www.')) {
+      return NextResponse.redirect(new URL(pathname + req.nextUrl.search, SHOP.url), 308);
+    }
     if (pathname === '/') {
       const url = req.nextUrl.clone();
       url.pathname = '/shop';
