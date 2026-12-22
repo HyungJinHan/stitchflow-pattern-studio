@@ -288,14 +288,6 @@
 .page .footer a:hover {
   color: var(--ink);
 }
-.tool {
-  margin-left: auto;
-}
-.page .tool a {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 
 @media (max-width: 760px) {
   .inner {
@@ -354,10 +346,6 @@
   .footer .inner {
     flex-wrap: wrap;
     gap: 10px 16px;
-  }
-  .tool {
-    margin-left: 0;
-    width: 100%;
   }
 }
 
@@ -804,5 +792,185 @@
   .artThread,
   .artHandle {
     stroke-dashoffset: 0;
+  }
+}
+
+/* 제목 글꼴 — 고운바탕 (layout.tsx 의 --font-title). 본문은 고딕 그대로 */
+.page h1,
+.page h2 {
+  font-family: var(--font-title), 'Noto Serif KR', serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* 만드는 것 */
+.make {
+  padding: 72px 0;
+  scroll-margin-top: 68px;
+}
+.makeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.makeCard {
+  padding: 28px 26px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.makeArt {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.makeDot {
+  fill: var(--brand);
+  stroke: none;
+}
+.makeThin {
+  stroke-width: 1.6;
+}
+.makeDash {
+  stroke-width: 1.6;
+  stroke-dasharray: 2.5 3;
+}
+.makeCard b {
+  display: block;
+  font-size: 17px;
+}
+.makeCard p {
+  margin: 8px 0 0;
+  color: var(--sub);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+/* 코바늘 클래스 */
+.klass {
+  padding: 72px 0;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 68px;
+}
+.klass .inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: center;
+}
+.klassLead {
+  margin: 14px 0 26px;
+  color: var(--sub);
+  font-size: 16px;
+  line-height: 1.85;
+}
+.steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+}
+.stepNo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.steps b {
+  font-size: 15.5px;
+}
+.steps p {
+  margin: 4px 0 0;
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+/* 오시는 길 */
+.visit {
+  padding: 72px 0 80px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 68px;
+}
+.visitCard {
+  display: flex;
+  gap: 18px;
+  margin-top: 24px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+}
+.visitPin {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--brand);
+}
+.visitAddr {
+  font-style: normal;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.visitAddr small {
+  display: block;
+  margin-top: 2px;
+  color: var(--sub);
+  font-size: 13.5px;
+  font-weight: 400;
+}
+.visitNote {
+  margin: 8px 0 20px;
+  color: var(--sub);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+  .make,
+  .klass,
+  .visit {
+    padding: 48px 0;
+  }
+  .makeGrid,
+  .klass .inner {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .klass .inner {
+    gap: 28px;
+  }
+  .visitCard {
+    padding: 22px 18px;
+  }
+  .visitAddr {
+    font-size: 17px;
+  }
+  .visitCard .cta {
+    flex-wrap: wrap;
   }
 }

@@ -1,4 +1,4 @@
-import { SHOP, SITE_URL } from '@/lib/site';
+import { SHOP } from '@/lib/site';
 import styles from './shop.module.css';
 
 /**
@@ -18,7 +18,9 @@ export function ShopNav({ home = '' }: { home?: '' | '/' }) {
         </a>
         <div className={styles.links}>
           <a href={`${home}#works`}>작품</a>
+          <a href={`${home}#class`}>클래스</a>
           <a href={`${home}#story`}>공방 이야기</a>
+          <a href={`${home}#visit`}>오시는 길</a>
         </div>
         <a className={`${styles.btn} ${styles.line}`} href={SHOP.instagram} target="_blank" rel="noreferrer">
           인스타그램 ↗
@@ -42,13 +44,6 @@ export function ShopFooter() {
         <a href={SHOP.instagram} target="_blank" rel="noreferrer">
           문의하기 (인스타그램 메시지)
         </a>
-        <span className={styles.tool}>
-          도안은{' '}
-          <a href={SITE_URL} target="_blank" rel="noreferrer">
-            뜨개노트
-          </a>
-          로 정리해요
-        </span>
       </div>
     </footer>
   );
