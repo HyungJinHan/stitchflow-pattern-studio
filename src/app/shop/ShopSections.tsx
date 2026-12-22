@@ -76,7 +76,7 @@ export function ShopMake() {
 const STEPS = [
   { title: '메시지로 문의', text: '인스타그램 메시지로 뜨고 싶은 것과 편한 날을 알려 주세요.' },
   { title: '날짜 맞추기', text: '공방 일정과 맞춰 수업 날을 정해요.' },
-  { title: '공방에서 함께 뜨기', text: '실과 바늘은 공방에 있어요. 처음 코바늘을 잡는 분도 괜찮아요.' },
+  { title: '공방에서 함께 뜨기', text: '실과 바늘은 공방에서 골라 쓸 수 있어요. 재료비는 수업료와 따로예요. 처음 코바늘을 잡는 분도 괜찮아요.' },
 ];
 
 export function ShopClass() {
