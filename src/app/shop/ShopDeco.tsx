@@ -1,3 +1,6 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
 import styles from './shop.module.css';
 
 /** 실타래 그림 (첫 화면 · 로딩 표시가 같이 쓴다) */
@@ -35,9 +38,29 @@ const star = ([x, y]: [number, number, number]) =>
  * 밤: 실타래가 크림색 «달» 이 되어 실에 매달려 천천히 흔들리고, 둘레에 별이 반짝인다.
  */
 export function HeroDeco() {
+  // 실이 지나갈 자리가 화면에 다 보일 때 실타래가 구르기 시작한다 — 휴대폰은 그 자리가 첫 화면 아래에 있어, 바로 굴리면 내려왔을 땐 이미 끝나 있다
+  const mark = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const strip = mark.current;
+    const box = strip?.parentElement;
+    if (!strip || !box) return;
+    const go = () => box.setAttribute('data-go', '');
+    if (typeof IntersectionObserver === 'undefined') return go();
+    const io = new IntersectionObserver(
+      (es) => {
+        if (es.some((e) => e.isIntersecting)) {
+          go();
+          io.disconnect();
+        }
+      },
+      { threshold: 0.95 },
+    );
+    io.observe(strip);
+    return () => io.disconnect();
+  }, []);
   return (
     <>
-      <svg className={`${styles.thread} ${styles.dayOnly}`} viewBox="0 0 440 80" preserveAspectRatio="none" aria-hidden>
+      <svg ref={mark} className={`${styles.thread} ${styles.dayOnly}`} viewBox="0 0 440 80" preserveAspectRatio="none" aria-hidden>
         <path pathLength={1} d="M440 50 C 370 80, 300 40, 220 62 S 90 80, 4 46" />
       </svg>
       <svg className={`${styles.yarn} ${styles.dayOnly}`} viewBox="0 0 100 100" aria-hidden>
