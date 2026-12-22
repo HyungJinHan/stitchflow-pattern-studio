@@ -13,12 +13,11 @@ const DESCRIPTION = '가방, 인형, 컵받침처럼 매일 손이 가는 것들
 
 /**
  * 검색 노출 (네이버 · 구글) — 정식 주소는 monique.co.kr 하나. 링크 미리 보기 그림은 공방에 올린 첫 작품 사진,
- * 없으면 공방 로고. 소유 확인 태그는 SHOP.verification 에 값이 있을 때만 넣는다.
+ * 없으면 공방 로고. 소유 확인 태그는 layout.tsx (늘 <head> 에 들어가게 고정 metadata).
  */
 export async function generateMetadata(): Promise<Metadata> {
   const first = (await getRepository().listShowcase())[0];
   const image = first ? `${SHOP.url}${shopPhotoUrl(first, 'full')}` : `${SHOP.url}/brand/monic.png`;
-  const { google, naver } = SHOP.verification;
   return {
     metadataBase: new URL(SHOP.url),
     title: `${SHOP.name} · 코바늘 손뜨개 공방`,
@@ -29,7 +28,6 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { title: `${SHOP.name} · 코바늘 손뜨개 공방`, description: DESCRIPTION, url: '/', siteName: SHOP.name, locale: 'ko_KR', type: 'website', images: [image] },
     twitter: { card: 'summary_large_image', title: SHOP.name, description: DESCRIPTION, images: [image] },
     icons: { icon: '/brand/monic.png' },
-    verification: { ...(google && { google }), ...(naver && { other: { 'naver-site-verification': naver } }) },
   };
 }
 
