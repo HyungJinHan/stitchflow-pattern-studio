@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { getRepository } from '@/lib/server/repository';
-import { SHOP, SITE_URL } from '@/lib/site';
+import { SHOP } from '@/lib/site';
 import { shopPhotoUrl, type ShowcaseItem } from '@/lib/showcase';
 import { ShopPhoto } from './ShopPhoto';
 import { ShopWorks } from './ShopWorks';
+import { ShopFooter, ShopNav } from './ShopChrome';
 import styles from './shop.module.css';
 
 /** 스위치를 바꾸면 바로 보이도록 요청마다 그린다 (작품 수가 적어 가볍다) */
@@ -49,30 +50,12 @@ function Tile({ item, tone, className }: { item?: ShowcaseItem; tone: string; cl
 
 export default async function ShopPage() {
   const works = await getRepository().listShowcase();
-  const year = new Date().getFullYear();
   // 검색엔진이 «공방 이름 · 주소 · 인스타그램» 을 한 곳의 정보로 묶어 보게 하는 구조화 데이터
   const ld = { '@context': 'https://schema.org', '@type': 'Organization', name: SHOP.name, url: SHOP.url, logo: `${SHOP.url}/brand/monic.png`, description: DESCRIPTION, sameAs: [SHOP.instagram] };
   return (
     <div className={styles.page} id="top">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
-      <nav className={styles.nav}>
-        <div className={styles.inner}>
-          <a className={styles.logo} href="#top">
-            <i>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/monic.png" alt="" />
-            </i>
-            {SHOP.name}
-          </a>
-          <div className={styles.links}>
-            <a href="#works">작품</a>
-            <a href="#story">공방 이야기</a>
-          </div>
-          <a className={`${styles.btn} ${styles.line}`} href={SHOP.instagram} target="_blank" rel="noreferrer">
-            인스타그램 ↗
-          </a>
-        </div>
-      </nav>
+      <ShopNav />
 
       <header className={styles.hero}>
         <div className={styles.inner}>
@@ -110,7 +93,7 @@ export default async function ShopPage() {
               <div className={styles.kicker}>작품 모음</div>
               <h2>최근에 뜬 작품</h2>
             </div>
-            {works.length > 0 && <p>사진을 누르면 크게 볼 수 있어요</p>}
+            {works.length > 0 && <p>사진을 누르면 작품을 크게 볼 수 있어요</p>}
           </div>
           {works.length > 0 ? (
             <ShopWorks works={works} />
@@ -139,26 +122,7 @@ export default async function ShopPage() {
         </div>
       </section>
 
-      <footer className={styles.footer}>
-        <div className={styles.inner}>
-          <span>
-            © {year} {SHOP.name}
-          </span>
-          <a href={SHOP.instagram} target="_blank" rel="noreferrer">
-            인스타그램 ↗
-          </a>
-          <a href={SHOP.instagram} target="_blank" rel="noreferrer">
-            문의하기 (인스타그램 메시지)
-          </a>
-          <span className={styles.tool}>
-            도안은{' '}
-            <a href={SITE_URL} target="_blank" rel="noreferrer">
-              뜨개노트
-            </a>
-            로 정리해요
-          </span>
-        </div>
-      </footer>
+      <ShopFooter />
     </div>
   );
 }
