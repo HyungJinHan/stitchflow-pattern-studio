@@ -7,13 +7,14 @@ import { ShopWorks } from './ShopWorks';
 import { HeroDeco } from './ShopDeco';
 import { StoryArt } from './StoryArt';
 import { ShopClass, ShopMake, ShopVisit } from './ShopSections';
-import { ShopFooter, ShopNav } from './ShopChrome';
+import { headers } from 'next/headers';
+import { ShopFooter, ShopNav, shopHome } from './ShopChrome';
 import styles from './shop.module.css';
 
 /** 스위치를 바꾸면 바로 보이도록 요청마다 그린다 (작품 수가 적어 가볍다) */
 export const dynamic = 'force-dynamic';
 
-const DESCRIPTION = '가방, 인형, 컵받침처럼 매일 손이 가는 것들을 코바늘로 뜨는 작은 공방이에요.';
+const DESCRIPTION = '가방, 담요, 인형처럼 오래 곁에 두는 것들을 코바늘로 뜨는 작은 공방이에요.';
 
 /**
  * 검색 노출 (네이버 · 구글) — 정식 주소는 monique.co.kr 하나. 링크 미리 보기 그림은 공방에 올린 첫 작품 사진,
@@ -53,6 +54,8 @@ function Tile({ item, tone, className }: { item?: ShowcaseItem; tone: string; cl
 
 export default async function ShopPage() {
   const works = await getRepository().listShowcase();
+  // 뜨개노트 주소(stitch.monique.co.kr · 로컬)에서 볼 때는 작품 주소 앞에 /shop
+  const base = shopHome((await headers()).get('host')) === '/' ? '' : '/shop';
   // 검색엔진이 «공방 이름 · 주소 · 인스타그램» 을 한 곳의 정보로 묶어 보게 하는 구조화 데이터
   const ld = {
     '@context': 'https://schema.org',
@@ -81,7 +84,7 @@ export default async function ShopPage() {
               <br />
               만들어요
             </h1>
-            <p className={styles.lead}>가방, 인형, 컵받침처럼 매일 손이 가는 것들을 코바늘로 뜹니다. 새로 뜬 작품은 인스타그램에서 가장 먼저 보여 드려요.</p>
+            <p className={styles.lead}>가방, 담요, 인형처럼 오래 곁에 두는 것들을 코바늘로 떠요. 새로 뜬 작품은 인스타그램에서 가장 먼저 보여 드려요.</p>
             <div className={styles.cta}>
               <a className={`${styles.btn} ${styles.fill}`} href="#works">
                 작품 보기
@@ -110,7 +113,7 @@ export default async function ShopPage() {
             {works.length > 0 && <p>사진을 누르면 작품을 크게 볼 수 있어요</p>}
           </div>
           {works.length > 0 ? (
-            <ShopWorks works={works} />
+            <ShopWorks works={works} base={base} />
           ) : (
             <p className={styles.empty}>
               곧 작품을 올릴게요. 새로 뜬 작품은{' '}
@@ -132,8 +135,11 @@ export default async function ShopPage() {
           <StoryArt />
           <div>
             <div className={styles.kicker}>공방 이야기</div>
-            <h2 className={styles.storyTitle}>실 한 타래에서 시작해요</h2>
-            <p>{SHOP.name}는 코바늘로 생활 소품을 뜨는 작은 공방이에요. 실을 고르고, 도안을 정리하고, 한 단씩 떠 올리는 과정을 좋아해요.</p>
+            <h2 className={styles.storyTitle}>
+              <span className={styles.dayOnly}>실 한 타래에서 시작해요</span>
+              <span className={styles.nightOnly}>불을 켜고, 한 단 더</span>
+            </h2>
+            <p>{SHOP.name}는 코바늘로 생활 소품을 뜨는 작은 공방이에요. 실을 고르고, 도안을 정리하고, 한 단씩 떠 올리는 과정을 좋아해요.<span className={styles.nightOnly}> 하루를 마치면 스탠드를 켜고 한 단씩 더 이어 떠요.</span></p>
           </div>
         </div>
       </section>

@@ -1,4 +1,4 @@
-/* 공방 사이트 (monique.co.kr) — 뜨개노트 화면 모드와 상관없이 늘 밝은 색 */
+/* 공방 사이트 (monique.co.kr) — 뜨개노트 화면 모드와 상관없이, 방문한 시간에 따라 낮(밝은 색) · 밤(따뜻한 어두운 색). 밤 색은 맨 아래 */
 .page {
   --bg: #fbf8f3;
   --paper: #ffffff;
@@ -6,6 +6,13 @@
   --sub: #7a6f66;
   --line: #e9e1d6;
   --brand: #b4583a;
+  --nav: rgba(251, 248, 243, 0.92);
+  --onBrand: #fff;
+  --yarn: #c9714f;
+  --yarnLine: #9c4a2e;
+  --bag: #f6e9df;
+  --bagLine: #e3c6b3;
+  --wood: #8a6a52;
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
@@ -33,7 +40,7 @@
   top: 0;
   z-index: 10;
   border-bottom: 1px solid var(--line);
-  background: rgba(251, 248, 243, 0.92);
+  background: var(--nav);
   backdrop-filter: blur(8px);
 }
 .nav .inner {
@@ -56,7 +63,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--line);
 }
 .logo img {
@@ -89,7 +96,7 @@
 }
 .page .fill {
   background: var(--brand);
-  color: #fff;
+  color: var(--onBrand);
 }
 .line {
   border: 1px solid var(--line);
@@ -105,7 +112,8 @@
 .hero .inner {
   display: grid;
   grid-template-columns: 1fr 1.05fr;
-  gap: 56px;
+  /* 글과 사진 사이를 넓혀 실타래 · 달이 그 사이에 놓인다 (사진을 가리지 않게) */
+  gap: 120px;
   align-items: center;
   padding-top: 72px;
   padding-bottom: 80px;
@@ -126,6 +134,7 @@
 }
 .lead {
   margin: 0 0 30px;
+  word-break: keep-all;
   font-size: 17px;
   line-height: 1.8;
   color: var(--sub);
@@ -139,7 +148,8 @@
   grid-template-columns: 1.2fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: 14px;
-  height: 440px;
+  /* 첫 칸이 너무 길쭉하지 않게 (4:5 쯤) — 정사각형 · 가로 사진도 덜 잘린다 */
+  height: 360px;
 }
 .collage > :first-child {
   grid-row: span 2;
@@ -303,7 +313,8 @@
     grid-template-columns: 1fr;
     gap: 32px;
     padding-top: 40px;
-    padding-bottom: 48px;
+    /* 사진 아래로 구르는 실타래 자리 */
+    padding-bottom: 84px;
   }
   .hero h1 {
     font-size: 32px;
@@ -312,7 +323,7 @@
     font-size: 15.5px;
   }
   .collage {
-    height: 300px;
+    height: 260px;
   }
   .works {
     padding: 48px 0 56px;
@@ -498,24 +509,41 @@
   position: relative;
 }
 .yBody {
-  fill: #c9714f;
+  fill: var(--yarn);
 }
 .yLine {
   fill: none;
-  stroke: #9c4a2e;
+  stroke: var(--yarnLine);
   stroke-width: 2.4;
   stroke-linecap: round;
   opacity: 0.85;
 }
 .yarn {
   position: absolute;
-  left: -46px;
-  bottom: -34px;
+  left: -105px;
+  /* 실이 지나가는 바닥 높이에 내려앉게 (실과 같은 줄) */
+  bottom: -28px;
   z-index: 2;
-  width: 118px;
-  height: 118px;
+  width: 90px;
+  height: 90px;
   filter: drop-shadow(0 6px 10px rgba(80, 40, 20, 0.15));
-  animation: yarnRoll 1.6s cubic-bezier(0.3, 0.7, 0.3, 1) both, yarnBob 5s 1.6s ease-in-out infinite;
+  animation: yarnRollLeft 1.8s cubic-bezier(0.25, 0.6, 0.3, 1) both, yarnBob 5s 1.8s ease-in-out infinite;
+}
+@keyframes yarnRollRight {
+  from {
+    transform: translateX(-320px) rotate(-600deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes yarnRollLeft {
+  from {
+    transform: translateX(480px) rotate(600deg);
+  }
+  to {
+    transform: none;
+  }
 }
 @keyframes yarnRoll {
   from {
@@ -534,11 +562,12 @@
 }
 .thread {
   position: absolute;
-  left: -560px;
-  bottom: -70px;
+  left: -60px;
+  /* svg 는 left · right 만으로는 늘어나지 않아(기본 300px) 너비를 직접 준다 — 실 끝이 실타래에 닿게 */
+  width: calc(100% + 70px);
+  bottom: -30px;
   z-index: 1;
-  width: 620px;
-  height: 120px;
+  height: 90px;
   overflow: visible;
   pointer-events: none;
 }
@@ -547,10 +576,12 @@
   stroke: var(--brand);
   stroke-width: 2.6;
   stroke-linecap: round;
-  stroke-dasharray: 900;
-  stroke-dashoffset: 900;
+  /* non-scaling-stroke 를 쓰면 넓은 화면에서 실이 끝까지 그려지지 않는다 (점선 길이 계산이 달라짐) */
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
   opacity: 0.75;
-  animation: threadDraw 2.4s 0.6s ease-out forwards;
+  /* 실타래와 같은 빠르기로, 살짝 늦게 — 실타래가 지나간 자리에 실이 남는다 */
+  animation: threadDraw 1.8s 0.12s cubic-bezier(0.25, 0.6, 0.3, 1) forwards;
 }
 @keyframes threadDraw {
   to {
@@ -594,16 +625,22 @@
 }
 @media (max-width: 760px) {
   /* 사진 묶음이 글 아래로 내려가니 실타래는 오른쪽 위로, 풀린 실은 숨긴다 */
+  /* 휴대폰: 사진 묶음 아래를 따라 실타래가 오른쪽으로 구르고, 지나온 자리에 실이 남는다 */
   .yarn {
     left: auto;
-    right: -8px;
-    top: -34px;
-    bottom: auto;
-    width: 80px;
-    height: 80px;
+    right: 0;
+    bottom: -64px;
+    width: 50px;
+    height: 50px;
+    animation: yarnRollRight 1.8s cubic-bezier(0.25, 0.6, 0.3, 1) both, yarnBob 5s 1.8s ease-in-out infinite;
   }
+  /* 낮 실 그림을 좌우로 뒤집어, 왼쪽에서 시작해 오른쪽 실타래까지 그려지게 */
   .thread {
-    display: none;
+    left: 0;
+    width: calc(100% - 25px);
+    bottom: -58px;
+    height: 50px;
+    transform: scaleX(-1);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -626,12 +663,16 @@
   cursor: pointer;
   transition: opacity 0.4s;
 }
+.artWrap {
+  cursor: pointer;
+  transition: opacity 0.4s;
+}
 /* 누르면 0.4초 동안 사라졌다가 처음부터 다시 뜬다 */
 .artOut {
   opacity: 0;
 }
 .artShadow {
-  fill: #efe5d8;
+  fill: var(--line);
   opacity: 0.7;
 }
 .artBall,
@@ -647,7 +688,7 @@
 }
 .artBallLine {
   fill: none;
-  stroke: #9c4a2e;
+  stroke: var(--yarnLine);
   stroke-width: 3;
   stroke-linecap: round;
   opacity: 0.85;
@@ -670,8 +711,8 @@
   opacity: 0.85;
 }
 .artBag {
-  fill: #f6e9df;
-  stroke: #e3c6b3;
+  fill: var(--bag);
+  stroke: var(--bagLine);
   stroke-width: 2;
 }
 .artChain {
@@ -691,7 +732,7 @@
 .artHookBody,
 .artHookTip {
   fill: none;
-  stroke: #8a6a52;
+  stroke: var(--wood);
   stroke-linecap: round;
 }
 .artHookBody {
@@ -956,10 +997,29 @@
   .visit {
     padding: 48px 0;
   }
-  .makeGrid,
   .klass .inner {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+  /* 휴대폰: 여섯 칸을 두 줄씩 */
+  .makeGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .makeCard {
+    padding: 18px 16px;
+  }
+  .makeArt {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 10px;
+  }
+  .makeCard b {
+    font-size: 15px;
+  }
+  .makeCard p {
+    font-size: 13px;
+    line-height: 1.6;
   }
   .klass .inner {
     gap: 28px;
@@ -972,5 +1032,417 @@
   }
   .visitCard .cta {
     flex-wrap: wrap;
+  }
+}
+
+/* ── 밤 (저녁 7시 ~ 아침 7시, layout.tsx 의 시간 판단 · 위 메뉴 해 · 달 버튼) ── 차가운 검정 대신 짙은 갈색 바탕에 크림색 글자 */
+:global(html[data-shop='night']) .page {
+  --bg: #1d1815;
+  --paper: #26201c;
+  --ink: #f2e9de;
+  --sub: #b3a495;
+  --line: #3a312b;
+  --brand: #e08a66;
+  --nav: rgba(29, 24, 21, 0.92);
+  --onBrand: #1d1815;
+  --yarn: #f1e2c8;
+  --yarnLine: #c9a27c;
+  --bag: #2f2722;
+  --bagLine: #4a3d34;
+  --wood: #c7a483;
+  color-scheme: dark;
+}
+:global(html[data-shop='night']) .page .stepNo {
+  color: var(--onBrand);
+}
+:global(html[data-shop='night']) .t1 { background: #2f2722; }
+:global(html[data-shop='night']) .t2 { background: #26302b; }
+:global(html[data-shop='night']) .t3 { background: #33282a; }
+:global(html[data-shop='night']) .t4 { background: #262b33; }
+:global(html[data-shop='night']) .t5 { background: #322c22; }
+:global(html[data-shop='night']) .t6 { background: #2e2731; }
+:global(html[data-shop='night']) .shimmer {
+  background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.08) 50%, transparent 80%);
+}
+/* 낮에만 · 밤에만 보이는 것 */
+.nightOnly,
+:global(html[data-shop='night']) .dayOnly {
+  display: none;
+}
+:global(html[data-shop='night']) .nightOnly {
+  display: revert;
+}
+:global(html[data-shop='night']) svg.nightOnly {
+  display: block;
+}
+/* 해 · 달 버튼 */
+.mode {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 8px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.mode svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* 밤 첫 화면: 실타래가 크림색 «달» 이 되어 실에 매달려 흔들리고, 둘레에 별이 반짝인다 */
+.moon {
+  position: absolute;
+  /* 글과 사진 사이에 매달아 작품 사진을 가리지 않는다 */
+  left: -103px;
+  top: -30px;
+  z-index: 2;
+  width: 86px;
+  height: 180px;
+  overflow: visible;
+  transform-origin: 50% 0;
+  animation: moonDrop 1.4s cubic-bezier(0.3, 0.7, 0.3, 1) both, moonSwing 5s 1.4s ease-in-out infinite;
+}
+.moon line {
+  stroke: var(--yarnLine);
+  stroke-width: 2;
+}
+.moonGlow {
+  fill: var(--yarn);
+  opacity: 0.16;
+  animation: moonGlow 4s ease-in-out infinite;
+}
+@keyframes moonDrop {
+  from {
+    transform: translateY(-120px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* 내려온 자리(0도)에서 그대로 이어 흔들린다 — 시작 각도가 0이 아니면 내려온 뒤 한 번 뚝 끊긴다 */
+@keyframes moonSwing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(4deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes moonGlow {
+  50% {
+    opacity: 0.3;
+  }
+}
+.stars {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.star {
+  fill: #f6e3b8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 밤 공방 이야기: 스탠드 불이 깜빡 켜지고, 불빛 아래 목도리가 한 단씩 자란다. 찻잔 김 · 잠든 고양이 */
+.nCone,
+.nBulb,
+.nRow,
+.nFringe {
+  opacity: 0;
+}
+.nLamp {
+  fill: none;
+  stroke: var(--wood);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nShade {
+  fill: var(--brand);
+}
+.nBulb {
+  fill: #f7d9a0;
+}
+.nTable {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.nMug {
+  fill: var(--bag);
+  stroke: var(--yarnLine);
+  stroke-width: 2;
+}
+.nSteam path {
+  fill: none;
+  stroke: var(--sub);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: nSteam 3s ease-in-out infinite;
+}
+.nCat {
+  fill: #3b302a;
+  stroke: var(--yarnLine);
+  stroke-width: 1.4;
+}
+.nFace {
+  fill: none;
+  stroke: var(--yarnLine);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.nTail {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: nTail 3s ease-in-out infinite;
+}
+.nZ {
+  fill: var(--sub);
+  font: 600 14px sans-serif;
+  opacity: 0;
+  animation: nSteam 3.4s 1s ease-in-out infinite;
+}
+.nWool {
+  fill: none;
+  stroke: var(--yarn);
+  stroke-width: 2;
+}
+.nFringe {
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+.artGo .nCone {
+  animation: nLight 1s 0.3s forwards;
+}
+.artGo .nBulb {
+  animation: nBulb 1s 0.3s forwards;
+}
+.artGo .nRow,
+.artGo .nFringe {
+  animation: artFade 0.35s forwards;
+}
+@keyframes nLight {
+  30% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes nBulb {
+  30% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes nSteam {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  40% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes nTail {
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moon,
+  .moonGlow,
+  .star,
+  .nSteam path,
+  .nTail,
+  .nZ {
+    animation: none;
+  }
+  .nCone,
+  .nBulb,
+  .nRow,
+  .nFringe,
+  .artGo .nCone,
+  .artGo .nBulb,
+  .artGo .nRow,
+  .artGo .nFringe {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* 밤 바닥글 인사 */
+.goodnight {
+  margin-left: auto;
+  color: var(--brand);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .goodnight {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  /* 휴대폰: 달은 작게, 오른쪽 위 칸에 */
+  .moon {
+    left: auto;
+    right: 4px;
+    top: -116px;
+    width: 52px;
+    height: 109px;
+  }
+}
+/* 밤: 흰 바탕 그림(로고 · 빈 사진 칸 표시)을 뒤집고 screen 으로 겹쳐, 검게 된 바탕은 사라지고 선만 밝게 남게 */
+:global(html[data-shop='night']) .ball,
+:global(html[data-shop='night']) .logo img {
+  filter: invert(1);
+  mix-blend-mode: screen;
+}
+:global(html[data-shop='night']) .ball {
+  opacity: 0.4;
+}
+
+/* 사진 묶음이 화면에 보이기 전에는 낮 실타래 · 실이 출발선에서 기다린다 (ShopDeco 가 data-go 를 붙인다) */
+.collage:not([data-go]) .yarn,
+.collage:not([data-go]) .thread path {
+  animation-play-state: paused;
+}
+
+/* 없는 주소 · 오류 화면 — 가운데에 그림과 안내 */
+.oops {
+  min-height: calc(100vh - 160px);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+  padding: 64px 24px;
+}
+.oops h1 {
+  margin: 4px 0 10px;
+  font-family: var(--font-title), serif;
+  font-size: 30px;
+  font-weight: 700;
+  word-break: keep-all;
+}
+.oopsText {
+  max-width: 400px;
+  color: var(--sub);
+  line-height: 1.75;
+  word-break: keep-all;
+}
+.oopsBtns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+.oopsBtns button {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.oopsArt {
+  width: 240px;
+  height: 140px;
+  margin-bottom: 18px;
+  overflow: visible;
+}
+.oopsThread {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.6;
+  opacity: 0.75;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: threadDraw 1.6s 0.2s ease-out forwards;
+}
+.oopsBall {
+  transform-origin: 50px 50px;
+  animation: yarnBob 4s ease-in-out infinite;
+}
+/* 404: 실타래가 오른쪽에서 굴러 들어온다 (실타래 그림 좌표로 약 170px) — 멈춘 뒤에 흔들리기 시작 */
+.oopsRoll {
+  transform-origin: 50px 50px;
+  animation: oopsRollIn 1.6s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+}
+@keyframes oopsRollIn {
+  from {
+    transform: translateX(250px) rotate(540deg);
+  }
+  to {
+    transform: none;
+  }
+}
+.oopsRoll .oopsBall {
+  animation-delay: 1.6s;
+}
+.oopsTrail {
+  stroke-dashoffset: -1;
+  animation: oopsTrail 1.6s cubic-bezier(0.25, 0.6, 0.3, 1) forwards;
+}
+@keyframes oopsTrail {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (max-width: 760px) {
+  .oops h1 {
+    font-size: 24px;
+  }
+  .oopsArt {
+    width: 200px;
+    height: 117px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oopsThread {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .oopsBall,
+  .oopsRoll {
+    animation: none;
   }
 }
