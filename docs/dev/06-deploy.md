@@ -53,13 +53,24 @@
 
 지금 주소: **https://stitch.monique.co.kr** (`monique.co.kr` 은 가비아에서 등록, 하위 주소 `stitch` 를 이 앱에 연결). 연결은 Vercel 무료 플랜에서도 됩니다.
 
+공방 사이트 **https://monique.co.kr** (`@` · `www`) 도 같은 Vercel 프로젝트에 연결되어 있습니다. 따로 배포하지 않고, `src/proxy.ts` 가 들어온 주소를 보고 나눕니다.
+
+| 들어온 주소 | 보여 주는 것 |
+| --- | --- |
+| `monique.co.kr/` | 공방 첫 화면 (`src/app/shop`) |
+| `monique.co.kr/works/번호/이름` | 작품 한 장 화면. 없는 작품은 공방 404 화면(상태 404), 이름이 바뀐 주소는 새 주소로 넘김(308) |
+| `monique.co.kr` 의 그 밖의 주소 | 뜨개노트(`stitch.monique.co.kr`)의 같은 주소로 넘김 |
+| `stitch.monique.co.kr/shop` | 로그인 없이 공방 화면 (로컬 확인용: http://localhost:4310/shop) |
+
+- 공방 주소 목록은 `src/lib/site.ts` 의 `SHOP.hosts` 에 있다. 주소를 바꾸면 여기도 고친다
+- `www` ↔ 맨 주소 넘기기는 Vercel Domains 설정에서만 한다 (코드에서도 넘기면 서로 반대로 넘겨 끝없이 돈다)
+
 1. Vercel 프로젝트 → **Settings → Domains → Add Domain** → `stitch.monique.co.kr`
 2. 화면에 나온 DNS 값(보통 `CNAME` · 이름 `stitch` · 값 `○○.vercel-dns.com`, 때로 `TXT` · `_vercel` 확인 줄)을 그대로
 3. 가비아 → My가비아 → 도메인 관리 → **DNS 관리툴 → DNS 설정** → 레코드 추가 → 저장
 4. Vercel 화면이 **Valid Configuration** 이 되고 «Generating SSL Certificate» 가 끝나면 https 로 열린다
 
 - 코드에 사이트 주소를 적어 둔 곳은 없어서 주소를 바꿔도 고칠 코드는 없다. 로그인은 주소마다 따로라 새 주소에서 한 번 다시 로그인한다
-- `monique.co.kr` 자체(`@` · `www`)는 나중에 다른 사이트용으로 비워 둔다
 - GitHub 봇을 쓰면 봇 설정의 Homepage URL 도 새 주소로 바꿀 수 있다(선택, 동작에는 영향 없음)
 
 ---
