@@ -7,7 +7,8 @@ import { ShopWorks } from './ShopWorks';
 import { HeroDeco } from './ShopDeco';
 import { StoryArt } from './StoryArt';
 import { ShopClass, ShopMake, ShopVisit } from './ShopSections';
-import { ShopFooter, ShopNav } from './ShopChrome';
+import { headers } from 'next/headers';
+import { ShopFooter, ShopNav, shopHome } from './ShopChrome';
 import styles from './shop.module.css';
 
 /** 스위치를 바꾸면 바로 보이도록 요청마다 그린다 (작품 수가 적어 가볍다) */
@@ -53,6 +54,8 @@ function Tile({ item, tone, className }: { item?: ShowcaseItem; tone: string; cl
 
 export default async function ShopPage() {
   const works = await getRepository().listShowcase();
+  // 뜨개노트 주소(stitch.monique.co.kr · 로컬)에서 볼 때는 작품 주소 앞에 /shop
+  const base = shopHome((await headers()).get('host')) === '/' ? '' : '/shop';
   // 검색엔진이 «공방 이름 · 주소 · 인스타그램» 을 한 곳의 정보로 묶어 보게 하는 구조화 데이터
   const ld = {
     '@context': 'https://schema.org',
@@ -110,7 +113,7 @@ export default async function ShopPage() {
             {works.length > 0 && <p>사진을 누르면 작품을 크게 볼 수 있어요</p>}
           </div>
           {works.length > 0 ? (
-            <ShopWorks works={works} />
+            <ShopWorks works={works} base={base} />
           ) : (
             <p className={styles.empty}>
               곧 작품을 올릴게요. 새로 뜬 작품은{' '}
