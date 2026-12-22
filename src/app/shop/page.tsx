@@ -132,8 +132,11 @@ export default async function ShopPage() {
           <StoryArt />
           <div>
             <div className={styles.kicker}>공방 이야기</div>
-            <h2 className={styles.storyTitle}>실 한 타래에서 시작해요</h2>
-            <p>{SHOP.name}는 코바늘로 생활 소품을 뜨는 작은 공방이에요. 실을 고르고, 도안을 정리하고, 한 단씩 떠 올리는 과정을 좋아해요.</p>
+            <h2 className={styles.storyTitle}>
+              <span className={styles.dayOnly}>실 한 타래에서 시작해요</span>
+              <span className={styles.nightOnly}>불을 켜고, 한 단 더</span>
+            </h2>
+            <p>{SHOP.name}는 코바늘로 생활 소품을 뜨는 작은 공방이에요. 실을 고르고, 도안을 정리하고, 한 단씩 떠 올리는 과정을 좋아해요.<span className={styles.nightOnly}> 하루를 마치면 스탠드를 켜고 한 단씩 더 이어 떠요.</span></p>
           </div>
         </div>
       </section>
