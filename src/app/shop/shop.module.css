@@ -313,7 +313,8 @@
     grid-template-columns: 1fr;
     gap: 32px;
     padding-top: 40px;
-    padding-bottom: 48px;
+    /* 사진 아래로 구르는 실타래 자리 */
+    padding-bottom: 84px;
   }
   .hero h1 {
     font-size: 32px;
@@ -520,12 +521,21 @@
 .yarn {
   position: absolute;
   left: -105px;
-  bottom: 2px;
+  /* 실이 지나가는 바닥 높이에 내려앉게 (실과 같은 줄) */
+  bottom: -28px;
   z-index: 2;
   width: 90px;
   height: 90px;
   filter: drop-shadow(0 6px 10px rgba(80, 40, 20, 0.15));
   animation: yarnRollLeft 1.8s cubic-bezier(0.25, 0.6, 0.3, 1) both, yarnBob 5s 1.8s ease-in-out infinite;
+}
+@keyframes yarnRollRight {
+  from {
+    transform: translateX(-320px) rotate(-600deg);
+  }
+  to {
+    transform: none;
+  }
 }
 @keyframes yarnRollLeft {
   from {
@@ -553,7 +563,8 @@
 .thread {
   position: absolute;
   left: -60px;
-  right: -10px;
+  /* svg 는 left · right 만으로는 늘어나지 않아(기본 300px) 너비를 직접 준다 — 실 끝이 실타래에 닿게 */
+  width: calc(100% + 70px);
   bottom: -30px;
   z-index: 1;
   height: 90px;
@@ -565,7 +576,7 @@
   stroke: var(--brand);
   stroke-width: 2.6;
   stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
+  /* non-scaling-stroke 를 쓰면 넓은 화면에서 실이 끝까지 그려지지 않는다 (점선 길이 계산이 달라짐) */
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   opacity: 0.75;
@@ -614,18 +625,22 @@
 }
 @media (max-width: 760px) {
   /* 사진 묶음이 글 아래로 내려가니 실타래는 오른쪽 위로, 풀린 실은 숨긴다 */
-  /* 휴대폰: 사진 묶음이 글 아래로 내려가니, 실타래는 버튼과 사진 사이 오른쪽에 */
+  /* 휴대폰: 사진 묶음 아래를 따라 실타래가 오른쪽으로 구르고, 지나온 자리에 실이 남는다 */
   .yarn {
     left: auto;
-    right: 4px;
-    top: -60px;
-    bottom: auto;
-    width: 54px;
-    height: 54px;
-    animation: yarnRoll 1.6s cubic-bezier(0.3, 0.7, 0.3, 1) both, yarnBob 5s 1.6s ease-in-out infinite;
+    right: 0;
+    bottom: -64px;
+    width: 50px;
+    height: 50px;
+    animation: yarnRollRight 1.8s cubic-bezier(0.25, 0.6, 0.3, 1) both, yarnBob 5s 1.8s ease-in-out infinite;
   }
+  /* 낮 실 그림을 좌우로 뒤집어, 왼쪽에서 시작해 오른쪽 실타래까지 그려지게 */
   .thread {
-    display: none;
+    left: 0;
+    width: calc(100% - 25px);
+    bottom: -58px;
+    height: 50px;
+    transform: scaleX(-1);
   }
 }
 @media (prefers-reduced-motion: reduce) {

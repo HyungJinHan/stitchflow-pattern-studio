@@ -38,7 +38,7 @@ export function HeroDeco() {
   return (
     <>
       <svg className={`${styles.thread} ${styles.dayOnly}`} viewBox="0 0 440 80" preserveAspectRatio="none" aria-hidden>
-        <path pathLength={1} d="M440 50 C 370 80, 300 40, 220 62 S 90 80, 4 12" />
+        <path pathLength={1} d="M440 50 C 370 80, 300 40, 220 62 S 90 80, 4 46" />
       </svg>
       <svg className={`${styles.yarn} ${styles.dayOnly}`} viewBox="0 0 100 100" aria-hidden>
         <Ball />
