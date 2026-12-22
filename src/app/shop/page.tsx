@@ -9,14 +9,29 @@ import styles from './shop.module.css';
 /** 스위치를 바꾸면 바로 보이도록 요청마다 그린다 (작품 수가 적어 가볍다) */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: `${SHOP.name} · 코바늘 손뜨개 공방`,
-  description: '가방, 인형, 컵받침처럼 매일 손이 가는 것들을 코바늘로 뜨는 작은 공방이에요.',
-  alternates: { canonical: SHOP.url },
-  robots: { index: true, follow: true },
-  openGraph: { title: SHOP.name, description: '코바늘 손뜨개 공방', url: SHOP.url, siteName: SHOP.name, locale: 'ko_KR', type: 'website' },
-  icons: { icon: '/brand/monic.png' },
-};
+const DESCRIPTION = '가방, 인형, 컵받침처럼 매일 손이 가는 것들을 코바늘로 뜨는 작은 공방이에요.';
+
+/**
+ * 검색 노출 (네이버 · 구글) — 정식 주소는 monique.co.kr 하나. 링크 미리 보기 그림은 공방에 올린 첫 작품 사진,
+ * 없으면 공방 로고. 소유 확인 태그는 SHOP.verification 에 값이 있을 때만 넣는다.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const first = (await getRepository().listShowcase())[0];
+  const image = first ? `${SHOP.url}${shopPhotoUrl(first, 'full')}` : `${SHOP.url}/brand/monic.png`;
+  const { google, naver } = SHOP.verification;
+  return {
+    metadataBase: new URL(SHOP.url),
+    title: `${SHOP.name} · 코바늘 손뜨개 공방`,
+    description: DESCRIPTION,
+    keywords: [SHOP.name, '모닉', '코바늘', '손뜨개', '뜨개 공방', '코바늘 인형', '코바늘 가방', '뜨개 소품'],
+    alternates: { canonical: '/' },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
+    openGraph: { title: `${SHOP.name} · 코바늘 손뜨개 공방`, description: DESCRIPTION, url: '/', siteName: SHOP.name, locale: 'ko_KR', type: 'website', images: [image] },
+    twitter: { card: 'summary_large_image', title: SHOP.name, description: DESCRIPTION, images: [image] },
+    icons: { icon: '/brand/monic.png' },
+    verification: { ...(google && { google }), ...(naver && { other: { 'naver-site-verification': naver } }) },
+  };
+}
 
 const TONES = ['t1', 't2', 't3', 't4', 't5', 't6'] as const;
 
@@ -37,8 +52,11 @@ function Tile({ item, tone, className }: { item?: ShowcaseItem; tone: string; cl
 export default async function ShopPage() {
   const works = await getRepository().listShowcase();
   const year = new Date().getFullYear();
+  // 검색엔진이 «공방 이름 · 주소 · 인스타그램» 을 한 곳의 정보로 묶어 보게 하는 구조화 데이터
+  const ld = { '@context': 'https://schema.org', '@type': 'Organization', name: SHOP.name, url: SHOP.url, logo: `${SHOP.url}/brand/monic.png`, description: DESCRIPTION, sameAs: [SHOP.instagram] };
   return (
     <div className={styles.page} id="top">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <nav className={styles.nav}>
         <div className={styles.inner}>
           <a className={styles.logo} href="#top">
