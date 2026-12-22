@@ -20,7 +20,7 @@ export default async function NotFound() {
   if (isShopHost((await headers()).get('host')))
     return (
       <ShopFrame>
-        <ShopNotFoundScreen />
+        <ShopNotFoundScreen home="/" />
       </ShopFrame>
     );
   const t = await getTranslations('errors');

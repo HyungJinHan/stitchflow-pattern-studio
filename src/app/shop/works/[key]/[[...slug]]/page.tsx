@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getRepository } from '@/lib/server/repository';
 import { SHOP } from '@/lib/site';
 import { shopPhotoUrl, workKey, workPath, workSlug, workYear, type ShowcaseItem } from '@/lib/showcase';
-import { ShopFooter, ShopNav } from '../../../ShopChrome';
+import { ShopFooter, ShopNav, shopHome } from '../../../ShopChrome';
 import { ShopPhoto } from '../../../ShopPhoto';
 import { ShopWorks } from '../../../ShopWorks';
 import styles from '../../../shop.module.css';
@@ -43,12 +44,15 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function WorkPage({ params }: Params) {
   const { key, slug } = await params;
+  // 들어온 주소에 맞춰 공방 첫 화면 · 작품 주소를 만든다 (뜨개노트 주소에서는 앞에 /shop)
+  const home = shopHome((await headers()).get('host'));
+  const base = home === '/' ? '' : '/shop';
   const hit = await find(key);
   if (!hit) notFound();
   const { work, works } = hit;
   // 이름을 고쳤거나 뒤 글이 없으면 지금 이름의 주소로 옮긴다 (예전 링크 · 검색 기록이 끊기지 않게)
   const want = workSlug(work.title);
-  if (decodeURIComponent(slug?.[0] ?? '') !== want || (slug?.length ?? 0) > 1) permanentRedirect(workPath(work));
+  if (decodeURIComponent(slug?.[0] ?? '') !== want || (slug?.length ?? 0) > 1) permanentRedirect(base + workPath(work));
 
   const at = works.findIndex((w) => w.id === work.id);
   const prev = works[(at - 1 + works.length) % works.length];
@@ -66,10 +70,10 @@ export default async function WorkPage({ params }: Params) {
   return (
     <div className={styles.page} id="top">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
-      <ShopNav home="/" />
+      <ShopNav home={home} />
       <main className={styles.work}>
         <div className={styles.inner}>
-          <a className={styles.back} href="/#works">
+          <a className={styles.back} href={`${home}#works`}>
             ← 작품 모음
           </a>
           <figure className={styles.exhibit}>
@@ -87,11 +91,11 @@ export default async function WorkPage({ params }: Params) {
           </figure>
           {works.length > 1 && (
             <nav className={styles.step} aria-label="이전 · 다음 작품">
-              <a href={workPath(prev)}>
+              <a href={base + workPath(prev)}>
                 <small>← 이전 작품</small>
                 {prev.title}
               </a>
-              <a href={workPath(next)}>
+              <a href={base + workPath(next)}>
                 <small>다음 작품 →</small>
                 {next.title}
               </a>
@@ -105,7 +109,7 @@ export default async function WorkPage({ params }: Params) {
                   <h2>다른 작품</h2>
                 </div>
               </div>
-              <ShopWorks works={others} />
+              <ShopWorks works={others} base={base} />
             </section>
           )}
         </div>
