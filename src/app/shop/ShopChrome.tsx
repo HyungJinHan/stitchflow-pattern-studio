@@ -1,0 +1,55 @@
+import { SHOP, SITE_URL } from '@/lib/site';
+import styles from './shop.module.css';
+
+/**
+ * 공방 사이트 위 메뉴 · 바닥글 — 첫 화면과 작품 한 장 화면이 같이 쓴다.
+ * home: 첫 화면이면 '' (같은 화면 안으로 내려가기), 작품 화면이면 '/' (첫 화면의 그 자리로).
+ */
+export function ShopNav({ home = '' }: { home?: '' | '/' }) {
+  return (
+    <nav className={styles.nav}>
+      <div className={styles.inner}>
+        <a className={styles.logo} href={home ? '/' : '#top'}>
+          <i>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/monic.png" alt="" />
+          </i>
+          {SHOP.name}
+        </a>
+        <div className={styles.links}>
+          <a href={`${home}#works`}>작품</a>
+          <a href={`${home}#story`}>공방 이야기</a>
+        </div>
+        <a className={`${styles.btn} ${styles.line}`} href={SHOP.instagram} target="_blank" rel="noreferrer">
+          인스타그램 ↗
+        </a>
+      </div>
+    </nav>
+  );
+}
+
+export function ShopFooter() {
+  const year = new Date().getFullYear();
+  return (
+    <footer className={styles.footer}>
+      <div className={styles.inner}>
+        <span>
+          © {year} {SHOP.name}
+        </span>
+        <a href={SHOP.instagram} target="_blank" rel="noreferrer">
+          인스타그램 ↗
+        </a>
+        <a href={SHOP.instagram} target="_blank" rel="noreferrer">
+          문의하기 (인스타그램 메시지)
+        </a>
+        <span className={styles.tool}>
+          도안은{' '}
+          <a href={SITE_URL} target="_blank" rel="noreferrer">
+            뜨개노트
+          </a>
+          로 정리해요
+        </span>
+      </div>
+    </footer>
+  );
+}

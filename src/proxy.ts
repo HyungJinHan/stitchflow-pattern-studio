@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { apiTranslator } from '@/i18n/api';
 import { LOCALE_COOKIE } from '@/i18n/config';
+import { getRepository } from '@/lib/server/repository';
+import { workKey, workPath } from '@/lib/showcase';
 import { isShopHost, SHOP, SITE_URL } from '@/lib/site';
 import { authDisabled, SESSION_COOKIE, sessionSecret, verifySession } from '@/lib/server/session';
 
@@ -28,6 +30,20 @@ export async function proxy(req: NextRequest) {
     if (pathname === '/') {
       const url = req.nextUrl.clone();
       url.pathname = '/shop';
+      return NextResponse.rewrite(url);
+    }
+    // 작품 한 장 (/works/번호/이름) — 주소는 그대로 두고 공방 화면 안의 작품 화면을 보인다.
+    // 화면은 먼저 흘려 보내기 시작해서(로딩 화면) 그 안에서는 상태 코드를 못 바꾸므로, 없는 작품(404) ·
+    // 이름이 바뀐 주소(308)는 여기서 먼저 가린다 — 검색엔진이 옛 주소를 새 주소로 옮겨 기억하게.
+    if (match(['/works'], pathname)) {
+      const url = req.nextUrl.clone();
+      const work = (await getRepository().listShowcase()).find((w) => workKey(w.id) === pathname.split('/')[2]);
+      if (!work) {
+        url.pathname = '/shop/works-not-found';
+        return NextResponse.rewrite(url);
+      }
+      if (decodeURIComponent(pathname) !== workPath(work)) return NextResponse.redirect(new URL(encodeURI(workPath(work)), SHOP.url), 308);
+      url.pathname = `/shop${pathname}`;
       return NextResponse.rewrite(url);
     }
     if (match(['/shop', '/api/shop'], pathname)) return NextResponse.next();
