@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import styles from './shop.module.css';
 
 /** 실타래 그림 (첫 화면 · 로딩 표시가 같이 쓴다) */
-function Ball({ className }: { className?: string }) {
+export function Ball({ className }: { className?: string }) {
   return (
     <g className={className}>
       <circle cx="50" cy="50" r="44" className={styles.yBody} />
@@ -88,6 +88,40 @@ export function ShopLoader() {
     <svg className={styles.loadYarn} viewBox="0 0 100 100" aria-hidden>
       <path className={styles.loadWind} d="M-40 88 C -10 70, 20 96, 46 88" />
       <Ball className={styles.loadBall} />
+    </svg>
+  );
+}
+
+/**
+ * 공방 사이트의 없는 주소 · 오류 화면 그림.
+ * lost: 실타래가 멈춰 서 있고 실 끝이 화면 밖으로 흘러 나가 있다 (찾는 작품이 없다).
+ * tangled: 실이 엉켜 있다 (화면을 그리다 문제가 생겼다).
+ */
+export function OopsArt({ kind }: { kind: 'lost' | 'tangled' }) {
+  return (
+    <svg className={styles.oopsArt} viewBox="0 0 240 140" aria-hidden>
+      {kind === 'lost' ? (
+        <>
+          {/* 실타래가 오른쪽에서 굴러 들어와 멈추고, 지나온 자리에 실이 남는다 (실은 끝에서부터 실타래 쪽으로 그려진다) */}
+          <path className={`${styles.oopsThread} ${styles.oopsTrail}`} pathLength={1} d="M80 108 C 120 124, 150 96, 178 108 S 220 126, 236 104" />
+          <g transform="translate(30 50) scale(.68)">
+            <g className={styles.oopsRoll}>
+              <Ball className={styles.oopsBall} />
+            </g>
+          </g>
+        </>
+      ) : (
+        <>
+          <path
+            className={styles.oopsThread}
+            pathLength={1}
+            d="M8 112 C 40 116, 60 100, 84 100 C 120 100, 128 58, 104 54 C 78 50, 84 96, 120 92 C 158 88, 150 44, 128 46 C 104 48, 116 90, 150 84 C 180 78, 176 40, 152 44 C 132 48, 146 82, 176 104 C 196 118, 220 112, 234 106"
+          />
+          <g transform="translate(-6 74) scale(.46)">
+            <Ball className={styles.oopsBall} />
+          </g>
+        </>
+      )}
     </svg>
   );
 }
