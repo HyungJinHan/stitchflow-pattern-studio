@@ -9,7 +9,7 @@ const delay = (s: number) => ({ animationDelay: `${s.toFixed(2)}s` });
 
 /**
  * 공방 이야기 그림 — «실 한 타래에서 시작해요» 를 그림으로.
- * 실타래가 굴러 와 실이 풀리고 → 사슬 한 줄 → 짧은뜨기(×) 다섯 단 → 손잡이까지 떠서 가방 하나가 된다 (약 7초, 한 번).
+ * 실타래가 굴러 와 실이 풀리고 → 사슬 한 줄 → 짧은뜨기(×) 다섯 단 → 손잡이까지 떠서 가방 하나가 된다 (약 4초, 한 번).
  * 화면을 내려 이 칸이 보일 때 시작한다. 다 뜬 뒤에는 실타래 · 코바늘만 아주 천천히 흔들린다.
  * 그림을 누르면 살짝 사라졌다가 처음부터 다시 뜬다.
  */
@@ -57,11 +57,11 @@ export function StoryArt() {
       <path className={styles.artThread} d="M168 262 C 220 340, 262 330, 300 302" />
       <rect className={styles.artBag} x="296" y="164" width="186" height="152" rx="22" />
       {XS.map((x, i) => (
-        <ellipse key={x} className={styles.artChain} style={delay(2 + i * 0.12)} cx={x} cy="300" rx="10" ry="6" />
+        <ellipse key={x} className={styles.artChain} style={delay(1.5 + i * 0.06)} cx={x} cy="300" rx="10" ry="6" />
       ))}
       {ROWS.map((y, r) =>
         XS.map((x, i) => (
-          <g key={`${y}-${x}`} className={styles.artSc} style={delay(3.1 + r * 0.55 + i * 0.05)}>
+          <g key={`${y}-${x}`} className={styles.artSc} style={delay(2 + r * 0.28 + i * 0.025)}>
             <line x1={x - 6} y1={y - 6} x2={x + 6} y2={y + 6} />
             <line x1={x + 6} y1={y - 6} x2={x - 6} y2={y + 6} />
           </g>
