@@ -50,8 +50,6 @@ function Tile({ item, tone, className }: { item?: ShowcaseItem; tone: string; cl
 }
 
 export default async function ShopPage() {
-  // 로컬에서 로딩 표시를 눈으로 확인하려고 2.5초 기다린다 (개발 서버에서만 · 병합 전에 지운다)
-  if (process.env.NODE_ENV === 'development') await new Promise((r) => setTimeout(r, 2500));
   const works = await getRepository().listShowcase();
   // 검색엔진이 «공방 이름 · 주소 · 인스타그램» 을 한 곳의 정보로 묶어 보게 하는 구조화 데이터
   const ld = { '@context': 'https://schema.org', '@type': 'Organization', name: SHOP.name, url: SHOP.url, logo: `${SHOP.url}/brand/monic.png`, description: DESCRIPTION, sameAs: [SHOP.instagram] };
