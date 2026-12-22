@@ -16,15 +16,15 @@ function Ball({ className }: { className?: string }) {
   );
 }
 
-/** 밤 첫 화면의 별 — 글과 사진 사이 띠 안 [x, y, 반짝이는 때(초)] */
+/** 밤 첫 화면의 별 — 사진 묶음 위에 흩어져 반짝인다 [x, y, 반짝이는 때(초)] (사진 묶음 크기에 맞춰 늘어나는 좌표) */
 const STARS: [number, number, number][] = [
-  [18, 24, 0],
-  [96, 12, 0.8],
-  [22, 200, 1.6],
-  [100, 236, 0.4],
-  [30, 300, 1.2],
-  [88, 290, 2],
-  [104, 130, 0.6],
+  [30, 22, 0],
+  [150, 10, 0.8],
+  [255, 60, 1.6],
+  [340, 18, 0.4],
+  [70, 250, 1.2],
+  [300, 290, 2],
+  [205, 165, 0.6],
 ];
 const star = ([x, y]: [number, number, number]) =>
   `M${x} ${y - 6} L${x + 1.6} ${y - 1.6} L${x + 6} ${y} L${x + 1.6} ${y + 1.6} L${x} ${y + 6} L${x - 1.6} ${y + 1.6} L${x - 6} ${y} L${x - 1.6} ${y - 1.6} Z`;
@@ -43,7 +43,7 @@ export function HeroDeco() {
       <svg className={`${styles.yarn} ${styles.dayOnly}`} viewBox="0 0 100 100" aria-hidden>
         <Ball />
       </svg>
-      <svg className={`${styles.stars} ${styles.nightOnly}`} viewBox="0 0 120 312" preserveAspectRatio="none" aria-hidden>
+      <svg className={`${styles.stars} ${styles.nightOnly}`} viewBox="0 0 360 312" preserveAspectRatio="none" aria-hidden>
         {STARS.map((s) => (
           <path key={`${s[0]}-${s[1]}`} className={styles.star} style={{ animationDelay: `${s[2]}s` }} d={star(s)} />
         ))}

@@ -1111,11 +1111,9 @@
 }
 .stars {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -120px;
+  inset: 0;
   z-index: 1;
-  width: 120px;
+  width: 100%;
   height: 100%;
   overflow: visible;
   pointer-events: none;
@@ -1298,9 +1296,6 @@
     top: -116px;
     width: 52px;
     height: 109px;
-  }
-  .stars {
-    display: none;
   }
 }
 /* 밤: 흰 바탕 그림(로고 · 빈 사진 칸 표시)을 뒤집고 screen 으로 겹쳐, 검게 된 바탕은 사라지고 선만 밝게 남게 */
