@@ -9,6 +9,7 @@ import { Dialog } from '@/components/dialogs/Dialog';
 import { Segmented } from '@/components/common/Segmented';
 import { Stepper } from '@/components/common/Stepper';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   CAT_PREFIX,
@@ -528,6 +529,11 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                   <b className={styles.num}>{draft.height}</b>
                 </Stepper>
               </div>
+              <label className={styles.check}>
+                <Checkbox checked={!!draft.standing} onCheckedChange={(v) => setDraft((d) => ({ ...d, standing: v === true || undefined }))} />
+                {t('standing')}
+              </label>
+              <p className={styles.hint}>{t('standingHint')}</p>
             </div>
           </div>
         </div>

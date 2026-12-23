@@ -44,6 +44,7 @@ export const customSymbolSchema = z.object({
   consume: z.number().int().min(0).max(9),
   produce: z.number().int().min(0).max(9),
   height: z.number().int().min(0).max(4),
+  standing: z.boolean().optional(),
   group: z.string().max(40),
 });
 

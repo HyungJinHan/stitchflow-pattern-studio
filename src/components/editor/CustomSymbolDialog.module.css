@@ -330,3 +330,13 @@
   font-weight: 700;
   pointer-events: none;
 }
+
+/* 기둥 포함 기호 */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
