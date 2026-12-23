@@ -209,6 +209,8 @@ export interface CustomSymbol {
   consume: number;
   produce: number;
   height: number;
+  /** 기둥이 들어 있는 기호 — 이 기호로 시작하는 단은 기둥 사슬을 따로 붙이지 않는다 (문의 #261) */
+  standing?: boolean;
   /** 기호 목록 분류: '' = 내 기호, 앱 분류 id (basic …), 또는 «cat:이름» = 직접 만든 분류 */
   group: string;
 }

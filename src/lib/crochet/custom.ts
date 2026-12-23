@@ -45,6 +45,7 @@ function infoOf(s: CustomSymbol): StitchInfo {
     produce: s.produce,
     height: s.height,
     counted: s.produce > 0,
+    ...(s.standing ? { standing: true } : {}),
   };
 }
 

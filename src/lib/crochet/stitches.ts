@@ -10,6 +10,8 @@ export interface StitchInfo {
   counted: boolean;
   /** 코 안에 생기는 사슬 공간 수 (콧수에는 안 들어가고 «+ 사슬 N» 으로 따로 센다) */
   spaces?: number;
+  /** 기둥이 들어 있는 내 기호 — 이 코로 시작하는 단은 기둥 사슬을 따로 붙이지 않는다 (문의 #261) */
+  standing?: boolean;
 }
 
 // 코바늘 기호 카탈로그 (JIS / 한국식 기호 도안 기준)
@@ -323,7 +325,9 @@ export function plainOfHeight(height: number): StitchId {
 }
 
 // 단 시작 기둥 사슬 수: 단의 주된(첫 번째로 뜨는 본) 코 높이를 따른다.
+// 단이 기둥이 들어 있는 내 기호로 시작하면 그 기호가 기둥을 맡아 따로 붙이지 않는다 (문의 #261).
 export function turningChainsFor(tokens: StitchToken[]): number {
   const first = tokens.find((t) => STITCHES[t.sym].counted);
+  if (first && STITCHES[first.sym].standing) return 0;
   return first ? STITCHES[first.sym].height : 1;
 }

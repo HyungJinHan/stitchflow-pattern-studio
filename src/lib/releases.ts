@@ -40,6 +40,22 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.20.0',
+    date: '2026-12-23',
+    title: '기둥이 들어 있는 내 기호',
+    sections: [
+      {
+        kind: 'new',
+        items: [
+          {
+            title: '기둥이 들어 있는 기호',
+            text: '내 기호를 만들거나 고칠 때 「기둥이 들어 있는 기호」를 켜면, 그 기호로 시작하는 단은 기둥 사슬을 따로 그리지 않아요. 기둥이 두 번 그려지지 않고, 콧수는 기호에 정한 대로 세요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.19.0',
     date: '2026-12-22',
     title: '공방 사이트 작품 전시',
