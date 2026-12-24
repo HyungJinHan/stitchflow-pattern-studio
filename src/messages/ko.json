@@ -852,6 +852,7 @@
     "centerAll": "전체 가운데로",
     "autoFitA": "자동 맞춤 A",
     "autoFitB": "자동 맞춤 B",
+    "autoFitNarrow": "{n}코 자리에는 조각이 다 들어가지 않아요. 「콧수」의 «아래 단»을 늘려 주세요",
     "guideCenter": "가운데",
     "guideBase": "바닥",
     "tiltLess": "왼쪽으로 기울이기",

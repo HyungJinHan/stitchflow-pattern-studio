@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { autoFit, type InkOf } from './custom';
+import { autoFit as fit, type InkOf } from './custom';
 import type { CustomPart } from './types';
 
 // 세로 막대 + 윗 가로선 (한길긴뜨기 어림)
 const ink: InkOf = () => [{ x: 0, y: 9 }, { x: 0, y: -9 }, { x: -2.7, y: -9 }, { x: 2.7, y: -9 }];
 const at = (x: number, rot = 0): CustomPart => ({ sym: 'dc', x, y: 0, scale: 1, rot });
 const half = 0.46;
+const autoFit = (...a: Parameters<typeof fit>) => fit(...a) ?? [];
 const spanX = (ps: CustomPart[]) => {
   const xs = ps.flatMap((p) => ink(p).map((q) => {
     const r = (p.rot * Math.PI) / 180;
@@ -30,12 +31,27 @@ describe('자동 맞춤', () => {
     expect(out.map((p) => p.x)).toEqual([...out.map((p) => p.x)].sort((a, b) => a - b));
   });
   it('좁은 자리에서는 겹치지 않게 줄인다', () => {
-    const out = autoFit([at(-5), at(5)], ink, 9, 9.5, half);
+    const out = autoFit([at(-5), at(5)], ink, 10, 9.5, half);
     expect(out[0].scale).toBeLessThan(1);
-    expect(spanX(out)).toBeLessThanOrEqual(9.5);
+    expect(spanX(out)).toBeLessThanOrEqual(10.5);
   });
   it('조각 하나는 가운데 · 바닥에 놓는다', () => {
     expect(autoFit([at(4)], ink, 9, 9.5, half)[0]).toMatchObject({ x: 0, scale: 1 });
     expect(autoFit([], ink, 9, 9.5, half)).toEqual([]);
+  });
+  it('좁아서 안 들어가면 망가뜨리지 않고 그만둔다', () => {
+    for (const lean of [false, true]) {
+      expect(fit([at(-5.5, 30), at(5, -30)], ink, 8.7, 9.5, half, lean)).toBeNull();
+      expect(fit([at(0, 30), at(0, -30)], ink, 5, 9.5, half, lean)).toBeNull();
+    }
+  });
+  it('안 B 는 기울인 조각을 곧게 펴지 않고 크기도 70% 아래로 줄이지 않는다', () => {
+    for (const w of [9, 11, 14, 19, 30, 40]) {
+      const out = fit([at(0, 30)], ink, w, 9.5, half, true);
+      if (!out) continue;
+      expect(out[0].rot).toBeGreaterThan(15);
+      expect(out[0].rot).toBeLessThanOrEqual(55);
+      expect(out[0].scale).toBeGreaterThan(0.6);
+    }
   });
 });
