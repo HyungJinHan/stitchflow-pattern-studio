@@ -5,7 +5,7 @@
 ## 1. Supabase (DB + 사진)
 
 1. https://supabase.com 에서 새 프로젝트 생성 (Free)
-2. **SQL Editor** 에 `supabase/migrations/0001_init.sql`, `0002_users.sql` 내용을 차례로 붙여 넣고 Run
+2. **SQL Editor** 에 `supabase/migrations/0001_init.sql`, `0002_users.sql`, `0003_custom_symbols.sql`, `0004_shop_site.sql` 내용을 차례로 붙여 넣고 Run
 3. **Project Settings → API** 에서 `Project URL`, `service_role` 키 복사
 
 > 테이블은 RLS 로 잠겨 있고 정책이 없어서 공개 anon 키로는 접근할 수 없습니다. 서버(API 라우트)만 service_role 키로 접근합니다.
