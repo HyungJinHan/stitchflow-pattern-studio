@@ -1,0 +1,116 @@
+import { customOf, isCustom } from '../custom';
+import type { ChartLayout } from './types';
+
+// 넓은 내 기호가 옆 코와 닿으면 도식이 자리를 내준다. 기호 모양은 바꾸지 않는다.
+
+type Pt = [number, number];
+/** 이만큼(선 가운데끼리)은 떨어져 있어야 한다 */
+const CLEAR = 3.5;
+
+const turn = (pts: Pt[], x: number, y: number, deg: number, sx = 1, sy = 1): Pt[] => {
+  const c = Math.cos((deg * Math.PI) / 180);
+  const s = Math.sin((deg * Math.PI) / 180);
+  return pts.map(([u, v]) => [x + u * sx * c - v * sy * s, y + u * sx * s + v * sy * c]);
+};
+/** 앱 기호의 뼈대 점 (어림) */
+function bones(sym: string, h: number, spread = 12, n = 1): Pt[] {
+  const out: Pt[] = [];
+  const line = (a: Pt, b: Pt) => { for (let i = 0; i <= 8; i++) out.push([a[0] + ((b[0] - a[0]) * i) / 8, a[1] + ((b[1] - a[1]) * i) / 8]); };
+  if (sym === 'ch') {
+    // 세로로 쌓은 사슬 고리 n 개 (StitchGlyph 의 기둥 사슬과 같은 크기)
+    const step = h / n;
+    for (let c = 0; c < n; c++) for (let i = 0; i < 12; i++) out.push([3.2 * Math.cos((i * Math.PI) / 6), h / 2 - step * (c + 0.5) + Math.min(5.4, step / 2) * Math.sin((i * Math.PI) / 6)]);
+    return out;
+  }
+  if (/^(sl|sk)$/.test(sym)) { line([-3, 0], [3, 0]); return out; }
+  if (sym === 'sc') { line([-4.6, -4.6], [4.6, 4.6]); line([4.6, -4.6], [-4.6, 4.6]); return out; }
+  if (/inc/.test(sym)) { for (const d of [-1, 1]) { line([0, h / 2], [(d * spread) / 2, -h / 2]); line([(d * spread) / 2 - 4, -h / 2], [(d * spread) / 2 + 4, -h / 2]); } return out; }
+  if (/dec|tog/.test(sym)) { for (const d of [-1, 1]) line([(d * spread) / 2, h / 2], [0, -h / 2]); return out; }
+  line([0, -h / 2], [0, h / 2]);
+  line([-4.6, -h / 2], [4.6, -h / 2]);
+  line([-3.2, 2], [3.2, -2]);
+  if (/^[fb]p/.test(sym)) line([sym[0] === 'f' ? 4 : -4, h / 2 - 5], [0, h / 2]);
+  return out;
+}
+export function ink(sym: string, h: number, spread?: number, standing?: number): { pts: Pt[]; own: boolean } {
+  if (standing) return { pts: bones('ch', h, 12, standing), own: false };
+  const s = isCustom(sym) ? customOf(sym) : null;
+  if (!isCustom(sym)) return { pts: bones(sym, h, spread), own: false };
+  if (!s || s.kind !== 'parts' || !s.parts.length) return { pts: Array.from({ length: 16 }, (_, i) => [8.5 * (h / 18) * Math.cos((i * Math.PI) / 8), 8.5 * (h / 18) * Math.sin((i * Math.PI) / 8)] as Pt), own: true };
+  const k = h / 18;
+  return { own: true, pts: s.parts.flatMap((p) => turn(bones(p.sym, (p.sym === 'ch' ? 6.5 * Math.max(1, p.n ?? 1) : p.sym === 'sl' || p.sym === 'sk' ? 8 : 18) * k, 12, Math.max(1, p.n ?? 1)), p.x * k, p.y * k, p.rot, p.scale * (p.flip ? -1 : 1), p.scale)) };
+}
+/** 기둥 사슬 고리 하나 */
+const CHAIN: Pt[] = Array.from({ length: 12 }, (_, i) => [4.6 * Math.cos((i * Math.PI) / 6), 3.2 * Math.sin((i * Math.PI) / 6)]);
+
+type Item = { key: string; own: boolean; pts: Pt[]; x: number; y: number; rot: number };
+const seen = new Map<string, number>();
+/** 두 기호의 가장 가까운 거리. 같은 기호가 같은 간격으로 되풀이되므로 한 번 잰 값은 다시 쓴다 */
+function near(a: Item, b: Item): number {
+  const [u, v] = turn([[b.x - a.x, b.y - a.y]], 0, 0, -a.rot)[0];
+  const far = Math.hypot(u, v);
+  // 같은 자리에 뜬 코는 자리를 넓혀도 안 떨어진다. 아주 먼 코는 볼 것 없다
+  if (far < 1 || far > 240) return Infinity;
+  const key = `${a.key}|${b.key}|${u.toFixed(1)},${v.toFixed(1)},${(b.rot - a.rot).toFixed(1)}`;
+  const hit = seen.get(key);
+  if (hit !== undefined) return hit;
+  let min = Infinity;
+  const other = turn(b.pts, u, v, b.rot - a.rot);
+  for (const p of a.pts) for (const q of other) min = Math.min(min, Math.hypot(p[0] - q[0], p[1] - q[1]));
+  // 선이 안 닿아도 옆 코 가운데를 넘어가 엇갈리면 겹친 것으로 본다
+  const along = (p: Pt) => (p[0] * u + p[1] * v) / far;
+  if (a.pts.some((p) => along(p) > far) || other.some((q) => along(q) < 0)) min = 0;
+  seen.set(key, min);
+  return min;
+}
+/** 단마다 내 기호가 옆 코(기둥 사슬 포함)와 가장 가까운 거리. 내 기호가 없으면 무한대 */
+export function tightness(L: ChartLayout): number[] {
+  seen.clear();
+  const made = new Map<string, { pts: Pt[]; own: boolean }>();
+  return L.rounds.map((r) => {
+    if (!r.stitches.some((s) => isCustom(s.sym))) return Infinity;
+    const g: Item[] = r.stitches.map((s) => {
+      const key = `${s.sym},${s.h.toFixed(1)},${s.spread.toFixed(1)},${s.standing ?? 0}`;
+      const i = made.get(key) ?? ink(s.sym, s.h, s.spread, s.standing);
+      made.set(key, i);
+      return { key, ...i, x: s.x, y: s.y, rot: s.rot };
+    });
+    const post: Item | null = r.turning.length
+      ? { key: `post${r.r}`, own: false, x: 0, y: 0, rot: 0, pts: r.turning.flatMap((c) => turn(CHAIN, c.x, c.y, c.rot)) }
+      : null;
+    let min = Infinity;
+    const check = (a: Item, b: Item) => { if (a.own || b.own) min = Math.min(min, near(a, b)); };
+    for (let i = 1; i < g.length; i++) check(g[i - 1], g[i]);
+    if (post) for (const e of [g[0], g[g.length - 1]]) { if (e.own) for (const q of turn(e.pts, e.x, e.y, e.rot)) for (const t of post.pts) min = Math.min(min, Math.hypot(q[0] - t[0], q[1] - t[1])); }
+    else if (r.slip && g.length > 2) check(g[g.length - 1], g[0]);
+    return min;
+  });
+}
+/** 도식 전체의 코 간격을 넓힌다 (평면 · 펼친 그림 · 타원). 겹치지 않는 가장 좁은 간격을 찾고, 2.5배까지만 */
+export function widen(draw: (scale: number) => ChartLayout): ChartLayout {
+  const fits = (L: ChartLayout) => tightness(L).every((d) => d >= CLEAR);
+  const L = draw(1);
+  if (fits(L)) return L;
+  let lo = 1;
+  let hi = 2.5;
+  let best = draw(hi);
+  for (let i = 0; i < 6; i++) {
+    const mid = (lo + hi) / 2;
+    const M = draw(mid);
+    if (fits(M)) { hi = mid; best = M; } else lo = mid;
+  }
+  return best;
+}
+/** 겹치는 단만 바깥으로 민다 (원형 · 사각) */
+export function pushOut(draw: (push: number[]) => ChartLayout): ChartLayout {
+  const push: number[] = [];
+  let L = draw(push);
+  for (let n = 0; n < 24; n++) {
+    const tight = tightness(L).map((d, i) => (d < CLEAR && (push[i] ?? 0) < 60 ? i : -1)).filter((i) => i >= 0);
+    if (!tight.length) break;
+    // 안쪽 단을 밀면 바깥 단도 넓어지므로 가장 안쪽부터
+    push[tight[0]] = (push[tight[0]] ?? 0) + 4;
+    L = draw(push);
+  }
+  return L;
+}

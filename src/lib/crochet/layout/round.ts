@@ -1,3 +1,4 @@
+import { pushOut, widen } from './room';
 import { customOf, isCustom } from '../custom';
 import { consumeOf, STITCHES } from '../stitches';
 import { rotationFor, RoundedRectTrack, ScaledSquareTrack, type Track } from '../track';
@@ -12,6 +13,12 @@ import type { ChartLayout, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch,
 const SPIRAL_START = 10;
 
 export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
+  // 타원은 곧은 쪽 코 간격이 기초 사슬 간격이라 밖으로 밀어도 안 벌어진다 — 사슬 간격을 넓힌다
+  if (opts.shape === 'oval' && parsed.start.type === 'chain') return widen((s) => roundAt(parsed, opts, [], s));
+  return pushOut((push) => roundAt(parsed, opts, push, 1));
+}
+
+function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], chainScale: number): ChartLayout {
   const { rounds } = parsed;
   const joined = opts.join === 'joined';
   /** 달팽이 도식: 한 단 안에서도 코가 진행할수록 바깥으로 (사각 모티브는 동심 고리 그대로) */
@@ -47,7 +54,7 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
     const step = chainsN > 0 ? Math.min(13, gapW / chainsN) : 0;
     for (let i = 0; i < chainsN; i++) foundation.push({ x: (i - (chainsN - 1) / 2) * step, y: 0, rot: 0 });
   } else if (opts.shape === 'oval' && foundationN > 0) {
-    const gap = 13;
+    const gap = 13 * chainScale;
     const half = Math.max(0, ((foundationN - 1) * gap) / 2);
     const rho = 7;
     track = new RoundedRectTrack(half + rho, rho, rho, 'topRight');
@@ -92,6 +99,7 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
     // 코가 많으면 바깥으로 밀어서 간격 확보
     const n = Math.max(1, tokens.length - (standing ? 1 : 0));
     while (track.perimeterAt(dBase + thick / 2) < n * MIN_SPACING + (joined ? 2 * MIN_SPACING : 0)) thick += 4;
+    dBase += push[r] ?? 0;
     const dTop = dBase + thick;
     const dMid = dBase + thick / 2;
 

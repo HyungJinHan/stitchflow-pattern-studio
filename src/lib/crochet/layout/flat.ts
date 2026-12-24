@@ -1,13 +1,17 @@
 import { STITCHES } from '../stitches';
 import type { ParsedPattern } from '../types';
+import { widen } from './room';
 import { childSpans, clamp, evenSpans, inheritSpans, parentNeed, thicknessFor } from './shared';
 import type { ChartLayout, InsertSlot, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
 
 // 평면 배치 (왕복 · 편도, 범위 줄 접기)
 
 export function layoutFlat(parsed: ParsedPattern, oneway = false): ChartLayout {
+  return widen((s) => flatAt(parsed, oneway, 19 * s));
+}
+
+function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number): ChartLayout {
   const { rounds } = parsed;
-  const colGap = 19;
   const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
   const maxCols = Math.max(foundationN, ...rounds.map((r) => r.tokens.length), 4);
   const W = maxCols * colGap;

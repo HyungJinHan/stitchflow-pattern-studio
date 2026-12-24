@@ -1,6 +1,7 @@
 import { STITCHES } from '../stitches';
 import type { AroundView, ParsedPattern } from '../types';
 import { foldAround } from './aroundFold';
+import { widen } from './room';
 import { childSpans, clamp, evenSpans, inheritSpans, SLIP_OFFSET, thicknessFor } from './shared';
 import type { AroundInfo, ChartLayout, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
 
@@ -61,10 +62,14 @@ export function nearestStop(k: number, stops: number[] | undefined, base: number
 export const FOLD_AUTO_COLS = 24;
 export const FOLD_KEEP = { min: 2, max: 6, auto: 3 } as const;
 
+/** 평면(19)보다 넓게: 칸 사이 이음선에 기둥 사슬이 들어간다 */
+const AROUND_GAP = 24;
 export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' | 'foldKeep' | 'colors'> = {}): ChartLayout {
+  return widen((s) => aroundAt(parsed, opts, AROUND_GAP * s));
+}
+
+function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' | 'foldKeep' | 'colors'>, colGap: number): ChartLayout {
   const { rounds } = parsed;
-  /** 평면(19)보다 넓게: 칸 사이 이음선에 기둥 사슬이 들어간다 */
-  const colGap = 24;
   const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
   const maxCols = Math.max(foundationN, ...rounds.map((r) => r.tokens.length), 4);
   const W = maxCols * colGap;
