@@ -1,7 +1,7 @@
 import { STITCHES } from '../stitches';
 import type { AroundView, ParsedPattern } from '../types';
 import { foldAround } from './aroundFold';
-import { widen } from './room';
+import { rowRoom, widen } from './room';
 import { childSpans, clamp, evenSpans, inheritSpans, SLIP_OFFSET, thicknessFor } from './shared';
 import type { AroundInfo, ChartLayout, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
 
@@ -100,7 +100,8 @@ function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' 
     const hidden = r > 0 && rounds[r - 1].line === round.line;
     let lastR = r;
     while (lastR + 1 < rounds.length && rounds[lastR + 1].line === round.line) lastR++;
-    const thick = thicknessFor(tokens, round.turningChains, 'joined');
+    const room = rowRoom(tokens, thicknessFor(tokens, round.turningChains, 'joined'));
+    const thick = room.thick;
     const yTop = yBase - thick;
     const yMid = (yBase + yTop) / 2;
     const moveN = r > 0 && round.moveBy ? clamp(round.moveBy, 1, baseN - 1) : 0;
@@ -148,15 +149,16 @@ function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' 
 
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
       const { a, b } = norm[s];
+      const { h, up } = room.fit(t.sym, thick);
       return {
         r,
         s,
         sym: t.sym,
         loop: t.loop,
         x: xOfV(show((a + b) / 2)),
-        y: yMid,
+        y: yMid - up,
         rot: 0,
-        h: thick - 6,
+        h,
         spread: clamp(Math.abs(b - a) * W * 0.8, 9, 22),
         ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
         ...(t.same ? { same: true } : {}),

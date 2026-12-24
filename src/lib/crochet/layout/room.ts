@@ -57,6 +57,25 @@ export function ink(sym: string, h: number, spread?: number, standing?: number, 
 }
 /** 도식 좌표로 옮긴 기호의 뼈대 점 */
 export const inkAt = (s: PlacedStitch): Pt[] => turn(ink(s.sym, s.h, s.spread, s.standing, s.post).pts, s.x, s.y, s.rot);
+/**
+ * 「위아래」로 쌓은 것처럼 한 단보다 긴 내 기호: 줄이지 않고 그 단을 높인다 (다른 코는 앱의 긴 코처럼 단 높이만큼 늘어난다).
+ * thick = 높인 단 두께, fit(코, 두께) = 그 코의 그리는 길이 h 와 단 가운데에서 위로 옮길 양 up
+ */
+export function rowRoom(tokens: { sym: string }[], thick: number): { thick: number; fit: (sym: string, t: number) => { h: number; up: number } } {
+  const h = thick - 6;
+  const tall = new Map<string, { need: number; up: number }>();
+  for (const { sym } of tokens) {
+    if (!isCustom(sym) || tall.has(sym)) continue;
+    const ys = ink(sym, h).pts.map((p) => p[1]);
+    const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+    // 단 사이 틈(위아래 3)까지는 넘어도 닿지 않는다
+    if (Math.max(-top, bottom) - h / 2 > Math.max(2.2, h * 0.05)) tall.set(sym, { need: bottom - top, up: (top + bottom) / 2 });
+  }
+  return {
+    thick: Math.max(thick, ...[...tall.values()].map((t) => t.need + 6)),
+    fit: (sym, t) => (tall.has(sym) ? { h, up: tall.get(sym)!.up } : { h: t - 6, up: 0 }),
+  };
+}
 /** 기둥 사슬 고리 하나 */
 const CHAIN: Pt[] = Array.from({ length: 12 }, (_, i) => [4.6 * Math.cos((i * Math.PI) / 6), 3.2 * Math.sin((i * Math.PI) / 6)]);
 
@@ -103,18 +122,19 @@ export function tightness(L: ChartLayout): number[] {
     return min;
   });
 }
+/** 내 기호가 옆 코와 모두 떨어져 있는지 */
+export const roomy = (L: ChartLayout) => tightness(L).every((d) => d >= CLEAR);
 /** 도식 전체의 코 간격을 넓힌다 (평면 · 펼친 그림 · 타원). 겹치지 않는 가장 좁은 간격을 찾고, 2.5배까지만 */
 export function widen(draw: (scale: number) => ChartLayout): ChartLayout {
-  const fits = (L: ChartLayout) => tightness(L).every((d) => d >= CLEAR);
   const L = draw(1);
-  if (fits(L)) return L;
+  if (roomy(L)) return L;
   let lo = 1;
   let hi = 2.5;
   let best = draw(hi);
   for (let i = 0; i < 6; i++) {
     const mid = (lo + hi) / 2;
     const M = draw(mid);
-    if (fits(M)) { hi = mid; best = M; } else lo = mid;
+    if (roomy(M)) { hi = mid; best = M; } else lo = mid;
   }
   return best;
 }

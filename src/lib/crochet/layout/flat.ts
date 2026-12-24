@@ -1,6 +1,6 @@
 import { STITCHES } from '../stitches';
 import type { ParsedPattern } from '../types';
-import { widen } from './room';
+import { rowRoom, widen } from './room';
 import { childSpans, clamp, evenSpans, inheritSpans, parentNeed, thicknessFor } from './shared';
 import type { ChartLayout, InsertSlot, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
 
@@ -45,7 +45,8 @@ function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number): ChartLa
     const hidden = r > 0 && rounds[r - 1].line === round.line;
     let lastR = r;
     while (lastR + 1 < rounds.length && rounds[lastR + 1].line === round.line) lastR++;
-    const thick = thicknessFor(tokens, round.turningChains, 'joined');
+    const room = rowRoom(tokens, thicknessFor(tokens, round.turningChains, 'joined'));
+    const thick = room.thick;
     const yTop = yBase - thick;
     const yMid = (yBase + yTop) / 2;
     // 1단(홀수 단)은 ← 방향, 편도는 모든 단 ←
@@ -94,15 +95,16 @@ function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number): ChartLa
 
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
       const { a, b } = spans[s];
+      const { h, up } = room.fit(t.sym, thick);
       return {
         r,
         s,
         sym: t.sym,
         loop: t.loop,
         x: xAt((a + b) / 2),
-        y: yMid,
+        y: yMid - up,
         rot: 0,
-        h: thick - 6,
+        h,
         spread: clamp(Math.abs(b - a) * W * 0.8, 9, 22),
         ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
         ...(t.same ? { same: true } : {}),

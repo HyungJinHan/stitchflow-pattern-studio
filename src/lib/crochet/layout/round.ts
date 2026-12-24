@@ -1,4 +1,4 @@
-import { inkAt, pushOut, widen } from './room';
+import { inkAt, pushOut, roomy, rowRoom, widen } from './room';
 import { customOf, isCustom } from '../custom';
 import { consumeOf, STITCHES } from '../stitches';
 import { rotationFor, RoundedRectTrack, ScaledSquareTrack, type Track } from '../track';
@@ -14,7 +14,11 @@ const SPIRAL_START = 10;
 
 export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   // 타원은 곧은 쪽 코 간격이 기초 사슬 간격이라 밖으로 밀어도 안 벌어진다 — 사슬 간격을 넓힌다
-  if (opts.shape === 'oval' && parsed.start.type === 'chain') return widen((s) => roundAt(parsed, opts, [], s));
+  if (opts.shape === 'oval' && parsed.start.type === 'chain') {
+    const L = widen((s) => roundAt(parsed, opts, [], s));
+    if (roomy(L)) return L;
+    // 둥근 끝은 사슬을 벌려도 그대로라, 그래도 닿으면 원형처럼 바깥으로 민다
+  }
   return pushOut((push) => roundAt(parsed, opts, push, 1));
 }
 
@@ -57,7 +61,7 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     const gap = 13 * chainScale;
     const half = Math.max(0, ((foundationN - 1) * gap) / 2);
     const rho = 7;
-    track = new RoundedRectTrack(half + rho, rho, rho, 'topRight');
+    track = new RoundedRectTrack(half + rho, rho, rho, 'topRight', true);
     // 기초 사슬: 오른쪽(바늘 쪽)에서 왼쪽으로
     for (let i = 0; i < foundationN; i++) foundation.push({ x: half - i * gap, y: 0, rot: 0 });
   } else if (opts.shape === 'square') {
@@ -83,14 +87,25 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
   /** 이음선이 지나는 점: 안쪽 시작점 + 단마다 기둥 사슬 아래 · 위 */
   /** 사각 모티브: 모서리를 맞추느라 돌린 양 — 모서리가 없는 단은 아래 단 것을 물려받아 코 · 이음선이 아래 단과 어긋나지 않게 */
   let lastRot = 0;
+  /** 이전 단 가운데 깊이 — 타원은 깊이마다 둘레 비율이 달라 부모 자리를 이 단 깊이로 바꿔 받는다 */
+  let prevMid = 0;
   /** 이전 단의 이음선 여백 — 빼뜨기로 옮길 때 이전 단 코 자리를 트랙 위치로 바꾸는 데 쓴다 */
   let prevG = 0;
   const seamPts: { x: number; y: number }[] = [isJoin ? track.at(0, -4) : { x: 0, y: -track.hh + 4 }];
 
+  /** 나선: 긴 내 기호 때문에 높인 단의 두께 (아니면 0) */
+  const raised = rounds.map((q) => {
+    if (!spiral) return 0;
+    const t = thicknessFor(q.tokens, 0, opts.join);
+    const up = rowRoom(q.tokens, t).thick;
+    return up > t ? up : 0;
+  });
+
   rounds.forEach((round, r) => {
     const tokens = round.tokens;
     const turning = joined ? round.turningChains : 0;
-    let thick = thicknessFor(tokens, turning, opts.join);
+    const room = rowRoom(tokens, thicknessFor(tokens, turning, opts.join));
+    let thick = room.thick;
     // 기둥포함 단: 첫 코(기둥)는 기둥 사슬처럼 12시 이음선 자리에 세우고, 나머지 코만 고르게 놓는다 (문의 #75)
     // 기둥이 들어 있는 내 기호로 시작하는 단도 같다
     const first = tokens[0]?.sym;
@@ -99,9 +114,19 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     // 코가 많으면 바깥으로 밀어서 간격 확보
     const n = Math.max(1, tokens.length - (standing ? 1 : 0));
     while (track.perimeterAt(dBase + thick / 2) < n * MIN_SPACING + (joined ? 2 * MIN_SPACING : 0)) thick += 4;
+    /** 코를 그리는 두께 — 나선에서는 아래처럼 바퀴 간격이 이보다 넓을 수 있다 */
+    const body = thick;
+    // 나선은 바퀴 간격이 서서히 바뀌므로, 높인 단(「위아래」 기호)과 맞닿는 앞뒤 바퀴도 같은 간격으로 벌린다
+    if (spiral) thick = Math.max(thick, raised[r - 1] ?? 0, raised[r + 1] ?? 0);
     dBase += push[r] ?? 0;
     const dTop = dBase + thick;
     const dMid = dBase + thick / 2;
+    if (r > 0) {
+      const same = (u: number) => track.convert(u, prevMid, dMid);
+      parents = parents.map((p) => ({ a: same(p.a), b: same(p.b) }));
+      lastRot = same(lastRot);
+    }
+    prevMid = dMid;
 
     // 코 위치는 0~1 정규 좌표로 계산하고(부모 상속도 이 좌표로), 단마다 이음선 여백 g 만 따로 적용한다.
     // 예전엔 여백까지 비율로 물려받아 바깥 단으로 갈수록 기둥 사슬 옆 빈 공간이 커졌다 (이슈 #7)
@@ -115,7 +140,7 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
       const N = clamp(round.moveBy, 1, parents.length - 1);
       const toU = (c: number) => lastRot + prevG + c * (1 - 2 * prevG);
       for (let i = 0; i < N; i++) {
-        const p = track.at(toU((parents[i].a + parents[i].b) / 2), dBase - 2);
+        const p = track.at(track.convert(toU((parents[i].a + parents[i].b) / 2), dMid, dBase - 2), dBase - 2);
         moves.push({ x: p.x, y: p.y, rot: 0 });
       }
       const pos = parents[N - 1].b;
@@ -135,7 +160,8 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     const per = track.perimeterAt(dMid);
     // 내 기호는 그 안의 기둥 사슬이 이음선에 오도록 옆으로 옮겨 놓고, 옮긴 만큼 나머지 코 자리를 비운다
     const post = standing ? own?.parts.find((p) => p.sym === 'ch') : undefined;
-    const shift = post ? clamp((post.x * (thick - 6)) / 18 / per, -0.2, 0.2) : 0;
+    const first0 = first ? room.fit(first, body) : { h: body - 6, up: 0 };
+    const shift = post ? clamp((post.x * first0.h) / 18 / per, -0.2, 0.2) : 0;
     if (shift) {
       const lo = Math.max(0, shift);
       const k = 1 - Math.abs(shift);
@@ -152,7 +178,8 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     const corners = opts.shape === 'square' && !isJoin ? cornerGroups(tokens, round.repeat) : null;
     if (corners) ({ spans: norm, rot } = pinCorners(norm, corners, g, squareSeam));
     lastRot = rot;
-    const at = (u: number, d: number) => track.at(u + rot, d);
+    // u 는 단 가운데 깊이의 둘레 비율 — 한 단 안에서는 깊이가 달라도 같은 방향이어야 기둥 사슬 · 빼뜨기가 어긋나지 않는다
+    const at = (u: number, d: number) => track.at(track.convert(u + rot, dMid, d), d);
     /** 코 줄이 지나는 깊이 — 동심 고리는 단 가운데, 달팽이는 단 시작(dBase)에서 끝(dTop)까지 고르게 벌어진다 */
     const lane = (u: number) => (spiral ? dBase + thick * u : dMid);
     const spans = norm.map(({ a, b }) => ({ a: g + a * (1 - 2 * g), b: g + b * (1 - 2 * g) }));
@@ -160,11 +187,12 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
       const { a, b } = spans[s];
       const u = standing && s === 0 ? shift : (a + b) / 2;
-      const p = at(u, lane(u));
+      const { h, up } = room.fit(t.sym, body);
+      const p = at(u, lane(u) + up);
       // 기호는 옮긴 만큼 원을 따라 돌아 기둥 사슬도 기운다 — 사슬만 이음선 위에 곧게 세운다
       let postAt: PlacedStitch['post'];
       if (post && s === 0) {
-        const q = at(0, dMid - (post.y * (thick - 6)) / 18);
+        const q = at(0, dMid + up - (post.y * h) / 18);
         const own = rotationFor(p.nx, p.ny);
         const t = (-own * Math.PI) / 180;
         postAt = { x: (q.x - p.x) * Math.cos(t) - (q.y - p.y) * Math.sin(t), y: (q.x - p.x) * Math.sin(t) + (q.y - p.y) * Math.cos(t), rot: rotationFor(q.nx, q.ny) - own };
@@ -178,7 +206,7 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
         x: p.x,
         y: p.y,
         rot: rotationFor(p.nx, p.ny),
-        h: thick - 6,
+        h,
         spread: clamp(spanPx * 0.8, 9, 22),
         ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
         ...(postAt ? { post: postAt } : {}),
@@ -256,7 +284,7 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     dBase = dTop;
   });
 
-  nudgeLabels(out);
+  nudgeLabels(out, opts.shape === 'oval');
 
   const dNew = dBase + 24;
   const scale = opts.shape === 'square' && !isJoin ? (track.hw + dNew) / track.hw : 1;
@@ -278,7 +306,7 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
 }
 
 /** 단 번호가 코 기호에 겹치면(코가 촘촘한 타원 · 작은 원) 겹치지 않는 가까운 자리로 조금 옮긴다 */
-function nudgeLabels(rounds: RoundLayout[]) {
+function nudgeLabels(rounds: RoundLayout[], oval = false) {
   const pts = rounds.flatMap((r) => [...r.stitches.map((s) => ({ x: s.x, y: s.y })), ...(r.slip ? [r.slip] : []), ...r.turning]);
   const hits = (x: number, y: number, text: string) => {
     const hw = text.length * 3 + 1; // 글자 반 너비 (10px 굵은 숫자)
@@ -288,9 +316,9 @@ function nudgeLabels(rounds: RoundLayout[]) {
   };
   for (const r of rounds) {
     const { x, y, text, anchor } = r.label;
-    // 가까이에 내 기호가 있으면 가운데가 아니라 그려진 선을 피한다 (내 기호는 폭이 제각각이다)
+    // 가까이에 내 기호가 있거나 타원이면 가운데가 아니라 그려진 선을 피한다 (내 기호는 폭이 제각각이고, 타원은 이음선 바로 옆에 코가 선다)
     const close = rounds.flatMap((q) => q.stitches.filter((s) => Math.hypot(s.x - x, s.y - y) < 60));
-    if (anchor === 'end' && close.some((s) => isCustom(s.sym))) {
+    if (anchor === 'end' && (oval || [...close, ...r.stitches].some((s) => isCustom(s.sym)))) {
       r.label = { ...r.label, ...clearSpot(r, rounds, close) };
       continue;
     }

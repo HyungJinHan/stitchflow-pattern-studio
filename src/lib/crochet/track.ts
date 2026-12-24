@@ -32,6 +32,8 @@ export class RoundedRectTrack implements Track {
     readonly hh: number,
     readonly rho: number,
     seam: SeamPosition = 'topCenter',
+    /** 타원: u 를 기준 트랙이 아니라 거리 d 의 실제 둘레로 나눈다 — 바깥 단에서 곧은 쪽에만 코가 몰리지 않게 */
+    private readonly even = false,
   ) {
     const sx = hw - rho;
     const sy = hh - rho;
@@ -58,7 +60,42 @@ export class RoundedRectTrack implements Track {
     return this.perimeter + 2 * Math.PI * d;
   }
 
+  /** 거리 d 에서 구간마다의 길이 (곧은 쪽은 그대로, 둥근 쪽만 길어진다) */
+  private lens(d: number): number[] {
+    return this.segs.map((g) => (g.kind === 'arc' ? (g.len * Math.max(0.01, g.r + d)) / g.r : g.len));
+  }
+
+  /** 거리 d0 에서의 u 를, 같은 방향(법선)을 가리키는 거리 d1 의 u 로 바꾼다 */
+  convert(u: number, d0: number, d1: number): number {
+    if (!this.even) return u;
+    const turn = Math.floor(u);
+    const f = u - turn;
+    if (f < 1e-9 || f > 1 - 1e-9) return u;
+    const from = this.lens(d0);
+    const to = this.lens(d1);
+    const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
+    // 이음선(오른쪽 위)은 마지막 곧은 구간의 시작 — 어느 거리에서나 같은 방향이다
+    const last = this.segs[this.segs.length - 1].len;
+    const [p0, p1] = [sum(from), sum(to)];
+    let s = (p0 - last + f * p0) % p0;
+    let acc = 0;
+    for (let i = 0; i < from.length; i++) {
+      if (s <= from[i] + 1e-9) {
+        const v = (acc + (s / from[i]) * to[i] - (p1 - last)) / p1;
+        return turn + (((v % 1) + 1) % 1);
+      }
+      s -= from[i];
+      acc += to[i];
+    }
+    return u;
+  }
+
   at(u: number, d = 0): TrackPoint {
+    if (this.even) return this.base(this.convert(u, d, 0), d);
+    return this.base(u, d);
+  }
+
+  private base(u: number, d: number): TrackPoint {
     const P = this.perimeter;
     let s = (((this.s0 + u * P) % P) + P) % P;
     for (const seg of this.segs) {
@@ -76,7 +113,7 @@ export class RoundedRectTrack implements Track {
       }
       s -= seg.len;
     }
-    return this.at(0, d);
+    return this.base(0, d);
   }
 
   /** 거리 d 의 닫힌 경로 (가이드 선) */
@@ -109,6 +146,8 @@ export interface Track {
   readonly hh: number;
   perimeterAt(d: number): number;
   at(u: number, d?: number): TrackPoint;
+  /** 거리 d0 의 u → 같은 방향의 거리 d1 의 u (타원에서만 달라진다) */
+  convert(u: number, d0: number, d1: number): number;
   path(d: number): string;
 }
 
@@ -132,6 +171,10 @@ export class ScaledSquareTrack implements Track {
 
   perimeterAt(d: number): number {
     return 8 * (this.s0 + d);
+  }
+
+  convert(u: number): number {
+    return u;
   }
 
   at(u: number, d = 0): TrackPoint {

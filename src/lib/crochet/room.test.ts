@@ -73,6 +73,23 @@ describe('넓은 내 기호에 자리 내주기', () => {
       expect(pts.filter(([x, y]) => x > l.x - 6 && x < l.x && y > l.y - 7 && y < l.y)).toEqual([]);
     }
   });
+  it.each<[string, string, Partial<LayoutOptions>]>([
+    ['평면', F, {}], ['편도', F, { flatDir: 'oneway' }], ['펼친 그림', F, { flatDir: 'round' }],
+    ['원형', R, { shape: 'circle' }], ['나선', R, { shape: 'circle', join: 'spiral' }], ['사각', R, { shape: 'square' }],
+  ])('「위아래」로 쌓은 기호: 크기는 그대로, 단이 높아져 위아래 단과 안 닿는다 (%s)', (_, head, opts) => {
+    const pile = make('u_t', '쌓은것', [{ ...part('dc', 0), y: 9 }, { ...part('dc', 0), y: -9 }]);
+    const L = draw(`${head}2단: 한길긴뜨기 5코, 쌓은것 1코, 한길긴뜨기 6코\n3단: 한길긴뜨기 12코`, opts, [pile]);
+    const me = L.rounds[1].stitches[5];
+    expect(me.h).toBe(33);
+    const mine = inkAt(me);
+    for (const r of [0, 2]) for (const s of L.rounds[r].stitches) for (const [x, y] of inkAt(s)) {
+      for (const [u, v] of mine) expect(Math.hypot(x - u, y - v)).toBeGreaterThan(1.8);
+    }
+  });
+  it('단 높이에 들어가는 기호는 단을 높이지 않는다', () => {
+    const a = draw(`${F}2단: 한길긴뜨기 5코, 좁은기호 1코, 한길긴뜨기 6코`, {});
+    expect(a.rounds[1].stitches[0].h).toBe(33);
+  });
   it('2.5배까지만 넓힌다', () => {
     const huge = make('u_h', '아주넓은', [part('dc', -40), part('dc', 40)]);
     expect(gapOf(draw(`${F}2단: 아주넓은 12코`, {}, [huge]), 0)).toBeCloseTo(47.5, 5);
