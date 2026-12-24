@@ -1,4 +1,5 @@
-import type { ParsedPattern } from '../types';
+import { applyMoves, moveKind, rowMoves } from '../moves';
+import type { ParsedPattern, Part } from '../types';
 import { layoutAround } from './around';
 import { layoutFlat } from './flat';
 import { layoutRound } from './round';
@@ -31,8 +32,23 @@ export type { AroundInfo, ChartLayout, FoldGap, InsertSlot, LayoutOptions, Place
 //     반복이 없으면 사슬 묶음이 정확히 4개일 때 그 넷을 모서리로 본다. 그 밖에는 손대지 않는다.
 
 /** 파츠 설정(모양 · 마무리 · 뜨는 방향)대로 배치한다. 화면 · 출력 · 카드 · 새 작품 미리보기가 같이 쓴다 */
-export function layoutPart(parsed: ParsedPattern, part: Pick<LayoutOptions, 'shape' | 'join' | 'flatDir' | 'aroundView' | 'foldKeep' | 'colors'>): ChartLayout {
-  return computeLayout(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir, aroundView: part.aroundView, foldKeep: part.foldKeep, colors: part.colors });
+export function layoutPart(
+  parsed: ParsedPattern,
+  part: Pick<LayoutOptions, 'shape' | 'join' | 'flatDir' | 'aroundView' | 'foldKeep' | 'colors'> & Pick<Part, 'moves'>,
+): ChartLayout {
+  const { moves } = part;
+  const kind = moveKind(part);
+  const counts = parsed.rounds.map((r) => r.tokens.length);
+  // 가운데 생략: 끌어 옮긴 코가 접힌 자리에 숨지 않게, 색 칠한 코처럼 다른 코로 본다
+  let colors = part.colors;
+  if (moves && kind === 'flat-round') {
+    colors = { ...colors };
+    parsed.rounds.forEach((_, r) => {
+      for (const s of Object.keys(rowMoves(moves, r, counts[r], kind) ?? {})) colors![`${r}-${s}`] = `${colors![`${r}-${s}`] ?? ''}*`;
+    });
+  }
+  const layout = computeLayout(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir, aroundView: part.aroundView, foldKeep: part.foldKeep, colors });
+  return moves ? applyMoves(layout, moves, counts, kind) : layout;
 }
 
 export function computeLayout(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {

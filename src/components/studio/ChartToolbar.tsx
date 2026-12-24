@@ -33,6 +33,9 @@ interface Props {
   knitting?: boolean;
   canKnit?: boolean;
   onKnit?: (on: boolean) => void;
+  /** 위치 옮기기 모드 */
+  moving?: boolean;
+  onMoving?: (on: boolean) => void;
   /** 뜨는 중에 화면을 켜 두고 있는지 */
   awake?: boolean;
 }
@@ -44,6 +47,7 @@ export function ChartToolbar(p: Props) {
   const keys = (id: ShortcutId) => shortcutKeys(id, mac);
   const wheel = (dir: string) => keys('zoomWheel').map((k) => (k === '휠' ? `휠 ${dir}` : k));
   const tk = useTranslations('knit');
+  const tm = useTranslations('move');
   return (
     <div className={styles.toolbar} data-knitting={p.knitting || undefined}>
       <div className={styles.group}>
@@ -86,6 +90,19 @@ export function ChartToolbar(p: Props) {
             ) : (
               <Button variant="outline" size="sm" className={styles.knitToggle} onClick={() => p.onKnit?.(true)} disabled={!p.canKnit} aria-pressed={false} data-tip={tk('startTip')}>
                 <YarnIcon /> {tk('start')}
+              </Button>
+            )}
+            {!p.knitting && p.onMoving && (
+              <Button
+                variant={p.moving ? 'default' : 'outline'}
+                size="sm"
+                className={`${styles.knitToggle} ${p.moving ? styles.knitOn : ''}`}
+                onClick={() => p.onMoving?.(!p.moving)}
+                disabled={!p.canKnit}
+                aria-pressed={!!p.moving}
+                data-tip={tm(p.moving ? 'exitTip' : 'startTip')}
+              >
+                {tm('start')}
               </Button>
             )}
             {!p.knitting && <HowTo />}

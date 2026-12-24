@@ -26,6 +26,7 @@ import { useChartExport, type ExportKind } from '@/hooks/useChartExport';
 import { useProjectStore } from '@/hooks/useProjectStore';
 import { useShortcutKeys } from '@/hooks/useShortcutKeys';
 import { zoomFit, zoomStep, zoomWheel } from '@/lib/client/zoom';
+import { useMoveTool } from '@/hooks/useMoveTool';
 import { useEditHistory } from '@/hooks/useEditHistory';
 import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
@@ -49,6 +50,7 @@ import type { Part, StitchId } from '@/lib/crochet/types';
 import { useWatermark } from '@/lib/client/watermark';
 import { ChartToolbar } from './ChartToolbar';
 import { KnitBar } from './KnitBar';
+import { MoveBar } from './MoveBar';
 import { clampKnit, knitSummary } from '@/lib/knit';
 import { estimateSize, parseGauge } from '@/lib/crochet/gauge';
 import { Header } from './Header';
@@ -131,6 +133,7 @@ export function Studio({ projectId }: { projectId: string }) {
     if (on) {
       setTool(null);
       setUseYarn(false);
+      move.setOn(false);
     }
   };
   const setProgress = (n: number) => part && updatePart(part.id, { progress: Math.max(0, Math.min(n, knitTotal)) });
@@ -147,6 +150,19 @@ export function Studio({ projectId }: { projectId: string }) {
       : key === 'shape' || key === 'flatDir' || key === 'join' || key === 'qty' || key === 'aroundView' ? tp(key)
       : null;
     return what ? t('settingLabel', { what }) : undefined;
+  };
+  const move = useMoveTool(part, parsed, layout, history.record);
+  /** 위치 옮기기 · 칠하기 · 기호 고르기는 한 번에 하나만 — 하나를 켜면 나머지는 끈다 */
+  const setMoving = (on: boolean) => {
+    move.setOn(on);
+    if (on) {
+      setTool(null);
+      setUseYarn(false);
+    }
+  };
+  const pickTool = (s: StitchId | null) => {
+    setTool(s);
+    if (s) move.setOn(false);
   };
   const onChartAction = useChartActions(part, history.record, show, useYarn ? yarn : undefined);
   const { exporting, exportChart } = useChartExport(svgRef);
@@ -238,7 +254,7 @@ export function Studio({ projectId }: { projectId: string }) {
       }))
     )
       return;
-    history.record(part.id, { shape: p.shape, join: p.join, ...(p.shape === 'flat' ? { flatDir: p.flatDir ?? 'turn' } : {}), text: p.text, colors: {} }, t('presetLabel', { label: p.label }));
+    history.record(part.id, { shape: p.shape, join: p.join, ...(p.shape === 'flat' ? { flatDir: p.flatDir ?? 'turn' } : {}), text: p.text, colors: {}, moves: undefined }, t('presetLabel', { label: p.label }));
   };
 
   const onExport = (kind: ExportKind) => {
@@ -385,7 +401,10 @@ export function Studio({ projectId }: { projectId: string }) {
             )}
             <ChartToolbar
               useYarn={useYarn}
-              onUseYarn={setUseYarn}
+              onUseYarn={(v) => {
+                setUseYarn(v);
+                if (v) move.setOn(false);
+              }}
               yarn={yarn}
               onYarn={setYarn}
               hasColors={Object.keys(part.colors).length > 0}
@@ -400,11 +419,14 @@ export function Studio({ projectId }: { projectId: string }) {
               awake={awake}
               canKnit={knitTotal > 0}
               onKnit={setKnit}
+              moving={move.on}
+              onMoving={setMoving}
             />
 
-            <div className={styles.canvasBody} data-knitting={knitting || undefined}>
-              <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} custom={customSymbols} layout={layout} />
+            <div className={styles.canvasBody} data-knitting={knitting || undefined} data-moving={move.on || undefined}>
+              <SymbolPalette tool={tool} onToolChange={pickTool} used={usedSyms} custom={customSymbols} layout={layout} />
               <div className={styles.stageBox}>
+                {move.on && <MoveBar move={move} />}
                 <div className={styles.stage} ref={stageRef}>
                   <ChartCanvas
                     ref={svgRef}
@@ -412,7 +434,8 @@ export function Studio({ projectId }: { projectId: string }) {
                     colors={part.colors}
                     tool={knitting ? null : tool}
                     zoom={zoom}
-                    onAction={onChartAction}
+                    onAction={(a) => (a.type === 'move' ? move.onMove(a) : onChartAction(a))}
+                    move={move.tool}
                     showSlip={showSlip}
                     highlight={knitting ? null : focusRound}
                     paint={useYarn && !knitting ? yarn : null}

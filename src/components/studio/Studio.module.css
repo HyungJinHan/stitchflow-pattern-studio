@@ -728,6 +728,41 @@
 .canvasBody[data-knitting] .stage {
   padding-bottom: 120px;
 }
+/* 위치 옮기기 — 도식 위 도구 줄 */
+.canvasBody[data-moving] .stageBox {
+  flex-direction: column;
+}
+.moveBar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 14px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+}
+.moveWidth {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.moveWidth b {
+  min-width: 56px;
+  text-align: center;
+}
+.moveWidth[data-off] {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.moveReset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
 .knitBar {
   position: absolute;
   left: 50%;
@@ -914,8 +949,12 @@
   .knitShort {
     display: inline;
   }
-  .canvasBody[data-knitting] > :not(.stageBox) {
+  .canvasBody[data-knitting] > :not(.stageBox),
+  .canvasBody[data-moving] > :not(.stageBox) {
     display: none;
+  }
+  .moveReset {
+    margin-left: 0;
   }
   .knitBar {
     bottom: 10px;

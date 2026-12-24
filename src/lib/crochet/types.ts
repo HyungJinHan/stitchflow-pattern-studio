@@ -136,6 +136,16 @@ export type FlatDir = 'turn' | 'oneway' | 'round';
 /** 둘레뜨기 한 줄 그리기: 가운데 생략 / 모두 그리기 (보기만 바뀌고 도안 글은 그대로) */
 export type AroundView = 'fold' | 'full';
 
+/** 한 단에서 끌어 옮긴 자리. n · k 가 지금과 다르면(코 수 · 모양이 바뀌면) 원래 자리에 그린다 */
+export interface RowMoves {
+  /** 옮길 때의 코(기호) 수 */
+  n: number;
+  /** 옮길 때의 모양 (moveKind) */
+  k: string;
+  /** 코 순서 · 't' 기둥 · 'p' 빼뜨기 · 'n' 단 번호 → [가로, 세로, 기울기] */
+  s: Record<string, [number, number, number]>;
+}
+
 export interface Part {
   id: string;
   name: string;
@@ -151,6 +161,8 @@ export interface Part {
   text: string;
   /** 'r-s' (단 인덱스-코 인덱스) → 실 색상 */
   colors: Record<string, string>;
+  /** 도식에서 끌어 옮긴 자리 (단 인덱스 → 그 단에서 옮긴 것) — 그림만 바뀐다 (moves.ts) */
+  moves?: Record<string, RowMoves>;
   /** 뜨는 중 모드: 지금 뜨는 단 (parsed.rounds 순서, 0부터). 없으면 첫 단 */
   progress?: number;
 }

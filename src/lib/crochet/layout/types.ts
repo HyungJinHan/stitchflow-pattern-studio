@@ -78,7 +78,7 @@ export interface ChartLayout {
   rounds: RoundLayout[];
   /** 이음선 꺾은선 (SVG polyline points) — 단마다 기둥 사슬 자리를 잇는다 */
   seam: { points: string } | null;
-  newRound: { path: string; x: number; y: number };
+  newRound: { path: string; x: number; y: number; /** 끌어 올린 맨 윗단에 비켜서는 만큼 (평면) */ dy?: number };
   /** 둘레뜨기(펼친 그림): 도식 x → 단 시작 자리 셈에 쓴다 (한 바퀴 너비 · 자리 칸 수 · 시작 줄의 기본 자리) */
   around?: AroundInfo;
   /** 둘레뜨기 가운데 생략: 접은 자리(물결)와 그 자리를 그릴 단 띠 */

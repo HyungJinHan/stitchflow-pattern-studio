@@ -7,6 +7,14 @@ import { SHARE_NAME_MAX } from '@/lib/share';
 
 // API 요청 본문 검증 스키마 (클라이언트·서버 공용)
 
+/** 도식에서 끌어 옮긴 자리 (한 단) */
+const shift = z.number().min(-5000).max(5000);
+const rowMovesSchema = z.object({
+  n: z.number().int().min(0).max(9999),
+  k: z.string().max(24),
+  s: z.record(z.string().regex(/^(\d{1,4}|[tpn])$/), z.tuple([shift, shift, z.number().min(-180).max(180)])),
+});
+
 export const partSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().max(60),
@@ -18,6 +26,7 @@ export const partSchema = z.object({
   foldKeep: z.number().int().min(2).max(6).optional(),
   text: z.string().max(20_000),
   colors: z.record(z.string(), z.string().max(32)),
+  moves: z.record(z.string().regex(/^\d{1,4}$/), rowMovesSchema).optional(),
   progress: z.number().int().min(0).max(9999).optional(),
 });
 

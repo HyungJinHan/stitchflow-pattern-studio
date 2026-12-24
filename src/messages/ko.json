@@ -317,6 +317,22 @@
     "oneway": "편도뜨기",
     "round": "둘레뜨기(펼친 그림)"
   },
+  "move": {
+    "start": "위치 옮기기",
+    "startTip": "코를 끌어 그림의 자리만 옮겨요. 도안 글과 콧수는 그대로예요",
+    "exitTip": "다시 누르면 끝나요",
+    "range": "옮기는 범위",
+    "one": "한 코만",
+    "near": "옆 코도 같이",
+    "row": "단 전체",
+    "width": "따라오는 폭",
+    "widthValue": "양옆 {n}코",
+    "narrower": "따라오는 폭 줄이기",
+    "wider": "따라오는 폭 넓히기",
+    "resetPicked": "고른 코 원래 자리로",
+    "resetAll": "모두 원래 자리로",
+    "label": "위치 옮기기"
+  },
   "studio": {
     "tabGroup": "화면",
     "tabText": "글",
@@ -465,6 +481,9 @@
     "paintRound": "{n}단 전체 칠하기",
     "allOf": "{name} 전체",
     "roundWhat": "{n}단",
+    "moveTurning": "{n}단 기둥 사슬",
+    "moveSlip": "{n}단 마무리 빼뜨기",
+    "moveLabel": "{n}단 단 번호",
     "seamLabel": "{n}단 시작 자리 (기둥)",
     "seamTip": "{n}단 기둥: 오른쪽에서 {k}코째 · 좌우로 끌거나 ← → 키로 옮기면 이 단 줄에 «({k}코째부터)» 가 적혀요",
     "seamTo": "오른쪽에서 {k}코째로 옮기기",
