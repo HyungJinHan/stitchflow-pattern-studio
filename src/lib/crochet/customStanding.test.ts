@@ -24,6 +24,23 @@ describe('원형 · 기둥이 들어 있는 내 기호로 시작하는 단', () 
       expect(Math.abs(postX(r.stitches[0], x))).toBeLessThan(2);
     }
   });
+  it.each([9, -9, 3])('기둥 사슬(x=%i)은 이음선 위에 곧게 선다 (기호가 돌아도, 기울여 넣었어도)', (x) => {
+    for (const shape of ['circle', 'square'] as const) {
+      const L = draw(make([part('dc_v', -x), { ...part('ch', x, 3), rot: 12 }], true), TEXT, shape);
+      for (const r of L.rounds) {
+        const st = r.stitches[0];
+        const t = (st.rot * Math.PI) / 180;
+        const px = st.x + st.post!.x * Math.cos(t) - st.post!.y * Math.sin(t);
+        const py = st.y + st.post!.x * Math.sin(t) + st.post!.y * Math.cos(t);
+        // 사각은 이음선이 비스듬해서 좌표만 본다
+        if (shape === 'circle') {
+          expect(st.rot + st.post!.rot).toBeCloseTo(0, 5);
+          expect(px).toBeCloseTo(0, 5);
+        } else expect(Number.isFinite(px + py)).toBe(true);
+        expect(r.stitches[1].post).toBeUndefined();
+      }
+    }
+  });
   it('기둥 사슬 조각이 없으면 기호 가운데를 이음선에 둔다', () => {
     expect(Math.abs(draw(make([part('dc', 0)], true)).rounds[0].stitches[0].x)).toBeLessThan(0.01);
   });

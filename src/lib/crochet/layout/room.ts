@@ -1,5 +1,5 @@
 import { customOf, isCustom } from '../custom';
-import type { ChartLayout } from './types';
+import type { ChartLayout, PlacedStitch } from './types';
 
 // 넓은 내 기호가 옆 코와 닿으면 도식이 자리를 내준다. 기호 모양은 바꾸지 않는다.
 
@@ -24,6 +24,20 @@ function bones(sym: string, h: number, spread = 12, n = 1): Pt[] {
   }
   if (/^(sl|sk)$/.test(sym)) { line([-3, 0], [3, 0]); return out; }
   if (sym === 'sc') { line([-4.6, -4.6], [4.6, 4.6]); line([4.6, -4.6], [-4.6, 4.6]); return out; }
+  const fan = sym === 'shell5' || sym === 'shell_ch' ? 5 : sym === 'pine7' ? 7 : sym === 'dc_v' ? 3 : 0;
+  if (fan) {
+    // 부채꼴 (StitchGlyph 의 fan 과 같은 각도 · 길이): 바깥 줄기가 옆 코 자리까지 벌어진다
+    const half = Math.min(Math.PI / 2.4, (fan - 1) * 0.2);
+    const at = (a: number, r = h): Pt => [Math.sin(a) * r, h / 2 - Math.cos(a) * r];
+    for (let i = 0; i < fan; i++) {
+      const a = -half + (2 * half * i) / (fan - 1);
+      line([0, h / 2], at(a));
+      const [x, y] = at(a);
+      if (sym !== 'pine7') line([x - Math.cos(a) * 2.6, y - Math.sin(a) * 2.6], [x + Math.cos(a) * 2.6, y + Math.sin(a) * 2.6]);
+    }
+    if (sym === 'pine7') for (let i = 0; i <= 16; i++) out.push(at((half + 0.12) * (i / 8 - 1)));
+    return out;
+  }
   if (/inc/.test(sym)) { for (const d of [-1, 1]) { line([0, h / 2], [(d * spread) / 2, -h / 2]); line([(d * spread) / 2 - 4, -h / 2], [(d * spread) / 2 + 4, -h / 2]); } return out; }
   if (/dec|tog/.test(sym)) { for (const d of [-1, 1]) line([(d * spread) / 2, h / 2], [0, -h / 2]); return out; }
   line([0, -h / 2], [0, h / 2]);
@@ -32,14 +46,17 @@ function bones(sym: string, h: number, spread = 12, n = 1): Pt[] {
   if (/^[fb]p/.test(sym)) line([sym[0] === 'f' ? 4 : -4, h / 2 - 5], [0, h / 2]);
   return out;
 }
-export function ink(sym: string, h: number, spread?: number, standing?: number): { pts: Pt[]; own: boolean } {
+export function ink(sym: string, h: number, spread?: number, standing?: number, post?: PlacedStitch['post']): { pts: Pt[]; own: boolean } {
   if (standing) return { pts: bones('ch', h, 12, standing), own: false };
   const s = isCustom(sym) ? customOf(sym) : null;
   if (!isCustom(sym)) return { pts: bones(sym, h, spread), own: false };
   if (!s || s.kind !== 'parts' || !s.parts.length) return { pts: Array.from({ length: 16 }, (_, i) => [8.5 * (h / 18) * Math.cos((i * Math.PI) / 8), 8.5 * (h / 18) * Math.sin((i * Math.PI) / 8)] as Pt), own: true };
   const k = h / 18;
-  return { own: true, pts: s.parts.flatMap((p) => turn(bones(p.sym, (p.sym === 'ch' ? 6.5 * Math.max(1, p.n ?? 1) : p.sym === 'sl' || p.sym === 'sk' ? 8 : 18) * k, 12, Math.max(1, p.n ?? 1)), p.x * k, p.y * k, p.rot, p.scale * (p.flip ? -1 : 1), p.scale)) };
+  const main = s.parts.findIndex((p) => p.sym === 'ch');
+  return { own: true, pts: s.parts.flatMap((p, i) => turn(bones(p.sym, (p.sym === 'ch' ? 6.5 * Math.max(1, p.n ?? 1) : p.sym === 'sl' || p.sym === 'sk' ? 8 : 18) * k, 12, Math.max(1, p.n ?? 1)), ...(post && i === main ? ([post.x, post.y, post.rot] as const) : ([p.x * k, p.y * k, p.rot] as const)), p.scale * (p.flip ? -1 : 1), p.scale)) };
 }
+/** 도식 좌표로 옮긴 기호의 뼈대 점 */
+export const inkAt = (s: PlacedStitch): Pt[] => turn(ink(s.sym, s.h, s.spread, s.standing, s.post).pts, s.x, s.y, s.rot);
 /** 기둥 사슬 고리 하나 */
 const CHAIN: Pt[] = Array.from({ length: 12 }, (_, i) => [4.6 * Math.cos((i * Math.PI) / 6), 3.2 * Math.sin((i * Math.PI) / 6)]);
 
@@ -70,8 +87,8 @@ export function tightness(L: ChartLayout): number[] {
   return L.rounds.map((r) => {
     if (!r.stitches.some((s) => isCustom(s.sym))) return Infinity;
     const g: Item[] = r.stitches.map((s) => {
-      const key = `${s.sym},${s.h.toFixed(1)},${s.spread.toFixed(1)},${s.standing ?? 0}`;
-      const i = made.get(key) ?? ink(s.sym, s.h, s.spread, s.standing);
+      const key = `${s.sym},${s.h.toFixed(1)},${s.spread.toFixed(1)},${s.standing ?? 0}${s.post ? `,${r.r}` : ''}`;
+      const i = made.get(key) ?? ink(s.sym, s.h, s.spread, s.standing, s.post);
       made.set(key, i);
       return { key, ...i, x: s.x, y: s.y, rot: s.rot };
     });

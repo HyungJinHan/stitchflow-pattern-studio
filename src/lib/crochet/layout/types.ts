@@ -16,6 +16,8 @@ export interface PlacedStitch {
   spread: number;
   /** 기둥포함 단의 첫 코 — 기둥 사슬 수만큼 세로 사슬로 그린다 */
   standing?: number;
+  /** 기둥이 든 내 기호: 그 안의 기둥 사슬을 12시 이음선에 곧게 세울 자리 · 각도 (이 코 기준 좌표) */
+  post?: { x: number; y: number; rot: number };
   /** 기둥과 같은 자리에 뜬 코 (늘리기 단의 기둥포함) */
   same?: boolean;
 }

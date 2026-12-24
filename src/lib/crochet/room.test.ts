@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setCustomLibrary } from './custom';
 import { computeLayout, type LayoutOptions } from './layout';
-import { tightness } from './layout/room';
+import { inkAt, tightness } from './layout/room';
 import { parsePattern } from './parser';
 import type { CustomPart, CustomSymbol } from './types';
 
@@ -50,6 +50,28 @@ describe('넓은 내 기호에 자리 내주기', () => {
     const skip = make('u_s', '건너뜀', [part('dc', -15), part('dc', 15)]);
     const L = draw(`${F}2단: 한길긴뜨기 5코, 건너뜀 1코, 한길긴뜨기 6코`, {}, [skip]);
     expect(gapOf(L, 0)).toBeGreaterThan(27.5);
+  });
+  it.each(['shell5', 'shell_ch', 'pine7'] as const)('부채꼴 조각(%s)도 실제 폭만큼 자리를 낸다', (sym) => {
+    const f = make('u_f', '부채조각', [part(sym, 0)]);
+    const L = draw(`${F}2단: 한길긴뜨기 5코, 부채조각 1코, 한길긴뜨기 6코`, {}, [f]);
+    expect(gapOf(L, 0)).toBeGreaterThan(25);
+  });
+  it.each(['flat', 'oneway', 'round'] as const)('넓혀도 단 번호가 그림 밖으로 나가지 않는다 (%s)', (dir) => {
+    const huge = make('u_h', '아주넓은', [part('dc', -40), part('dc', 40)]);
+    const L = draw(`${F}2단: 아주넓은 12코`, dir === 'flat' ? {} : { flatDir: dir }, [huge]);
+    for (const { label: l } of L.rounds) {
+      const w = l.text.length * 7;
+      expect(l.anchor === 'start' ? l.x + w : l.x).toBeLessThan(L.viewBox[0] + L.viewBox[2]);
+      expect(l.anchor === 'start' ? l.x : l.x - w).toBeGreaterThan(L.viewBox[0]);
+    }
+  });
+  it.each([['왼쪽', -6, 6], ['오른쪽', 6, -6]])('원형: 단 번호가 기둥 든 기호의 선을 피한다 (나머지가 %s)', (_, a, b) => {
+    const post = make('u_p', '기둥브이', [part('dc', a), part('ch', b, 0, 3)], { standing: true });
+    const L = draw(`${R}2단: 기둥브이 1코, 한길긴뜨기 11코\n3단: 기둥브이 1코, 한길긴뜨기 11코\n4단: 기둥브이 1코, 한길긴뜨기 11코`, { shape: 'circle' }, [post]);
+    const pts = L.rounds.flatMap((r) => r.stitches.flatMap(inkAt));
+    for (const { label: l } of L.rounds.slice(1)) {
+      expect(pts.filter(([x, y]) => x > l.x - 6 && x < l.x && y > l.y - 7 && y < l.y)).toEqual([]);
+    }
   });
   it('2.5배까지만 넓힌다', () => {
     const huge = make('u_h', '아주넓은', [part('dc', -40), part('dc', 40)]);

@@ -13,12 +13,14 @@ interface Props {
   standing?: number;
   /** 선 굵기 배율 — 내 기호처럼 바깥에서 늘려 그릴 때 그만큼 줄여 앱 기호와 같은 굵기로 보이게 한다 */
   ws?: number;
+  /** 기둥이 든 내 기호: 기둥 사슬을 세울 자리 · 각도 (도식 좌표, 이 코 기준) */
+  post?: { x: number; y: number; rot: number };
 }
 
 const SW = 1.7;
 
 /** JIS/한국식 코바늘 기호. 로컬 좌표계에서 위쪽(-y)이 코 머리 방향. */
-export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', loop, standing, ws = 1 }: Props) {
+export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', loop, standing, ws = 1, post }: Props) {
   const top = -h / 2;
   const base = h / 2;
   if (standing) {
@@ -33,7 +35,7 @@ export function StitchGlyph({ sym, h = 18, spread = 12, color = 'currentColor', 
       </g>
     );
   }
-  if (isCustom(sym)) return <CustomGlyph symbol={customOf(sym)} h={h} color={color} ws={ws} />;
+  if (isCustom(sym)) return <CustomGlyph symbol={customOf(sym)} h={h} color={color} ws={ws} post={post} />;
   const sp = spread / 2;
   const line = (x1: number, y1: number, x2: number, y2: number, k?: string | number) => (
     <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={SW * ws} strokeLinecap="round" />
@@ -537,7 +539,7 @@ export function CustomPartGlyph({ part, color = 'currentColor', ws = 1, k = 1 }:
  * 내 기호 — 조각을 붙인 모양 또는 원 안 글자. 좌표는 기호 칸(30×30, h=18) 기준이라 h 에 맞춰 늘린다.
  * 목록 · 작품에서 모두 지워져 모양을 모르면 「?」를 그린다.
  */
-export function CustomGlyph({ symbol, h = 18, color = 'currentColor', ws = 1 }: { symbol: CustomSymbol | null; h?: number; color?: string; ws?: number }) {
+export function CustomGlyph({ symbol, h = 18, color = 'currentColor', ws = 1, post }: { symbol: CustomSymbol | null; h?: number; color?: string; ws?: number; post?: Props['post'] }) {
   const k = h / 18;
   if (!symbol || symbol.kind === 'letter' || symbol.parts.length === 0) {
     const text = symbol ? (symbol.kind === 'letter' ? symbol.letter || '?' : symbol.short.slice(0, 1)) : '?';
@@ -553,10 +555,12 @@ export function CustomGlyph({ symbol, h = 18, color = 'currentColor', ws = 1 }: 
   // 앱 기호와 같은 방식으로 키운다: 높이 · 자리만 h 에 맞춰 늘리고 선 · 막대 · 고리 크기는 그대로.
   // 예전에는 기호 전체를 통째로 키워서 도식에서 앱 기호보다 굵고 넓어 보였고, 넓은 기호는 칸에 맞춰 따로 줄여서
   // 같은 크기로 만든 기호끼리도 크기가 달랐다 (12-21 형진님)
+  // post: 원형 도식에서 기둥 사슬만 이음선 위에 곧게 세운다 (자리는 도식 좌표라 k 로 나눈다)
+  const main = post ? symbol.parts.findIndex((p) => p.sym === 'ch') : -1;
   return (
     <g>
       {symbol.parts.map((p, i) => (
-        <CustomPartGlyph key={i} part={p} color={color} ws={ws} k={k} />
+        <CustomPartGlyph key={i} part={post && i === main ? { ...p, x: post.x / k, y: post.y / k, rot: post.rot } : p} color={color} ws={ws} k={k} />
       ))}
     </g>
   );

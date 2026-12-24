@@ -149,7 +149,8 @@ function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number): ChartLa
   });
 
   const yNew = yBase - 26;
-  const pad = 70;
+  // 간격을 넓히면 단 번호도 바깥으로 밀리므로 그만큼 여백을 더 둔다
+  const pad = 70 + Math.max(0, colGap - 19) * 0.9;
   return {
     viewBox: [-pad, yNew - 24, W + pad * 2, -yNew + 24 + 30],
     magicRing: null,

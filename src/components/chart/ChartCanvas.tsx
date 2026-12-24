@@ -319,7 +319,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                 {...dropProps(`s${key}`, (sym) => onAction?.({ type: 'drop', r: st.r, s: st.s, sym, range }))}
               >
                 {interactive && <circle className={styles.hit} r={Math.max(8, Math.min(13, st.h / 2 + 2))} />}
-                <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} color={ks === 'cur' ? 'var(--accent)' : (colorOf(key) ?? 'var(--ink)')} />
+                <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} post={st.post} color={ks === 'cur' ? 'var(--accent)' : (colorOf(key) ?? 'var(--ink)')} />
               </g>
             );
           })}

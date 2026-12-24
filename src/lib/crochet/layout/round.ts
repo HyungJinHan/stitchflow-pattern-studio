@@ -1,4 +1,4 @@
-import { pushOut, widen } from './room';
+import { inkAt, pushOut, widen } from './room';
 import { customOf, isCustom } from '../custom';
 import { consumeOf, STITCHES } from '../stitches';
 import { rotationFor, RoundedRectTrack, ScaledSquareTrack, type Track } from '../track';
@@ -161,6 +161,14 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
       const { a, b } = spans[s];
       const u = standing && s === 0 ? shift : (a + b) / 2;
       const p = at(u, lane(u));
+      // 기호는 옮긴 만큼 원을 따라 돌아 기둥 사슬도 기운다 — 사슬만 이음선 위에 곧게 세운다
+      let postAt: PlacedStitch['post'];
+      if (post && s === 0) {
+        const q = at(0, dMid - (post.y * (thick - 6)) / 18);
+        const own = rotationFor(p.nx, p.ny);
+        const t = (-own * Math.PI) / 180;
+        postAt = { x: (q.x - p.x) * Math.cos(t) - (q.y - p.y) * Math.sin(t), y: (q.x - p.x) * Math.sin(t) + (q.y - p.y) * Math.cos(t), rot: rotationFor(q.nx, q.ny) - own };
+      }
       const spanPx = Math.abs(b - a) * track.perimeterAt(STITCHES[t.sym].consume > 1 ? dBase : dTop);
       return {
         r,
@@ -173,6 +181,7 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
         h: thick - 6,
         spread: clamp(spanPx * 0.8, 9, 22),
         ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
+        ...(postAt ? { post: postAt } : {}),
         ...(t.same ? { same: true } : {}),
       };
     });
@@ -279,6 +288,12 @@ function nudgeLabels(rounds: RoundLayout[]) {
   };
   for (const r of rounds) {
     const { x, y, text, anchor } = r.label;
+    // 가까이에 내 기호가 있으면 가운데가 아니라 그려진 선을 피한다 (내 기호는 폭이 제각각이다)
+    const close = rounds.flatMap((q) => q.stitches.filter((s) => Math.hypot(s.x - x, s.y - y) < 60));
+    if (anchor === 'end' && close.some((s) => isCustom(s.sym))) {
+      r.label = { ...r.label, ...clearSpot(r, rounds, close) };
+      continue;
+    }
     if (anchor !== 'end' || hits(x, y, text) === 0) continue;
     let best = { x, y, n: hits(x, y, text), d: 0 };
     for (const dy of [0, -3, -6, 3]) {
@@ -290,6 +305,29 @@ function nudgeLabels(rounds: RoundLayout[]) {
     }
     r.label = { ...r.label, x: best.x, y: best.y };
   }
+}
+
+/** 단 번호를 놓을, 선에 닿지 않는 가장 가까운 자리. 왼쪽이 막혔으면 이음선 오른쪽도 본다 */
+function clearSpot(r: RoundLayout, rounds: RoundLayout[], close: PlacedStitch[]): { x: number; y: number } {
+  const { x, y, text } = r.label;
+  const w = text.length * 6;
+  const pts = [
+    ...close.flatMap(inkAt),
+    ...rounds.flatMap((q) => [
+      ...q.turning.flatMap((c) => [[c.x, c.y], [c.x - 4, c.y], [c.x + 4, c.y], [c.x, c.y - 5.4], [c.x, c.y + 5.4]]),
+      ...(q.moves ?? []).map((c) => [c.x, c.y]),
+      ...(q.slip ? [-3, 0, 3].flatMap((d) => [[q.slip!.x + d, q.slip!.y], [q.slip!.x, q.slip!.y + d]]) : []),
+    ]),
+  ];
+  let best = { x, y, n: Infinity, d: 0 };
+  for (let dx = -36; dx <= 36 + w; dx += 3) {
+    for (const dy of [0, -3, -6, 3, 6]) {
+      const [lx, ly, d] = [x + dx, y + dy, Math.hypot(dx, dy)];
+      const n = pts.filter(([px, py]) => px > lx - w - 2 && px < lx + 2 && py > ly - 9.5 && py < ly + 2).length;
+      if (n < best.n || (n === best.n && d < best.d)) best = { x: lx, y: ly, n, d };
+    }
+  }
+  return { x: best.x, y: best.y };
 }
 
 /** 달팽이 한 바퀴 안내선 (u = 0 → 1 을 잘게 나눠 잇는다) */

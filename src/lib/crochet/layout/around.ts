@@ -223,8 +223,9 @@ function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' 
   const view: AroundView = opts.aroundView ?? (maxCols > FOLD_AUTO_COLS ? 'fold' : 'full');
   const keep = clamp(Math.round(opts.foldKeep ?? FOLD_KEEP.auto), FOLD_KEEP.min, FOLD_KEEP.max);
   const full: ChartLayout = {
+    // 간격을 넓히면 단 번호도 바깥으로 밀리므로 그만큼 오른쪽 여백을 더 둔다.
     // 단별로 정한 단이 있으면 단 번호 옆 «↺ 기본 자리로» 단추 자리를 둔다
-    viewBox: [-pad, yNew - 24, W + pad * 2 + (rounds.some((r) => r.from != null) ? 140 : 0), -yNew + 24 + 30],
+    viewBox: [-pad, yNew - 24, W + pad * 2 + Math.max(0, colGap - AROUND_GAP) * 1.3 + (rounds.some((r) => r.from != null) ? 140 : 0), -yNew + 24 + 30],
     magicRing: null,
     foundation,
     rounds: out,
