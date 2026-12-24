@@ -29,8 +29,10 @@ export function placementOf(layout: Pick<ChartLayout, 'rounds'> | null | undefin
   // 안쪽 단은 좁아서 섞으면 새 기호 자리가 좁게 잡힌다 — 이어서 뜰 마지막 단만 본다
   const gaps = rounds.map((r) => r.stitches.slice(1).map((s, i) => dist(s, r.stitches[i])).filter((d) => d > 6)).filter((g) => g.length);
   const gap = middle(gaps.at(-1) ?? [], (d) => d) ?? DEFAULT_GAP;
+  // 빼뜨기로 닫는 단은 첫 코와 마지막 코가 이웃이다 (펼친 그림에서는 멀리 떨어져 있어 뺀다)
+  const around = (r: ChartLayout['rounds'][number], i: number, st: PlacedStitch) => (r.slip && r.stitches.length > 2 && dist(r.stitches[i], st) < gap * 4 ? r.stitches[i] : undefined);
   const spots = rounds.flatMap((r) =>
-    r.stitches.flatMap((st, i) => (st.sym === id ? [{ st, near: [r.stitches[i - 1], r.stitches[i + 1]].filter((n): n is PlacedStitch => !!n && dist(n, st) > 6) }] : [])),
+    r.stitches.flatMap((st, i) => (st.sym === id ? [{ st, near: [r.stitches[i - 1] ?? around(r, r.stitches.length - 1, st), r.stitches[i + 1] ?? around(r, 0, st)].filter((n): n is PlacedStitch => !!n && dist(n, st) > 6) }] : [])),
   );
   const most = Math.max(0, ...spots.map((s) => s.near.length));
   const spot = middle(spots.filter((s) => s.near.length === most), (s) => s.near.reduce((a, n) => a + dist(n, s.st), 0));

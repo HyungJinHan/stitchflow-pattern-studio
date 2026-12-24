@@ -1,3 +1,4 @@
+import { customOf, isCustom } from '../custom';
 import { consumeOf, STITCHES } from '../stitches';
 import { rotationFor, RoundedRectTrack, ScaledSquareTrack, type Track } from '../track';
 import type { ParsedPattern } from '../types';
@@ -84,7 +85,10 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
     const turning = joined ? round.turningChains : 0;
     let thick = thicknessFor(tokens, turning, opts.join);
     // 기둥포함 단: 첫 코(기둥)는 기둥 사슬처럼 12시 이음선 자리에 세우고, 나머지 코만 고르게 놓는다 (문의 #75)
-    const standing = !!tokens[0]?.standing && tokens.length > 1;
+    // 기둥이 들어 있는 내 기호로 시작하는 단도 같다
+    const first = tokens[0]?.sym;
+    const own = joined && first && isCustom(first) && STITCHES[first].standing ? customOf(first) : null;
+    const standing = (!!tokens[0]?.standing || !!own) && tokens.length > 1;
     // 코가 많으면 바깥으로 밀어서 간격 확보
     const n = Math.max(1, tokens.length - (standing ? 1 : 0));
     while (track.perimeterAt(dBase + thick / 2) < n * MIN_SPACING + (joined ? 2 * MIN_SPACING : 0)) thick += 4;
@@ -121,6 +125,14 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
       norm = norm.map((sp, i) => (i === 0 ? { a: 0, b: 0 } : { a: (sp.a - lo) * k, b: (sp.b - lo) * k }));
     }
     const per = track.perimeterAt(dMid);
+    // 내 기호는 그 안의 기둥 사슬이 이음선에 오도록 옆으로 옮겨 놓고, 옮긴 만큼 나머지 코 자리를 비운다
+    const post = standing ? own?.parts.find((p) => p.sym === 'ch') : undefined;
+    const shift = post ? clamp((post.x * (thick - 6)) / 18 / per, -0.2, 0.2) : 0;
+    if (shift) {
+      const lo = Math.max(0, shift);
+      const k = 1 - Math.abs(shift);
+      norm = norm.map((sp, i) => (i === 0 ? sp : { a: lo + sp.a * k, b: lo + sp.b * k }));
+    }
     // 기둥 사슬이 코 한 자리를 차지하는 것처럼: 이음선 ~ 첫/마지막 코 중심 = 코 간격 1개
     // 달팽이도 12시 눈금 양옆은 코 간격 1개만 — 예전엔 0.75배씩 더 벌려 코가 눈금에서 떨어져 보였다.
     // 단 번호가 코에 닿으면 nudgeLabels 가 빈 자리로 옮긴다
@@ -139,7 +151,7 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
 
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
       const { a, b } = spans[s];
-      const u = standing && s === 0 ? 0 : (a + b) / 2;
+      const u = standing && s === 0 ? shift : (a + b) / 2;
       const p = at(u, lane(u));
       const spanPx = Math.abs(b - a) * track.perimeterAt(STITCHES[t.sym].consume > 1 ? dBase : dTop);
       return {
