@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, LogOut } from 'lucide-react';
 import { preparePhoto } from '@/lib/client/image';
+import { useBackLayer } from '@/lib/client/useBackLayer';
 import type { ShopWork } from '@/lib/showcase';
 import { shopSiteSchema, sortByOrder, usedPhotoIds, type ShopSite, type ShopTexts } from '@/lib/shopSite';
 import { SHOP } from '@/lib/site';
@@ -48,6 +49,8 @@ export function AdminApp({ initial }: { initial: State }) {
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('photos');
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** 저장하지 않은 채 뒤로 가기를 눌렀다 */
+  const [leaving, setLeaving] = useState(false);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   /** 이번에 올렸지만 아직 저장하지 않은 사진 */
   const fresh = useRef(new Set<string>());
@@ -59,9 +62,13 @@ export function AdminApp({ initial }: { initial: State }) {
     setDraft((d) => ({ ...d, site: { ...d.site, ...patch } }));
   };
 
+  useBackLayer(() => setLeaving(true), changes > 0 && !leaving, true);
+  const goOut = useRef(false);
   useEffect(() => {
     if (!changes) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    const warn = (e: BeforeUnloadEvent) => {
+      if (!goOut.current) e.preventDefault();
+    };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [changes]);
@@ -189,6 +196,21 @@ export function AdminApp({ initial }: { initial: State }) {
         {tab === 'text' && <TextTab texts={draft.site.texts} onChange={(texts) => setSite({ texts })} />}
       </main>
 
+      {leaving && (
+        <LeaveDialog
+          onStay={() => setLeaving(false)}
+          onLeave={() => {
+            goOut.current = true;
+            sweep(usedPhotoIds(saved.site));
+            setDraft(saved);
+            setLeaving(false);
+            // 창이 쓰던 기록 칸이 빠진 뒤에 이전 페이지로
+            setTimeout(() => history.back(), 150);
+            setTimeout(() => (goOut.current = false), 1500);
+          }}
+        />
+      )}
+
       <div className={styles.savebar}>
         {note && (
           <div role="status" className={`${styles.note} ${note.bad ? styles.noteBad : ''}`}>
@@ -208,6 +230,27 @@ export function AdminApp({ initial }: { initial: State }) {
                 저장하고&nbsp;<span className={styles.hideSm}>사이트에&nbsp;</span>올리기
               </>
             )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 저장하지 않고 나가려 할 때 */
+function LeaveDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  useBackLayer(onStay);
+  return (
+    <div className={styles.dim} onClick={(e) => e.target === e.currentTarget && onStay()}>
+      <div className={`${styles.dialog} ${styles.leave}`} role="alertdialog" aria-modal="true" aria-label="저장하지 않은 내용이 있어요">
+        <b>저장하지 않은 내용이 있어요</b>
+        <p>지금 나가면 고친 내용이 사라져요.</p>
+        <div className={styles.leaveBtns}>
+          <button type="button" className={styles.ghost} onClick={onLeave}>
+            저장하지 않고 나가기
+          </button>
+          <button type="button" className={styles.primary} autoFocus onClick={onStay}>
+            계속 고치기
           </button>
         </div>
       </div>

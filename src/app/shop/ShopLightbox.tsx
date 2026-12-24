@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useBackLayer } from '@/lib/client/useBackLayer';
 import { focusStyle, type Focus } from '@/lib/shopSite';
 import styles from './shop.module.css';
 
@@ -20,6 +21,7 @@ export function GalleryGrid({ photos }: { photos: GalleryView[] }) {
   const go = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + n) % n)), [n]);
   const startX = useRef<number | null>(null);
 
+  useBackLayer(() => setOpen(null), open !== null);
   useEffect(() => {
     if (open === null) return;
     const onKey = (e: KeyboardEvent) => {

@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Crop, GripVertical, ImagePlus, Images, RotateCcw, X } from 'lucide-react';
+import { useBackLayer } from '@/lib/client/useBackLayer';
 import type { ShopWork } from '@/lib/showcase';
 import { CAPTION_MAX, DEFAULT_FOCUS, focusStyle, GALLERY_MAX, galleryRatio, heroRatio, resolveHero, type Focus, type GalleryPhoto, type HeroPick, type ShopSite } from '@/lib/shopSite';
 import { FocusDialog } from './FocusDialog';
@@ -142,6 +143,7 @@ function HeroPhotos({ site, works, onHero, upload, busy }: Props) {
 }
 
 function PickDialog({ title, current, works, gallery, busy, onPick, onUpload, onClose }: { title: string; current: HeroPick; works: ShopWork[]; gallery: GalleryPhoto[]; busy: boolean; onPick: (v: HeroPick) => void; onUpload: (f: File[]) => void; onClose: () => void }) {
+  useBackLayer(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);

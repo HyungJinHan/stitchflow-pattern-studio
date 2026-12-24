@@ -138,6 +138,13 @@
 .field :invalid { border-color: #b4402e; background: #fdf1ee; }
 .none { margin: 0; color: var(--sub); font-size: 14.5px; }
 
+/* 저장하지 않고 나가기 */
+.leave { width: min(100%, 400px); padding: 24px 24px 20px; box-sizing: border-box; }
+.leave b { font-size: 18px; }
+.leave p { margin: 6px 0 20px; color: var(--sub); font-size: 15px; }
+.leaveBtns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.leaveBtns button { height: 42px; }
+
 /* 로그인 */
 .login { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 100dvh; padding: 24px 16px; box-sizing: border-box; }
 .loginCard { display: grid; width: min(100%, 380px); box-sizing: border-box; padding: 32px 28px 26px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); }
