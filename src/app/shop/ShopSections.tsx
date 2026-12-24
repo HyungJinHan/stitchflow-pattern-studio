@@ -1,13 +1,23 @@
 import { MapPin } from 'lucide-react';
 import { SHOP } from '@/lib/site';
+import type { DayNight, ShopTexts } from '@/lib/shopSite';
 import styles from './shop.module.css';
 
-/** 만드는 것 — 공방이 뜨는 것 여섯 가지 (플리마켓 부스 사진 기준). 그림은 실타래와 같은 테라코타 선 그림 */
+/** 낮 · 밤 문구 — 밤 문구가 따로 있으면 둘 다 그려 두고 화면 모드(data-shop)로 하나만 보인다 */
+export function DayNightText({ v }: { v: DayNight }) {
+  if (!v.night || v.night === v.day) return <>{v.day}</>;
+  return (
+    <>
+      <span className={styles.dayOnly}>{v.day}</span>
+      <span className={styles.nightOnly}>{v.night}</span>
+    </>
+  );
+}
+
+/** 만드는 것 — 공방이 뜨는 것 여섯 가지 (플리마켓 부스 사진 기준). 그림은 실타래와 같은 테라코타 선 그림. 글은 관리 페이지에서 고친다 */
 const MAKES = [
   {
     key: 'bag',
-    title: '가방',
-    text: '네트백 · 숄더백 · 토트백. 장보기와 산책에 가볍게 들어요.',
     art: (
       <>
         <path d="M15 18 C 15 6, 33 6, 33 18" />
@@ -18,8 +28,6 @@ const MAKES = [
   },
   {
     key: 'blanket',
-    title: '담요 · 쿠션',
-    text: '조개무늬 · 지그재그 담요와 그래니 스퀘어 쿠션이에요.',
     art: (
       <>
         <rect x="7" y="9" width="34" height="30" rx="4" />
@@ -31,8 +39,6 @@ const MAKES = [
   },
   {
     key: 'hat',
-    title: '모자',
-    text: '햇볕 가리는 버킷햇과 끈 달린 보닛이에요.',
     art: (
       <>
         <path d="M15 29 L17 15 C 18 9, 30 9, 31 15 L33 29" />
@@ -43,8 +49,6 @@ const MAKES = [
   },
   {
     key: 'doll',
-    title: '인형',
-    text: '토끼 · 곰처럼 손바닥만 한 인형이에요. 선물로도 좋아요.',
     art: (
       <>
         <path d="M18 14 C 15 2, 21 2, 21 13 M30 14 C 33 2, 27 2, 27 13" />
@@ -58,8 +62,6 @@ const MAKES = [
   },
   {
     key: 'keyring',
-    title: '키링 · 작은 장식',
-    text: '가방에 다는 꽃 · 동물 키링과 머리핀이에요.',
     art: (
       <>
         <circle cx="24" cy="8" r="4.5" />
@@ -75,8 +77,6 @@ const MAKES = [
   },
   {
     key: 'home',
-    title: '수세미 · 생활 소품',
-    text: '매일 쓰는 주방 수세미와 컵받침, 머리끈이에요.',
     art: (
       <>
         <circle cx="24" cy="24" r="16" />
@@ -87,24 +87,24 @@ const MAKES = [
   },
 ];
 
-export function ShopMake() {
+export function ShopMake({ text }: { text: ShopTexts['make'] }) {
   return (
     <section className={styles.make} id="make">
       <div className={styles.inner}>
         <div className={styles.head}>
           <div>
             <div className={styles.kicker}>만드는 것</div>
-            <h2>매일 손이 가는 것들을 떠요</h2>
+            <h2>{text.title}</h2>
           </div>
         </div>
         <div className={styles.makeGrid}>
-          {MAKES.map((m) => (
+          {MAKES.map((m, i) => (
             <div key={m.key} className={styles.makeCard}>
               <svg className={styles.makeArt} viewBox="0 0 48 48" aria-hidden>
                 {m.art}
               </svg>
-              <b>{m.title}</b>
-              <p>{m.text}</p>
+              <b>{text.items[i].title}</b>
+              {text.items[i].text && <p>{text.items[i].text}</p>}
             </div>
           ))}
         </div>
@@ -114,33 +114,25 @@ export function ShopMake() {
 }
 
 /** 클래스 — 정해 둔 시간표 없이 메시지로 날을 맞춘다 */
-const STEPS = [
-  { title: '메시지로 문의', text: '인스타그램 메시지로 뜨고 싶은 것과 편한 날을 알려 주세요.' },
-  { title: '날짜 맞추기', text: '공방 일정과 맞춰 수업 날을 정해요.' },
-  { title: '공방에서 함께 뜨기', text: '처음 코바늘을 잡는 분도 괜찮아요. 한 코씩 천천히 알려 드려요.' },
-];
-
-export function ShopClass() {
+export function ShopClass({ text }: { text: ShopTexts['klass'] }) {
   return (
     <section className={styles.klass} id="class">
       <div className={styles.inner}>
         <div>
           <div className={styles.kicker}>코바늘 클래스</div>
           <h2>
-            <span className={styles.dayOnly}>편한 날, 함께 떠요</span>
-            <span className={styles.nightOnly}>내일, 함께 떠요</span>
+            <DayNightText v={text.title} />
           </h2>
           <p className={styles.klassLead}>
-            <span className={styles.dayOnly}>수업은 시간을 정해 두지 않아요. 메시지로 편한 날을 맞춰서 공방에서 함께 떠요.</span>
-            <span className={styles.nightOnly}>늦은 밤에 남긴 메시지도 괜찮아요. 아침에 확인하고 편한 날을 맞춰 드릴게요.</span>
+            <DayNightText v={text.lead} />
           </p>
           <a className={`${styles.btn} ${styles.fill}`} href={SHOP.instagram} target="_blank" rel="noreferrer">
             인스타그램으로 수업 문의 ↗
           </a>
         </div>
         <ol className={styles.steps}>
-          {STEPS.map((s, i) => (
-            <li key={s.title}>
+          {text.steps.map((s, i) => (
+            <li key={i}>
               <span className={styles.stepNo}>{i + 1}</span>
               <div>
                 <b>{s.title}</b>
@@ -155,7 +147,7 @@ export function ShopClass() {
 }
 
 /** 오시는 길 — 주소와 지도 앱 바로가기 (지도를 그려 넣지 않아 가볍다) */
-export function ShopVisit() {
+export function ShopVisit({ text }: { text: ShopTexts['visit'] }) {
   const { region, locality, street, jibun, search } = SHOP.address;
   const q = encodeURIComponent(search);
   return (
@@ -173,8 +165,7 @@ export function ShopVisit() {
               </small>
             </address>
             <p className={styles.visitNote}>
-              <span className={styles.dayOnly}>자리를 비울 때가 있어요. 들르시기 전에 인스타그램 메시지로 먼저 알려 주세요.</span>
-              <span className={styles.nightOnly}>공방 불은 꺼졌지만 메시지는 늘 열려 있어요. 아침에 확인하고 답장할게요.</span>
+              <DayNightText v={text.note} />
             </p>
             <div className={styles.cta}>
               <a className={`${styles.btn} ${styles.line}`} href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noreferrer">

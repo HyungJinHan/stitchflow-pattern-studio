@@ -1,16 +1,14 @@
 import type { Metadata } from 'next';
-import { getRepository } from '@/lib/server/repository';
 import { SHOP } from '@/lib/site';
 import { shopPhotoUrl, type ShowcaseItem } from '@/lib/showcase';
 import { ShopPhoto } from './ShopPhoto';
 import { ShopWorks } from './ShopWorks';
 import { HeroDeco } from './ShopDeco';
 import { StoryArt } from './StoryArt';
-import { ShopGallery, StoryPhotos } from './ShopGallery';
-
-// 목업 전용 (커밋하지 않음)
-const MOCK = [1, 2, 3, 4, 5, 6].map((n) => ({ src: `/mock/g${n}.jpg`, alt: '공방 사진' }));
-import { ShopClass, ShopMake, ShopVisit } from './ShopSections';
+import { ShopGallery } from './ShopGallery';
+import { DayNightText, ShopClass, ShopMake, ShopVisit } from './ShopSections';
+import { galleryPhotoUrl } from '@/lib/shopSite';
+import { shopSiteAndWorks } from '@/lib/server/shop';
 import { headers } from 'next/headers';
 import { ShopFooter, ShopNav, shopHome } from './ShopChrome';
 import styles from './shop.module.css';
@@ -25,7 +23,7 @@ const DESCRIPTION = '가방, 담요, 인형처럼 오래 곁에 두는 것들을
  * 없으면 공방 로고. 소유 확인 태그는 layout.tsx (늘 <head> 에 들어가게 고정 metadata).
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const first = (await getRepository().listShowcase())[0];
+  const first = (await shopSiteAndWorks()).works[0];
   const image = first ? `${SHOP.url}${shopPhotoUrl(first, 'full')}` : `${SHOP.url}/brand/monic.png`;
   return {
     metadataBase: new URL(SHOP.url),
@@ -56,9 +54,10 @@ function Tile({ item, tone, className }: { item?: ShowcaseItem; tone: string; cl
   );
 }
 
-export default async function ShopPage({ searchParams }: { searchParams: Promise<{ mock?: string }> }) {
-  const mock = (await searchParams).mock;
-  const works = await getRepository().listShowcase();
+export default async function ShopPage() {
+  const { site, works } = await shopSiteAndWorks();
+  const t = site.texts;
+  const photos = site.gallery.map((p) => ({ src: galleryPhotoUrl(p.id), alt: p.caption || `${SHOP.name} 공방 사진`, caption: p.caption, focus: p.focus }));
   // 뜨개노트 주소(stitch.monique.co.kr · 로컬)에서 볼 때는 작품 주소 앞에 /shop
   const base = shopHome((await headers()).get('host')) === '/' ? '' : '/shop';
   // 검색엔진이 «공방 이름 · 주소 · 인스타그램» 을 한 곳의 정보로 묶어 보게 하는 구조화 데이터
@@ -81,15 +80,16 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       <header className={styles.hero}>
         <div className={styles.inner}>
           <div>
-            <div className={styles.kicker}>코바늘 손뜨개 공방</div>
+            <div className={styles.kicker}>{t.hero.kicker}</div>
             <h1>
-              한 코씩 떠서
-              <br />
-              오래 쓰는 물건을
-              <br />
-              만들어요
+              {t.hero.title.split('\n').map((line, i) => (
+                <span key={i}>
+                  {i > 0 && <br />}
+                  {line}
+                </span>
+              ))}
             </h1>
-            <p className={styles.lead}>가방, 담요, 인형처럼 오래 곁에 두는 것들을 코바늘로 떠요. 새로 뜬 작품은 인스타그램에서 가장 먼저 보여 드려요.</p>
+            {t.hero.lead && <p className={styles.lead}>{t.hero.lead}</p>}
             <div className={styles.cta}>
               <a className={`${styles.btn} ${styles.fill}`} href="#works">
                 작품 보기
@@ -108,8 +108,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         </div>
       </header>
 
-      {mock === 'a' && <ShopGallery photos={MOCK} />}
-      {mock === 'c' && <ShopGallery photos={MOCK} mosaic />}
+      <ShopGallery photos={photos} text={t.gallery} />
 
       <section className={styles.works} id="works">
         <div className={styles.inner}>
@@ -134,25 +133,26 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
-      <ShopMake />
-      <ShopClass />
+      <ShopMake text={t.make} />
+      <ShopClass text={t.klass} />
 
       <section className={styles.story} id="story">
         {/* 왼쪽 그림 «실 한 타래에서 작품 하나까지» · 오른쪽 글 */}
         <div className={styles.inner}>
-          {mock === 'b' ? <StoryPhotos photos={MOCK} /> : <StoryArt />}
+          <StoryArt />
           <div>
             <div className={styles.kicker}>공방 이야기</div>
             <h2 className={styles.storyTitle}>
-              <span className={styles.dayOnly}>실 한 타래에서 시작해요</span>
-              <span className={styles.nightOnly}>불을 켜고, 한 단 더</span>
+              <DayNightText v={t.story.title} />
             </h2>
-            <p>{SHOP.name}는 코바늘로 생활 소품을 뜨는 작은 공방이에요. 실을 고르고, 도안을 정리하고, 한 단씩 떠 올리는 과정을 좋아해요.<span className={styles.nightOnly}> 하루를 마치면 스탠드를 켜고 한 단씩 더 이어 떠요.</span></p>
+            <p>
+              <DayNightText v={t.story.body} />
+            </p>
           </div>
         </div>
       </section>
 
-      <ShopVisit />
+      <ShopVisit text={t.visit} />
 
       <ShopFooter />
     </div>

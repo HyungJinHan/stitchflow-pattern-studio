@@ -2,11 +2,19 @@
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import type { GalleryPhoto } from './ShopGallery';
+import { focusStyle, type Focus } from '@/lib/shopSite';
 import styles from './shop.module.css';
 
-/** 공방 풍경 사진 칸 + 크게 보기 (← → · Esc · 휴대폰은 옆으로 밀기) */
-export function GalleryGrid({ photos, mosaic = false }: { photos: GalleryPhoto[]; mosaic?: boolean }) {
+/** 화면에 그릴 공방 사진 한 장 */
+export interface GalleryView {
+  src: string;
+  alt: string;
+  caption?: string;
+  focus: Focus;
+}
+
+/** 공방 사진 칸 + 크게 보기 (← → · Esc · 휴대폰은 옆으로 밀기) */
+export function GalleryGrid({ photos }: { photos: GalleryView[] }) {
   const [open, setOpen] = useState<number | null>(null);
   const n = photos.length;
   const go = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + n) % n)), [n]);
@@ -31,13 +39,13 @@ export function GalleryGrid({ photos, mosaic = false }: { photos: GalleryPhoto[]
   const cur = open === null ? null : photos[open];
   return (
     <>
-      <div className={mosaic ? styles.galleryMosaic : styles.galleryGrid}>
+      <div className={styles.galleryMosaic} data-count={photos.length}>
         {photos.map((p, i) => (
           <figure key={p.src} className={styles.galleryItem}>
             <button type="button" className={styles.galleryBtn} onClick={() => setOpen(i)} aria-label={`${p.caption || p.alt} 크게 보기`}>
-              <img src={p.src} alt={p.alt} loading="lazy" style={p.focus ? { objectPosition: `${p.focus.x}% ${p.focus.y}%` } : undefined} />
+              <img src={p.src} alt={p.alt} loading="lazy" style={focusStyle(p.focus)} />
             </button>
-            {p.caption && !mosaic && <figcaption>{p.caption}</figcaption>}
+            
           </figure>
         ))}
       </div>

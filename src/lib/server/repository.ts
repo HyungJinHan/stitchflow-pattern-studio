@@ -2,7 +2,8 @@ import 'server-only';
 import type { ProjectSummary } from '@/lib/crochet/summary';
 import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import type { PhotoSize } from '@/lib/photo';
-import type { Showcase, ShowcaseItem } from '@/lib/showcase';
+import type { Showcase, ShowcaseItem, ShopWork } from '@/lib/showcase';
+import type { ShopSite } from '@/lib/shopSite';
 import type { ShareLink } from '@/lib/share';
 import { hasSupabase } from './env';
 import { FileRepository } from './repository.file';
@@ -55,7 +56,27 @@ export interface ProjectRepository {
   removeSymbol(id: string): Promise<void>;
   /** 내 기호마다 그 기호를 쓰는 작품 제목 (저장된 작품의 복사본 기준) */
   symbolUsage(): Promise<Record<string, string[]>>;
+  /** 공방 관리 «공개 작품» — 완성 사진이 있는 작품 모두 (최근 고친 순) */
+  listShopWorks(): Promise<ShopWork[]>;
+  /** 공방 사이트 설정 — 저장된 게 없거나 표가 없으면 기본값 (공방 화면이 늘 그려지게) */
+  getShopSite(): Promise<ShopSite>;
+  /** 표가 없으면 ShopTableMissing */
+  saveShopSite(site: ShopSite): Promise<void>;
+  /** 공방 사진 파일 (id = «g-…», JPEG). 목록(gallery)에 넣는 건 saveShopSite 가 한다 */
+  putGalleryPhoto(id: string, photo: PhotoUpload, thumb: PhotoUpload): Promise<void>;
+  getGalleryPhoto(id: string, size?: PhotoSize): Promise<PhotoResult | null>;
+  removeGalleryPhoto(id: string): Promise<void>;
 }
+
+/** DB 에 공방 설정 표가 아직 없을 때 (마이그레이션 0004 전) */
+export class ShopTableMissing extends Error {
+  constructor() {
+    super('shopTableMissing');
+  }
+}
+
+/** 공방 사진 파일 경로 (작품 사진과 같은 저장소의 shop/ 폴더) */
+export const galleryPath = (id: string, size: PhotoSize = 'full') => `shop/${id}${size === 'thumb' ? '-thumb' : ''}.jpg`;
 
 /** DB 에 내 기호 표가 아직 없을 때 (마이그레이션 0003 전) */
 export class SymbolsTableMissing extends Error {

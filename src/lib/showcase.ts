@@ -47,6 +47,25 @@ export function toShowcaseItem(r: { id: string; title: string; data: ProjectData
   return { id: r.id, title: r.title, intro: s.intro, version: photoVersion(r.photo), updatedAt: r.updatedAt, ...(r.data.info?.finished ? { finished: r.data.info.finished } : {}) };
 }
 
+/** 공방 관리 «공개 작품» 한 칸 — 완성 사진이 있는 작품 모두 (보이기를 껐어도) */
+export interface ShopWork extends ShowcaseItem {
+  on: boolean;
+}
+
+export function toShopWork(r: { id: string; title: string; data: ProjectData; photo: string | null; updatedAt: string }): ShopWork | null {
+  if (!r.photo) return null;
+  const s = (r.data as Stored).showcase;
+  return {
+    id: r.id,
+    title: r.title,
+    intro: s?.intro ?? '',
+    on: !!s?.on,
+    version: photoVersion(r.photo),
+    updatedAt: r.updatedAt,
+    ...(r.data.info?.finished ? { finished: r.data.info.finished } : {}),
+  };
+}
+
 /** 공방 사이트용 사진 주소 (로그인 없이 열린다) */
 export function shopPhotoUrl(item: Pick<ShowcaseItem, 'id' | 'version'>, size: 'full' | 'thumb' = 'thumb'): string {
   const v = encodeURIComponent(item.version);
