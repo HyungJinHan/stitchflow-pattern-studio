@@ -61,7 +61,7 @@ export function lineAt(text: string, pos: number): number {
   return n;
 }
 
-const ROUND_HEAD_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
+const ROUND_HEAD_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:(?:단|열|줄)?\s*[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
 
 /**
  * 「+ 다음 단」 — 마지막 단 줄을 본떠 번호만 하나 올린 줄
