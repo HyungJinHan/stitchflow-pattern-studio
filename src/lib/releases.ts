@@ -40,6 +40,31 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.20.1',
+    date: '2026-12-24',
+    title: '기호 고치기 모양 · 단 범위 적는 법',
+    sections: [
+      {
+        kind: 'new',
+        items: [
+          {
+            title: '같은 단 여러 번 적기',
+            text: '«1단~8:» 이나 «1단~8단:» 으로 적어도 «1~8단:» 과 똑같이 1단부터 8단까지로 읽어요. 예: «1단~8: 기둥포함 한길긴뜨기 11코 (12코)»',
+          },
+        ],
+      },
+      {
+        kind: 'fix',
+        items: [
+          {
+            title: '내 기호 고치기',
+            text: '기호를 만들거나 고치는 창에서 기호가 도식보다 짧고 굵게 보이던 것을, 도식에 나오는 모양과 똑같이 보이게 고쳤어요. 이미 만든 기호와 도안은 그대로예요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.20.0',
     date: '2026-12-23',
     title: '기둥이 들어 있는 내 기호',
