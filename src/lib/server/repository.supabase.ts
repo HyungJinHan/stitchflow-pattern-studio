@@ -4,9 +4,10 @@ import { toProjectSummary } from '@/lib/crochet/summary';
 import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import { env } from './env';
 import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
-import { keepShowcase, splitShowcase, toShowcaseItem, type Showcase, type ShowcaseItem } from '@/lib/showcase';
+import { keepShowcase, splitShowcase, toShopWork, toShowcaseItem, type Showcase, type ShowcaseItem, type ShopWork } from '@/lib/showcase';
+import { readShopSite, type ShopSite } from '@/lib/shopSite';
 import { keepShares, shareCount, splitShares, type ShareLink } from '@/lib/share';
-import { SymbolsTableMissing, usageOf, type PhotoResult, type PhotoUpload, type ProjectRepository, type ProjectSummary } from './repository';
+import { galleryPath, ShopTableMissing, SymbolsTableMissing, usageOf, type PhotoResult, type PhotoUpload, type ProjectRepository, type ProjectSummary } from './repository';
 
 /** Vercel 함수 응답 한도(4.5MB)보다 큰 예전 사진은 signed URL 로 넘긴다 */
 const MAX_INLINE_BYTES = 4 * 1024 * 1024;
@@ -230,5 +231,49 @@ export class SupabaseRepository implements ProjectRepository {
     const { data, error } = await this.db.from('projects').select('title, symbols:data->symbols');
     if (error) throw error;
     return usageOf((data ?? []) as { title: string; symbols: { id: string }[] | null }[]);
+  }
+
+  async listShopWorks(): Promise<ShopWork[]> {
+    const { data, error } = await this.db
+      .from('projects')
+      .select('id,title,data,photo_path,updated_at')
+      .not('photo_path', 'is', null)
+      .order('updated_at', { ascending: false });
+    if (error) throw error;
+    return ((data ?? []) as Row[])
+      .map((r) => toShopWork({ id: r.id, title: r.title, data: r.data, photo: r.photo_path, updatedAt: r.updated_at }))
+      .filter((x): x is ShopWork => x !== null);
+  }
+
+  async getShopSite(): Promise<ShopSite> {
+    const { data, error } = await this.db.from('shop_site').select('data').eq('key', 'site').maybeSingle();
+    if (error && !missingTable(error)) throw error;
+    return readShopSite(data?.data);
+  }
+
+  async saveShopSite(site: ShopSite): Promise<void> {
+    const { error } = await this.db.from('shop_site').upsert({ key: 'site', data: site });
+    if (missingTable(error)) throw new ShopTableMissing();
+    if (error) throw error;
+  }
+
+  async putGalleryPhoto(id: string, photo: PhotoUpload, thumb: PhotoUpload): Promise<void> {
+    const { error } = await this.bucket.upload(galleryPath(id), photo.bytes, { contentType: photo.contentType });
+    if (error) throw error;
+    const { error: e1 } = await this.bucket.upload(galleryPath(id, 'thumb'), thumb.bytes, { contentType: thumb.contentType });
+    if (e1) {
+      await this.bucket.remove([galleryPath(id)]);
+      throw e1;
+    }
+  }
+
+  async getGalleryPhoto(id: string, size: PhotoSize = 'full'): Promise<PhotoResult | null> {
+    const { data, error } = await this.bucket.download(galleryPath(id, size));
+    if (error) return null;
+    return { version: id, bytes: new Uint8Array(await data.arrayBuffer()), contentType: 'image/jpeg' };
+  }
+
+  async removeGalleryPhoto(id: string): Promise<void> {
+    await this.bucket.remove([galleryPath(id), galleryPath(id, 'thumb')]);
   }
 }
