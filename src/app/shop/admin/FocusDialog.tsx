@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from 'react';
 import { AlignCenterHorizontal, AlignCenterVertical, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { useBackLayer } from '@/lib/client/useBackLayer';
 import { focusAt, focusStyle, frameOf, type Focus } from '@/lib/shopSite';
 import styles from './admin.module.css';
 
@@ -27,6 +28,7 @@ export function FocusDialog({
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ sx: number; sy: number; cx: number; cy: number } | null>(null);
 
+  useBackLayer(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
