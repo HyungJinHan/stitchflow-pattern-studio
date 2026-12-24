@@ -1446,3 +1446,71 @@
     animation: none;
   }
 }
+
+/* 첫 화면 아래 공방 사진 칸 — 큰 사진 1장 + 작은 사진. PC 는 두 줄, 장수에 맞춰 칸이 바뀐다 */
+.gallery {
+  padding: 72px 0 76px;
+  scroll-margin-top: 68px;
+}
+.galleryMosaic {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  grid-template-rows: 190px 190px;
+  gap: 12px;
+}
+.galleryItem {
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+}
+.galleryMosaic .galleryItem:nth-child(1) { grid-row: span 2; }
+.galleryMosaic[data-count='6'] .galleryItem:nth-child(2) { grid-column: span 2; }
+.galleryMosaic[data-count='5'] { grid-template-columns: 2fr 1fr 1fr; }
+.galleryMosaic[data-count='4'] { grid-template-columns: 2fr 1fr 1fr; }
+.galleryMosaic[data-count='4'] .galleryItem:nth-child(2) { grid-column: span 2; }
+.galleryMosaic[data-count='3'] { grid-template-columns: 2fr 1fr; }
+.galleryMosaic[data-count='2'] { grid-template-columns: 1fr 1fr; grid-template-rows: 392px; }
+.galleryMosaic[data-count='2'] .galleryItem:nth-child(1) { grid-row: auto; }
+.galleryMosaic[data-count='1'] { grid-template-columns: 1fr; grid-template-rows: 420px; }
+.galleryMosaic[data-count='1'] .galleryItem:nth-child(1) { grid-row: auto; }
+@media (max-width: 760px) {
+  .gallery {
+    padding: 52px 0 56px;
+  }
+  .galleryMosaic,
+  .galleryMosaic[data-count] {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: 104px;
+    gap: 8px;
+  }
+  .galleryMosaic[data-count] .galleryItem:nth-child(n) { grid-column: auto; grid-row: auto; }
+  .galleryMosaic[data-count] .galleryItem:nth-child(1) { grid-column: span 2; grid-row: span 2; }
+  /* 셋째 줄이 비지 않게 — 4장: 마지막이 한 줄, 5장: 마지막이 두 칸 */
+  .galleryMosaic[data-count='4'] .galleryItem:nth-child(4) { grid-column: span 3; }
+  .galleryMosaic[data-count='5'] .galleryItem:nth-child(5) { grid-column: span 2; }
+  .galleryMosaic[data-count='2'] { grid-auto-rows: 160px; grid-template-columns: 1fr 1fr; }
+  .galleryMosaic[data-count='2'] .galleryItem:nth-child(1),
+  .galleryMosaic[data-count='1'] .galleryItem:nth-child(1) { grid-column: auto; grid-row: auto; }
+  .galleryMosaic[data-count='1'] { grid-template-columns: 1fr; grid-auto-rows: 240px; }
+}
+.galleryBtn { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: var(--bag); cursor: zoom-in; border-radius: 16px; overflow: hidden; }
+.galleryBtn img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.galleryBtn { transition: filter .2s; }
+.galleryBtn:hover { filter: brightness(1.05); }
+.lightbox { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; background: rgba(24, 19, 16, .97); touch-action: pan-y; }
+.lbFig { margin: 0; display: grid; justify-items: center; gap: 14px; min-width: 0; }
+.lbFig img { max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; border-radius: 12px; user-select: none; }
+.lbFig figcaption { display: flex; gap: 14px; align-items: baseline; color: #f2e9de; font-size: 15px; }
+.lbFig small { color: #b3a495; font-size: 13.5px; }
+.lbNav, .lbClose { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; justify-self: center; }
+.lbNav svg, .lbClose svg { width: 22px; height: 22px; }
+.lbClose { position: absolute; top: 18px; right: 18px; }
+@media (max-width: 760px) {
+  .lightbox { grid-template-columns: 1fr; padding: 0 12px; }
+  .lbNav { position: absolute; bottom: 28px; width: 44px; height: 44px; }
+  .lbPrev { left: calc(50% - 64px); }
+  .lbNext { left: calc(50% + 20px); }
+  .lbFig img { max-height: calc(100vh - 200px); }
+  .lbClose { top: 14px; right: 14px; }
+}

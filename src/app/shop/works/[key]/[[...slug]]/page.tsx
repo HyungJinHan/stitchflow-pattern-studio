@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { getRepository } from '@/lib/server/repository';
+import { shopSiteAndWorks } from '@/lib/server/shop';
 import { SHOP } from '@/lib/site';
 import { shopPhotoUrl, workKey, workPath, workSlug, workYear, type ShowcaseItem } from '@/lib/showcase';
 import { ShopFooter, ShopNav, shopHome } from '../../../ShopChrome';
@@ -16,7 +16,7 @@ type Params = { params: Promise<{ key: string; slug?: string[] }> };
 
 /** 주소 앞 번호로 공방에 올린 작품을 찾는다 (작품 수가 적어 목록에서 고른다) */
 async function find(key: string): Promise<{ work: ShowcaseItem; works: ShowcaseItem[] } | null> {
-  const works = await getRepository().listShowcase();
+  const { works } = await shopSiteAndWorks();
   const work = works.find((w) => workKey(w.id) === key);
   return work ? { work, works } : null;
 }

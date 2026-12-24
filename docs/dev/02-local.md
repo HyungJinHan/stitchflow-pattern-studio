@@ -37,6 +37,7 @@ Supabase · GitHub 를 연결하려면 `.env.example` 을 `.env.local` 로 복�
 | `GITHUB_REPO` · `GITHUB_APP_ID` · `GITHUB_APP_PRIVATE_KEY` | 앱 문의를 이슈로 등록하는 봇 (서버 전용) |
 | `GITHUB_TOKEN` | 봇 대신 개인 토큰을 쓸 때만 |
 | `SESSION_SECRET` | 로그인 쿠키 서명 (16자 이상) |
+| `SHOP_ADMIN_USERS` | 공방 관리 페이지에 들어올 아이디 (쉼표로 여러 개, `AUTH_DISABLED` 면 필요 없음) |
 | `CRON_SECRET` | Vercel Cron 호출 확인 |
 
 ---

@@ -5,9 +5,10 @@ import { randomUUID } from 'node:crypto';
 import type { CustomSymbol, Project, ProjectData } from '@/lib/crochet/types';
 import { toProjectSummary } from '@/lib/crochet/summary';
 import { hasThumb, newPhotoName, photoUrls, photoVersion, thumbPathOf, type PhotoSize } from '@/lib/photo';
-import { keepShowcase, splitShowcase, toShowcaseItem, type Showcase, type ShowcaseItem } from '@/lib/showcase';
+import { keepShowcase, splitShowcase, toShopWork, toShowcaseItem, type Showcase, type ShowcaseItem, type ShopWork } from '@/lib/showcase';
+import { readShopSite, type ShopSite } from '@/lib/shopSite';
 import { keepShares, shareCount, splitShares, type ShareLink } from '@/lib/share';
-import { usageOf, type PhotoResult, type PhotoUpload, type ProjectRepository, type ProjectSummary } from './repository';
+import { galleryPath, usageOf, type PhotoResult, type PhotoUpload, type ProjectRepository, type ProjectSummary } from './repository';
 
 const extOf = (type: string) => (type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg');
 const typeOf = (file: string) => {
@@ -38,6 +39,8 @@ const DB = path.join(ROOT, 'projects.json');
 const PHOTOS = path.join(ROOT, 'photos');
 /** 내 기호 목록 */
 const SYMBOLS = path.join(ROOT, 'symbols.json');
+/** 공방 사이트 설정 · 공방 사진 (photos/shop/) */
+const SHOP_SITE = path.join(ROOT, 'shop-site.json');
 
 async function loadSymbols(): Promise<CustomSymbol[]> {
   try {
@@ -214,5 +217,46 @@ export class FileRepository implements ProjectRepository {
 
   async symbolUsage(): Promise<Record<string, string[]>> {
     return usageOf((await load()).map((r) => ({ title: r.title, symbols: r.data.symbols })));
+  }
+
+  async listShopWorks(): Promise<ShopWork[]> {
+    return (await load())
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map(toShopWork)
+      .filter((x): x is ShopWork => x !== null);
+  }
+
+  async getShopSite(): Promise<ShopSite> {
+    try {
+      return readShopSite(JSON.parse(await fs.readFile(SHOP_SITE, 'utf8')));
+    } catch {
+      return readShopSite(null);
+    }
+  }
+
+  async saveShopSite(site: ShopSite): Promise<void> {
+    await fs.mkdir(ROOT, { recursive: true });
+    const tmp = `${SHOP_SITE}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(site, null, 2));
+    await fs.rename(tmp, SHOP_SITE);
+  }
+
+  async putGalleryPhoto(id: string, photo: PhotoUpload, thumb: PhotoUpload): Promise<void> {
+    await fs.mkdir(path.join(PHOTOS, 'shop'), { recursive: true });
+    await fs.writeFile(path.join(PHOTOS, safe(galleryPath(id))), photo.bytes);
+    await fs.writeFile(path.join(PHOTOS, safe(galleryPath(id, 'thumb'))), thumb.bytes);
+  }
+
+  async getGalleryPhoto(id: string, size: PhotoSize = 'full'): Promise<PhotoResult | null> {
+    try {
+      const bytes = new Uint8Array(await fs.readFile(path.join(PHOTOS, safe(galleryPath(id, size)))));
+      return { version: id, bytes, contentType: 'image/jpeg' };
+    } catch {
+      return null;
+    }
+  }
+
+  async removeGalleryPhoto(id: string): Promise<void> {
+    await Promise.all(['full', 'thumb'].map((s) => fs.rm(path.join(PHOTOS, safe(galleryPath(id, s as PhotoSize))), { force: true })));
   }
 }
