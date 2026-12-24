@@ -34,7 +34,6 @@ import {
   type BoxOf,
   type LocalBox,
 } from '@/lib/crochet/custom';
-import type { Placement } from '@/lib/crochet/placement';
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, glyphHeight } from '@/lib/crochet/stitches';
 import type { BuiltinId, CustomPart, CustomSymbol } from '@/lib/crochet/types';
 import styles from './CustomSymbolDialog.module.css';
@@ -48,8 +47,8 @@ interface Props {
   library: CustomSymbol[];
   /** 이 기호를 쓰는 작품 수 */
   usedIn: number;
-  /** 지금 도식에서 이 기호가 놓인 자리와 양옆 코 — 고치는 칸을 도식과 똑같이 그린다 */
-  place: Placement;
+  /** 지금 도식에서 이 기호가 그려지는 길이 — 고치는 칸을 도식과 같은 모양으로 그린다. 아직 안 쓴 기호면 null */
+  drawnH: number | null;
   onClose: () => void;
   onSave: (s: CustomSymbol) => Promise<unknown>;
 }
@@ -58,10 +57,8 @@ const MINE = '__mine';
 const NEW_CAT = '__new';
 /** 미리보기 한 칸 = 기호 좌표 1 (격자는 2칸마다 선) */
 const VIEW = 16;
-/** 아직 도식에 없는 기호의 옆 코: 같은 높이의 앱 기호 */
-const SIDE_SYMS = ['sc', 'sc', 'hdc', 'dc', 'tr'] as const;
-/** 고치는 칸의 가로 ÷ 세로 */
-const VIEW_RATIO = 1.36;
+/** 조각을 옮길 수 있는 끝 */
+const LIM = 15;
 
 /** 그려진 모양은 기호 종류 · 사슬 수로만 달라진다 */
 const boxKey = (p: CustomPart, k: number) => `${p.sym}:${p.n ?? 1}:${k}`;
@@ -69,7 +66,7 @@ const boxKey = (p: CustomPart, k: number) => `${p.sym}:${p.n ?? 1}:${k}`;
 const PAD = 0.4;
 
 /** 내 기호 만들기 · 고치기 창 (목업 16) */
-export function CustomSymbolDialog({ initial, editing, library, usedIn, place, onClose, onSave }: Props) {
+export function CustomSymbolDialog({ initial, editing, library, usedIn, drawnH, onClose, onSave }: Props) {
   const t = useTranslations('symbol');
   const [draft, setDraft] = useState<CustomSymbol>(initial);
   const [sel, setSel] = useState<number | null>(initial.parts.length ? 0 : null);
@@ -78,18 +75,11 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, place, o
   const [newCat, setNewCat] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // 도식에서 그리는 길이 배율 — 도식에 있으면 그 자리의 길이, 없으면 높이로 셈한다 (layout 의 thicknessFor - 6)
-  const H = place.h !== null && draft.height === initial.height ? place.h : 6 + 9 * Math.max(1, draft.height);
+  const H = drawnH !== null && draft.height === initial.height ? drawnH : 6 + 9 * Math.max(1, draft.height);
   const K = H / 18;
   const base = (9 * K + STROKE_HALF) / K;
-  // 양옆 코 — 도식에 있으면 실제 옆 코와 그 자리, 없으면 이 도식의 코 간격으로 어림한다. 콧수를 바꾸면 그만큼 벌린다
-  const sides = place.sides.length
-    ? place.sides.map((s) => ({ ...s, x: s.x + (Math.sign(s.x) * (draft.consume - initial.consume) * place.gap) / 2 }))
-    : [-1, 1].map((d) => ({ sym: SIDE_SYMS[Math.min(4, Math.max(1, draft.height))], h: H, spread: 12, loop: undefined, standing: undefined, x: (d * (Math.max(1, draft.consume) + 1) * place.gap) / 2, y: 0, rot: 0 }));
-  const sideX = Math.max(...sides.map((s) => Math.abs(s.x)));
-  // 옆 코까지 보이게 넓힌다 (너무 작아지지 않게 1.5배까지)
-  const LIM = Math.max(15, sideX / K);
-  const halfH = Math.min(Math.max(VIEW * K * 1.5, 34), Math.max(VIEW * K, (sideX + 8) / VIEW_RATIO));
-  const gridW = (halfH * 2) / K;
+  const halfH = VIEW * K;
+  const gridW = VIEW * 2;
   const history = useRef<CustomSymbol[]>([]);
   const svgRef = useRef<SVGSVGElement>(null);
   // 조각 그림의 실제 테두리를 재서 선택 상자 · 맞춤에 쓴다
@@ -300,12 +290,6 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, place, o
                   <line x1={-gridW} y1={base} x2={gridW} y2={base} className={styles.guide} data-on={guide?.gy || undefined} vectorEffect="non-scaling-stroke" />
                 </>
               )}
-              </g>
-              {/* 도식에 놓였을 때 양옆에 오는 코 — 견주기용이라 옅게, 누를 수 없다 */}
-              <g className={styles.side} aria-hidden>
-                {sides.map((s, i) => (
-                  <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`}><StitchGlyph sym={s.sym} h={s.h} spread={s.spread} loop={s.loop} standing={s.standing} /></g>
-                ))}
               </g>
               {draft.kind === 'letter' ? (
                 <CustomGlyph symbol={draft} h={18 * K} />

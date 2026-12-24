@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setCustomLibrary } from './custom';
 import { computeLayout } from './layout';
 import { parsePattern } from './parser';
-import { placementOf } from './placement';
 import type { CustomPart, CustomSymbol } from './types';
 
 const part = (sym: CustomPart['sym'], x: number, n?: number): CustomPart => ({ sym, x, y: 0, scale: 1, rot: 0, ...(n ? { n } : {}) });
@@ -42,9 +41,5 @@ describe('원형 · 기둥이 들어 있는 내 기호로 시작하는 단', () 
   });
   it('사각 모티브에서도 좌표가 유한하다', () => {
     for (const r of draw(make([part('ch', 5, 3)], true), TEXT, 'square').rounds) for (const s of r.stitches) expect(Number.isFinite(s.x + s.y)).toBe(true);
-  });
-  it('기호 고치기 칸에는 다음 코와 마지막 코가 양옆으로 온다', () => {
-    const p = placementOf(draw(make([part('fpdc', -5), part('ch', 5, 3)], true)), 'u_v');
-    expect(p.sides.map((s) => Math.sign(s.x)).sort()).toEqual([-1, 1]);
   });
 });

@@ -6,7 +6,7 @@ import { patternTextFocused, requestInsertStitch } from '@/lib/client/patternIns
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, aliasesOf, glyphHeight } from '@/lib/crochet/stitches';
 import { blankCustom, categoryName, newCustomId } from '@/lib/crochet/custom';
 import type { ChartLayout } from '@/lib/crochet/layout';
-import { placementOf } from '@/lib/crochet/placement';
+import { drawnHeight } from '@/lib/crochet/placement';
 import type { CustomSymbol, StitchId } from '@/lib/crochet/types';
 import { useConfirm } from '@/components/ui/confirm';
 import { CustomSymbolDialog } from './CustomSymbolDialog';
@@ -38,7 +38,7 @@ interface Props {
   /** 팔레트 맨 아래 안내 한 줄 */
   note?: string;
   custom?: PaletteCustom;
-  /** 지금 도식 — 기호 고치기 칸을 실제 자리대로 보여 준다 */
+  /** 지금 도식 — 기호 고치기 칸을 실제 길이대로 보여 준다 */
   layout?: ChartLayout | null;
 }
 
@@ -297,7 +297,7 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
           initial={dialog.symbol}
           editing={dialog.editing}
           library={library}
-          place={placementOf(layout, dialog.symbol.id)}
+          drawnH={drawnHeight(layout, dialog.symbol.id)}
           usedIn={custom.usage[dialog.symbol.id]?.length ?? 0}
           onClose={() => setDialog(null)}
           onSave={custom.save}
