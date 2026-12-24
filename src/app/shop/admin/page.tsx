@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 // 목업 전용 화면 (가짜 데이터 · 저장 안 됨)
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, ImagePlus, LogOut, Moon, Sun, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Crop, ExternalLink, GripVertical, ImagePlus, LogOut, Moon, Sun, X } from 'lucide-react';
+import { FocusDialog } from './FocusDialog';
 import { SHOP } from '@/lib/site';
 import styles from './admin.module.css';
 
@@ -44,8 +45,10 @@ function DayNight({ label, day, night, rows }: { label: string; day: string; nig
   );
 }
 
-export default async function AdminMock({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const tab = (await searchParams).tab ?? 'photos';
+export default async function AdminMock({ searchParams }: { searchParams: Promise<{ tab?: string; drag?: string; focus?: string }> }) {
+  const q = await searchParams;
+  const tab = q.tab ?? 'photos';
+  const dragging = q.drag === '1';
   return (
     <div className={styles.page}>
       <header className={styles.top}>
@@ -76,23 +79,37 @@ export default async function AdminMock({ searchParams }: { searchParams: Promis
           <>
             <div className={styles.lead}>
               <h1>공방 사진</h1>
-              <p>공방 첫 화면 «공방 풍경»에 이 순서대로 나와요. 6장까지 올릴 수 있어요. 사진 속 촬영 위치 같은 정보는 지우고 올려요.</p>
+              <p>공방 첫 화면 «공방 풍경»에 이 순서대로 나와요. 사진을 끌어서 순서를 바꿔요(휴대폰은 길게 누른 뒤 끌기). 6장까지 올릴 수 있어요. 사진 속 촬영 위치 같은 정보는 지우고 올려요.</p>
             </div>
-            <div className={styles.photoGrid}>
-              {PHOTOS.map((p, i) => (
-                <div key={p.src} className={styles.photoCard}>
-                  <div className={styles.thumb}>
-                    <img src={p.src} alt="" />
-                    <span className={styles.no}>{i + 1}</span>
+            <div className={`${styles.photoGrid} ${dragging ? styles.isDragging : ''}`}>
+              {(dragging ? [PHOTOS[0], PHOTOS[2], null, PHOTOS[3], PHOTOS[4]] : PHOTOS).map((p, i) =>
+                p === null ? (
+                  <div key="slot" className={styles.slot}>여기에 놓기</div>
+                ) : (
+                  <div key={p.src} className={styles.photoCard}>
+                    <div className={styles.thumb}>
+                      <img src={p.src} alt="" />
+                      <span className={styles.no}>{i + 1}</span>
+                      <span className={styles.grip} title="끌어서 순서 바꾸기"><GripVertical aria-hidden /></span>
+                    </div>
+                    <input className={styles.caption} defaultValue={p.caption} placeholder="사진 설명 (선택)" />
+                    <div className={styles.row}>
+                      <button type="button" aria-label="앞으로" disabled={i === 0}><ChevronLeft aria-hidden /></button>
+                      <button type="button" aria-label="뒤로" disabled={i === PHOTOS.length - 1}><ChevronRight aria-hidden /></button>
+                      <button type="button" aria-label="보일 부분 정하기"><Crop aria-hidden /><span className={styles.hideSm}>보일 부분</span></button>
+                      <button type="button" className={styles.danger} aria-label="빼기"><X aria-hidden /></button>
+                    </div>
                   </div>
-                  <input className={styles.caption} defaultValue={p.caption} placeholder="사진 설명 (선택)" />
-                  <div className={styles.row}>
-                    <button type="button" aria-label="앞으로" disabled={i === 0}><ChevronLeft aria-hidden /></button>
-                    <button type="button" aria-label="뒤로" disabled={i === PHOTOS.length - 1}><ChevronRight aria-hidden /></button>
-                    <button type="button" className={styles.danger}><X aria-hidden /> 빼기</button>
+                ),
+              )}
+              {dragging && (
+                <div className={`${styles.photoCard} ${styles.lifted}`}>
+                  <div className={styles.thumb}>
+                    <img src={PHOTOS[1].src} alt="" />
+                    <span className={styles.grip}><GripVertical aria-hidden /></span>
                   </div>
                 </div>
-              ))}
+              )}
               <button type="button" className={styles.add}>
                 <ImagePlus aria-hidden />
                 사진 올리기
@@ -162,11 +179,13 @@ export default async function AdminMock({ searchParams }: { searchParams: Promis
         )}
       </main>
 
+      {q.focus && <FocusDialog src="/mock/g1.jpg" initial={q.focus === 'c' ? { x: 50, y: 50, z: 1.4 } : { x: 57, y: 61, z: 1.4 }} />}
+
       <div className={styles.savebar}>
         <div className={styles.inner}>
           <span>바꾼 곳 2군데</span>
           <button type="button" className={styles.ghost}>되돌리기</button>
-          <button type="button" className={styles.primary}>저장하고{' '}<span className={styles.hideSm}>사이트에 </span>올리기</button>
+          <button type="button" className={styles.primary}>저장하고&nbsp;<span className={styles.hideSm}>사이트에&nbsp;</span>올리기</button>
         </div>
       </div>
     </div>

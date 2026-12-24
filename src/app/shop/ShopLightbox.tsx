@@ -1,0 +1,81 @@
+'use client';
+/* eslint-disable @next/next/no-img-element */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import type { GalleryPhoto } from './ShopGallery';
+import styles from './shop.module.css';
+
+/** 공방 풍경 사진 칸 + 크게 보기 (← → · Esc · 휴대폰은 옆으로 밀기) */
+export function GalleryGrid({ photos, mosaic = false }: { photos: GalleryPhoto[]; mosaic?: boolean }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const n = photos.length;
+  const go = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + n) % n)), [n]);
+  const startX = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (open === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(null);
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'ArrowRight') go(1);
+    };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, go]);
+
+  const cur = open === null ? null : photos[open];
+  return (
+    <>
+      <div className={mosaic ? styles.galleryMosaic : styles.galleryGrid}>
+        {photos.map((p, i) => (
+          <figure key={p.src} className={styles.galleryItem}>
+            <button type="button" className={styles.galleryBtn} onClick={() => setOpen(i)} aria-label={`${p.caption || p.alt} 크게 보기`}>
+              <img src={p.src} alt={p.alt} loading="lazy" style={p.focus ? { objectPosition: `${p.focus.x}% ${p.focus.y}%` } : undefined} />
+            </button>
+            {p.caption && !mosaic && <figcaption>{p.caption}</figcaption>}
+          </figure>
+        ))}
+      </div>
+      {cur && (
+        <div
+          className={styles.lightbox}
+          role="dialog"
+          aria-modal="true"
+          aria-label="사진 크게 보기"
+          onClick={(e) => e.target === e.currentTarget && setOpen(null)}
+          onPointerDown={(e) => (startX.current = e.clientX)}
+          onPointerUp={(e) => {
+            if (startX.current === null) return;
+            const dx = e.clientX - startX.current;
+            startX.current = null;
+            if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+          }}
+        >
+          <button type="button" className={styles.lbClose} onClick={() => setOpen(null)} aria-label="닫기">
+            <X aria-hidden />
+          </button>
+          <button type="button" className={`${styles.lbNav} ${styles.lbPrev}`} onClick={() => go(-1)} aria-label="이전 사진">
+            <ChevronLeft aria-hidden />
+          </button>
+          <figure className={styles.lbFig}>
+            <img src={cur.src} alt={cur.alt} draggable={false} />
+            <figcaption>
+              {cur.caption && <span>{cur.caption}</span>}
+              <small>
+                {open! + 1} / {n}
+              </small>
+            </figcaption>
+          </figure>
+          <button type="button" className={`${styles.lbNav} ${styles.lbNext}`} onClick={() => go(1)} aria-label="다음 사진">
+            <ChevronRight aria-hidden />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

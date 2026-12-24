@@ -1,14 +1,17 @@
 /* eslint-disable @next/next/no-img-element */
+import { GalleryGrid } from './ShopLightbox';
 import styles from './shop.module.css';
 
 export interface GalleryPhoto {
   src: string;
   alt: string;
   caption?: string;
+  /** 칸에 맞춰 자를 때 보일 곳 (0~100 %) */
+  focus?: { x: number; y: number };
 }
 
 /** 안 A — 첫 화면 아래 «공방 풍경» 칸. PC 3 × 2, 휴대폰은 옆으로 넘겨 보기 */
-export function ShopGallery({ photos }: { photos: GalleryPhoto[] }) {
+export function ShopGallery({ photos, mosaic = false }: { photos: GalleryPhoto[]; mosaic?: boolean }) {
   if (photos.length === 0) return null;
   return (
     <section className={styles.gallery} id="gallery">
@@ -20,14 +23,7 @@ export function ShopGallery({ photos }: { photos: GalleryPhoto[] }) {
           </div>
           <p>모닉손뜨개 공방과 작품이 모인 모습이에요</p>
         </div>
-        <div className={styles.galleryGrid}>
-          {photos.map((p) => (
-            <figure key={p.src} className={styles.galleryItem}>
-              <img src={p.src} alt={p.alt} loading="lazy" />
-              {p.caption && <figcaption>{p.caption}</figcaption>}
-            </figure>
-          ))}
-        </div>
+        <GalleryGrid photos={photos} mosaic={mosaic} />
       </div>
     </section>
   );

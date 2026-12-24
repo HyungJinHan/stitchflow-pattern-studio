@@ -1513,3 +1513,35 @@
     gap: 8px;
   }
 }
+.galleryBtn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 18px; overflow: hidden; }
+.galleryBtn img { transition: transform .3s; }
+.galleryBtn:hover img { transform: scale(1.03); }
+.lightbox { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; background: rgba(24, 19, 16, .97); touch-action: pan-y; }
+.lbFig { margin: 0; display: grid; justify-items: center; gap: 14px; min-width: 0; }
+.lbFig img { max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; border-radius: 12px; user-select: none; }
+.lbFig figcaption { display: flex; gap: 14px; align-items: baseline; color: #f2e9de; font-size: 15px; }
+.lbFig small { color: #b3a495; font-size: 13.5px; }
+.lbNav, .lbClose { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; justify-self: center; }
+.lbNav svg, .lbClose svg { width: 22px; height: 22px; }
+.lbClose { position: absolute; top: 18px; right: 18px; }
+@media (max-width: 760px) {
+  .lightbox { grid-template-columns: 1fr; padding: 0 12px; }
+  .lbNav { position: absolute; bottom: 28px; width: 44px; height: 44px; }
+  .lbPrev { left: calc(50% - 64px); }
+  .lbNext { left: calc(50% + 20px); }
+  .lbFig img { max-height: calc(100vh - 200px); }
+  .lbClose { top: 14px; right: 14px; }
+}
+/* 안 C — 공방 풍경 칸을 B처럼 큰 사진 + 작은 사진으로. PC는 두 줄 */
+.galleryMosaic { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; grid-template-rows: 190px 190px; gap: 12px; }
+.galleryMosaic .galleryItem { margin: 0; min-height: 0; }
+.galleryMosaic .galleryBtn { height: 100%; border-radius: 16px; }
+.galleryMosaic .galleryBtn img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; display: block; }
+.galleryMosaic .galleryItem:nth-child(1) { grid-row: span 2; }
+.galleryMosaic .galleryItem:nth-child(2) { grid-column: span 2; }
+@media (max-width: 760px) {
+  .galleryMosaic { grid-template-columns: repeat(3, 1fr); grid-template-rows: none; grid-auto-rows: 104px; gap: 8px; }
+  .galleryMosaic .galleryItem:nth-child(1) { grid-column: span 2; grid-row: span 2; }
+  .galleryMosaic .galleryItem:nth-child(2) { grid-column: auto; }
+  .galleryMosaic .galleryBtn { border-radius: 12px; }
+}

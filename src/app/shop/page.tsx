@@ -109,6 +109,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       </header>
 
       {mock === 'a' && <ShopGallery photos={MOCK} />}
+      {mock === 'c' && <ShopGallery photos={MOCK} mosaic />}
 
       <section className={styles.works} id="works">
         <div className={styles.inner}>
