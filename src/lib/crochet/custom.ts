@@ -237,3 +237,67 @@ export function blankCustom(): CustomSymbol {
 export function isStitchId(v: string): v is StitchId {
   return v in STITCHES;
 }
+
+/** 조각 그림이 지나는 점들 (변환 전, 조각 자신의 좌표) — 창에서 그려진 선을 따라 잰다 */
+export type InkOf = (p: CustomPart) => { x: number; y: number }[];
+
+/** 점으로 잰 실제 차지 범위 — 기울인 조각도 보이는 만큼만 (extentOf 는 네모 모서리로 재서 넉넉하다) */
+function inkExtent(p: CustomPart, inkOf: InkOf, half: number) {
+  const r = ((p.rot || 0) * Math.PI) / 180;
+  const c = Math.cos(r);
+  const sn = Math.sin(r);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const q of inkOf(p)) {
+    const u = q.x * p.scale * (p.flip ? -1 : 1);
+    const v = q.y * p.scale;
+    const x = p.x + u * c - v * sn;
+    const y = p.y + u * sn + v * c;
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  return { minX: minX - half, maxX: maxX + half, minY: minY - half, maxY: maxY + half };
+}
+
+/**
+ * 자동 맞춤 — 기울기 · 뒤집기 · 순서는 그대로 두고, 조각 사이를 벌리거나 좁혀 폭(width)에 꼭 맞춘다.
+ * 떨어져 있던 조각이 겹치게 되면 그때만 크기를 5%씩 줄인다. 아래 끝은 바닥선(base)에 놓는다.
+ */
+export function autoFit(parts: CustomPart[], inkOf: InkOf, width: number, base: number, half: number, lean = false): CustomPart[] {
+  if (!parts.length) return parts;
+  const ext = (ps: CustomPart[]) => ps.map((p) => inkExtent(p, inkOf, half));
+  const span = (ps: CustomPart[]) => {
+    const e = ext(ps);
+    return { minX: Math.min(...e.map((v) => v.minX)), maxX: Math.max(...e.map((v) => v.maxX)), minY: Math.min(...e.map((v) => v.minY)), maxY: Math.max(...e.map((v) => v.maxY)) };
+  };
+  const wide = (ps: CustomPart[]) => { const b = span(ps); return b.maxX - b.minX; };
+  const mid = parts.reduce((a, p) => a + p.x, 0) / parts.length;
+  // lean: 그림을 좌우로 늘이듯 기울기도 함께 바꾸고, 높이는 그대로 두도록 길이를 맞춘다
+  const tilt = (p: CustomPart, f: number) => {
+    const r = (p.rot * Math.PI) / 180;
+    if (!lean || Math.abs(Math.cos(r)) < 0.2) return { rot: p.rot, len: 1 };
+    const t = Math.atan2(Math.sin(r) * f, Math.cos(r));
+    return { rot: (t * 180) / Math.PI, len: Math.abs(Math.cos(r) / Math.cos(t)) };
+  };
+  const at = (k: number, f: number) => parts.map((p) => ({ ...p, rot: tilt(p, f).rot, scale: p.scale * k * tilt(p, f).len, x: (p.x - mid) * f, y: p.y * k }));
+  const apart = (a: { minX: number; maxX: number }, b: { minX: number; maxX: number }) => a.maxX <= b.minX + 0.01 || b.maxX <= a.minX + 0.01;
+  const e0 = ext(parts);
+  const keep = parts.flatMap((_, i) => parts.map((__, j) => [i, j] as const)).filter(([i, j]) => i < j && apart(e0[i], e0[j]));
+  const movable = parts.some((p) => Math.abs(p.x - mid) > 0.01);
+  let out = parts;
+  for (let step = 0; step <= 10; step++) {
+    const k = 1 - step * 0.05;
+    let lo = 0;
+    let hi = movable ? (lean ? 4 : 40) : 0;
+    for (let n = 0; n < 40 && movable; n++) {
+      const f = (lo + hi) / 2;
+      if (wide(at(k, f)) > width) hi = f;
+      else lo = f;
+    }
+    out = at(k, lo);
+    const e = ext(out);
+    if (wide(out) <= width + 0.1 && keep.every(([i, j]) => apart(e[i], e[j]))) break;
+  }
+  const b = span(out);
+  const dx = -(b.minX + b.maxX) / 2;
+  const dy = base - b.maxY;
+  return out.map((p) => ({ ...p, rot: Math.round(p.rot), scale: Math.round(p.scale * 100) / 100, x: quarter(p.x + dx), y: quarter(p.y + dy) }));
+}

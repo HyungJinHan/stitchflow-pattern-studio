@@ -41,6 +41,10 @@
 .gridLine {
   stroke: var(--border);
 }
+.side {
+  opacity: 0.32;
+  pointer-events: none;
+}
 .piece {
   cursor: grab;
 }

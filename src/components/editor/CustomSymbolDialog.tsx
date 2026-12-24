@@ -20,6 +20,7 @@ import {
   CUSTOM_SHORT_MAX,
   MINE_GROUP,
   arrangeParts,
+  autoFit,
   categoryName,
   nameConflict,
   newPart,
@@ -55,6 +56,10 @@ const MINE = '__mine';
 const NEW_CAT = '__new';
 /** 미리보기 한 칸 = 기호 좌표 1 (격자는 2칸마다 선) */
 const VIEW = 16;
+/** 평면 도식의 코 간격 (layout/flat 의 colGap) */
+const COL_GAP = 19;
+/** 고치는 칸의 가로 ÷ 세로 */
+const VIEW_RATIO = 1.36;
 
 /** 그려진 모양은 기호 종류 · 사슬 수로만 달라진다 */
 const boxKey = (p: CustomPart, k: number) => `${p.sym}:${p.n ?? 1}:${k}`;
@@ -73,6 +78,12 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   // 도식에서 그리는 길이 배율 — 단 높이(layout 의 thicknessFor - 6)에 맞춘다. 고치는 칸도 도식과 같은 모양으로 그린다
   const K = (6 + 9 * Math.max(3, draft.height)) / 18;
   const base = (9 * K + STROKE_HALF) / K;
+  // 양옆 앱 한길긴뜨기 자리 — 평면 도식의 코 간격(19)과 이 기호가 차지하는 아래 단 코 수로 정한다
+  const sideX = (Math.max(1, draft.consume) * COL_GAP + COL_GAP) / 2;
+  // 옆 코까지 보이게 넓힌다 (너무 작아지지 않게 1.5배까지)
+  const LIM = Math.max(15, sideX / K);
+  const halfH = Math.min(VIEW * K * 1.5, Math.max(VIEW * K, (sideX + 8) / VIEW_RATIO));
+  const gridW = (halfH * 2) / K;
   const history = useRef<CustomSymbol[]>([]);
   const svgRef = useRef<SVGSVGElement>(null);
   // 조각 그림의 실제 테두리를 재서 선택 상자 · 맞춤에 쓴다
@@ -107,6 +118,25 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     if (sel === null) return;
     setParts((ps) => ps.map((c, i) => (i === sel ? { ...c, ...(typeof p === 'function' ? p(c) : p) } : c)));
   };
+  /** 기호가 차지할 코 자리에 꼭 맞춘다 — 양옆 1.5 씩 남겨 옆 코와 붙지 않게 */
+  const fitCell = (lean: boolean) => {
+    const points = draft.parts.map((_, i) => {
+      const g = svgRef.current?.querySelector<SVGGElement>(`[data-piece="${i}"] > g`);
+      const inv = g?.getScreenCTM()?.inverse();
+      if (!g || !inv) return [];
+      return [...g.querySelectorAll<SVGGeometryElement>('line,path,circle,ellipse,polyline')].flatMap((el) => {
+        const m = inv.multiply(el.getScreenCTM() ?? new DOMMatrix());
+        const len = el.getTotalLength();
+        return Array.from({ length: 41 }, (_v, n) => {
+          const q = new DOMPoint(...(({ x, y }) => [x, y] as const)(el.getPointAtLength((len * n) / 40))).matrixTransform(m);
+          return { x: q.x / K, y: q.y / K };
+        });
+      });
+    });
+    if (points.some((q) => !q.length)) return;
+    const index = new Map(draft.parts.map((p, i) => [boxKey(p, K), i]));
+    setParts((ps) => autoFit(ps, (p) => points[index.get(boxKey(p, K)) ?? 0], (Math.max(1, draft.consume) * COL_GAP - 3) / K, base, STROKE_HALF / K, lean));
+  };
   const undo = () => {
     const prev = history.current.pop();
     if (prev) {
@@ -137,7 +167,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     });
     setSel(j);
   };
-  const move = (dx: number, dy: number) => patchSel((c) => ({ x: snap(Math.max(-15, Math.min(15, c.x + dx))), y: snap(Math.max(-15, Math.min(15, c.y + dy))) }));
+  const move = (dx: number, dy: number) => patchSel((c) => ({ x: snap(Math.max(-LIM, Math.min(LIM, c.x + dx))), y: snap(Math.max(-LIM, Math.min(LIM, c.y + dy))) }));
 
   // 방향키 · Delete · 되돌리기 (글 칸에 커서가 있을 때는 글 편집)
   useEffect(() => {
@@ -185,7 +215,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     const p = toLocal(e.clientX, e.clientY);
     const g = snapGuides(
       draft.parts[d.i],
-      snap(Math.max(-15, Math.min(15, d.x0 + p.x - d.px))), snap(Math.max(-15, Math.min(15, d.y0 + p.y - d.py))),
+      snap(Math.max(-LIM, Math.min(LIM, d.x0 + p.x - d.px))), snap(Math.max(-LIM, Math.min(LIM, d.y0 + p.y - d.py))),
       boxFor,
       1,
       base,
@@ -262,7 +292,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
             <svg
               ref={svgRef}
               className={styles.big}
-              viewBox={`${-VIEW * K} ${-VIEW * K} ${VIEW * 2 * K} ${VIEW * 2 * K}`}
+              viewBox={`${-halfH} ${-halfH} ${halfH * 2} ${halfH * 2}`}
               onPointerDown={() => setSel(null)}
               onPointerMove={onPieceMove}
               onPointerUp={onPieceUp}
@@ -275,14 +305,19 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                 </pattern>
               </defs>
               <g transform={`scale(${K})`}>
-              <rect x={-VIEW} y={-VIEW} width={VIEW * 2} height={VIEW * 2} fill="url(#csGrid)" />
+              <rect x={-gridW} y={-gridW / 2} width={gridW * 2} height={gridW} fill="url(#csGrid)" />
               {/* 가운데 · 바닥 선은 늘 흐리게, 붙었을 때만 진하게 */}
               {draft.kind === 'parts' && (
                 <>
-                  <line x1={0} y1={-VIEW} x2={0} y2={VIEW} className={styles.guide} data-on={guide?.gx || undefined} vectorEffect="non-scaling-stroke" />
-                  <line x1={-VIEW} y1={base} x2={VIEW} y2={base} className={styles.guide} data-on={guide?.gy || undefined} vectorEffect="non-scaling-stroke" />
+                  <line x1={0} y1={-gridW / 2} x2={0} y2={gridW / 2} className={styles.guide} data-on={guide?.gx || undefined} vectorEffect="non-scaling-stroke" />
+                  <line x1={-gridW} y1={base} x2={gridW} y2={base} className={styles.guide} data-on={guide?.gy || undefined} vectorEffect="non-scaling-stroke" />
                 </>
               )}
+              </g>
+              {/* 도식에 놓였을 때 양옆에 오는 앱 한길긴뜨기 — 견주기용이라 옅게, 누를 수 없다 */}
+              <g className={styles.side} aria-hidden>
+                <g transform={`translate(${-sideX} 0)`}><StitchGlyph sym="dc" h={18 * K} /></g>
+                <g transform={`translate(${sideX} 0)`}><StitchGlyph sym="dc" h={18 * K} /></g>
               </g>
               {draft.kind === 'letter' ? (
                 <CustomGlyph symbol={draft} h={18 * K} />
@@ -309,8 +344,8 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
               )}
 
               <g transform={`scale(${K})`}>
-              {guide?.gx && <text x={0.5} y={-VIEW + 1.6} className={styles.guideText}>{t('guideCenter')}</text>}
-              {guide?.gy && <text x={-VIEW + 0.5} y={base - 0.6} className={styles.guideText}>{t('guideBase')}</text>}
+              {guide?.gx && <text x={0.5} y={-gridW / 2 + 1.8} className={styles.guideText}>{t('guideCenter')}</text>}
+              {guide?.gy && <text x={2.5 - (halfH * 1.3) / K} y={base + 2} className={styles.guideText}>{t('guideBase')}</text>}
               </g>
             </svg>
             {draft.kind === 'parts' && (
@@ -365,22 +400,15 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
               </div>
             )}
             <div className={styles.small}>
-              {t('chartSize')}
-              <svg width="30" height="30" viewBox="-15 -15 30 30"><CustomGlyph symbol={draft} h={glyphHeight('dc')} /></svg>
-              {/* 도식에서 실제로 그려지는 모양 — 단 높이(layout 의 thicknessFor - 6)에 맞춰, 양옆 앱 한길긴뜨기와 함께 (12-21 형진님) */}
-              {(() => {
-                const ch = 6 + 9 * Math.max(3, draft.height);
-                const half = ch / 2 + 4;
-                return (
-                  <svg className={styles.chartStrip} height={half * 2 * 1.4} viewBox={`-40 ${-half} 80 ${half * 2}`} role="img" aria-label={t('chartLook')} data-tip={t('chartLookTip')}>
-                    <g transform="translate(-26 0)"><StitchGlyph sym="dc" h={ch} /></g>
-                    <CustomGlyph symbol={draft} h={ch} />
-                    <g transform="translate(26 0)"><StitchGlyph sym="dc" h={ch} /></g>
-                  </svg>
-                );
-              })()}
               {draft.kind === 'parts' && draft.parts.length > 0 && (
-                <Button type="button" variant="outline" size="sm" className={styles.push} onClick={() => change((d) => ({ ...d, parts: centerParts(d.parts, boxFor) }))}>
+                <>
+                  {/* 시험용: 두 방식을 견줘 보고 하나만 남긴다 */}
+                  <Button type="button" size="sm" className={styles.push} onClick={() => fitCell(false)}>{t('autoFitA')}</Button>
+                  <Button type="button" size="sm" onClick={() => fitCell(true)}>{t('autoFitB')}</Button>
+                </>
+              )}
+              {draft.kind === 'parts' && draft.parts.length > 0 && (
+                <Button type="button" variant="outline" size="sm" onClick={() => change((d) => ({ ...d, parts: centerParts(d.parts, boxFor) }))}>
                   ↔ {t('centerAll')}
                 </Button>
               )}

@@ -850,6 +850,8 @@
     "alignY": "위아래 가운데",
     "alignBase": "바닥",
     "centerAll": "전체 가운데로",
+    "autoFitA": "자동 맞춤 A",
+    "autoFitB": "자동 맞춤 B",
     "guideCenter": "가운데",
     "guideBase": "바닥",
     "tiltLess": "왼쪽으로 기울이기",
