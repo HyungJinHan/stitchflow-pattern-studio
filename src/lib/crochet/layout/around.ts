@@ -166,7 +166,7 @@ function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' 
     });
 
     // 다음 단이 물려받는 자리: 여백을 빼기 전 v (한 바퀴 기준)
-    const nextParents = childSpans(tokens, norm.map((sp) => ({ a: v0 + sp.a, b: v0 + sp.b })));
+    const nextParents = childSpans(tokens, norm.map((sp) => ({ a: v0 + sp.a, b: v0 + sp.b })), true);
     if (hidden) {
       parents = nextParents;
       return;

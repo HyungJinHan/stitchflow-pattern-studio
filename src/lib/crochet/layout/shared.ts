@@ -75,8 +75,39 @@ export function blendSpans(from: Span[], to: Span[], w: number): Span[] {
   return from.map((f, i) => ({ a: f.a * w + to[i].a * (1 - w), b: f.b * w + to[i].b * (1 - w) }));
 }
 
+/**
+ * 조개뜨기처럼 1코에 여러 코를 뜨는 기호는 바로 옆의 건너뛴 칸까지 제 자리로 넓힌다.
+ * 안 그러면 그 위에 뜨는 코들이 한 칸에 몰려 겹치고, 건너뛴 칸 위는 텅 빈다.
+ * ring: 한 바퀴 도는 단 — 첫 코 앞 · 마지막 코 뒤도 이어져 있으므로 끝이 아니다
+ */
+function spreadOverSkips(tokens: StitchToken[], spans: Span[], ring: boolean): Span[] {
+  if (!tokens.some((t) => t.sym === 'sk')) return spans;
+  const out = spans.map((s) => ({ ...s }));
+  const last = tokens.length - 1;
+  const skip = (i: number) => tokens[i]?.sym === 'sk';
+  const extra = (i: number) => (i < 0 || i > last ? 0 : Math.max(0, STITCHES[tokens[i].sym].produce - consumeOf(tokens[i])));
+  /** 그쪽으로 더 필요한 칸 수: 양옆이 다 건너뛴 칸이면 반씩, 한쪽만이면 전부 */
+  const want = (i: number, other: number) => (skip(other) || (ring && (other < 0 || other > last)) ? extra(i) / 2 : extra(i));
+  for (let i = 0; i <= last; i++) {
+    if (!skip(i)) continue;
+    let j = i;
+    while (skip(j + 1)) j++;
+    const [l, r] = [i - 1, j + 1];
+    const n = j - i + 1;
+    let [wl, wr] = [want(l, l - 1), want(r, r + 1)];
+    const k = Math.min(1, n / Math.max(1e-9, wl + wr));
+    [wl, wr] = [wl * k, wr * k];
+    const [a, b] = [spans[i].a, spans[j].b];
+    if (wl) out[l].b = a + ((b - a) * wl) / n;
+    if (wr) out[r].a = b - ((b - a) * wr) / n;
+    i = j;
+  }
+  return out;
+}
+
 /** 토큰 구간을 생산 코 수만큼 나눠 다음 단의 부모 구간을 만든다 */
-export function childSpans(tokens: StitchToken[], spans: Span[]): Span[] {
+export function childSpans(tokens: StitchToken[], own: Span[], ring = false): Span[] {
+  const spans = spreadOverSkips(tokens, own, ring);
   const out: Span[] = [];
   tokens.forEach((t, i) => {
     if (t.sym === 'ch' || isLastSlip(tokens, i)) return;

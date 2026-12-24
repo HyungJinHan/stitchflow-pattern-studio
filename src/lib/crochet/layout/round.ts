@@ -3,6 +3,7 @@ import { customOf, isCustom } from '../custom';
 import { consumeOf, STITCHES } from '../stitches';
 import { rotationFor, RoundedRectTrack, ScaledSquareTrack, type Track } from '../track';
 import type { ParsedPattern } from '../types';
+import { arcNeed, firstOvalRow, nextOvalRow, OVAL_GAP, ovalSpans, seamTurn, type OvalRow } from './oval';
 import { blendSpans, childSpans, clamp, evenSpans, INHERIT_WEIGHT, inheritSpans, isLastSlip, MIN_SPACING, SLIP_OFFSET, thicknessFor } from './shared';
 import { cornerGroups, pinCorners, shapeSquareCorners, type SquareSeam, squareSeamOf } from './square';
 import type { ChartLayout, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
@@ -17,7 +18,13 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
   if (opts.shape === 'oval' && parsed.start.type === 'chain') {
     const L = widen((s) => roundAt(parsed, opts, [], s));
     if (roomy(L)) return L;
-    // 둥근 끝은 사슬을 벌려도 그대로라, 그래도 닿으면 원형처럼 바깥으로 민다
+    // 둥근 끝은 사슬을 벌려도 그대로라, 그래도 닿으면 원형처럼 바깥으로도 민다 (곧은 쪽은 밀어도 그대로라 사슬 간격과 같이 본다)
+    let M = L;
+    for (const s of [1, 1.4, 1.8, 2.5]) {
+      M = pushOut((push) => roundAt(parsed, opts, push, s));
+      if (roomy(M)) break;
+    }
+    return M;
   }
   return pushOut((push) => roundAt(parsed, opts, push, 1));
 }
@@ -35,6 +42,11 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
   let squareSeam: SquareSeam = 'corner';
   const isJoin = parsed.start.type === 'join';
   let legs: ChartLayout['legs'];
+  /** 타원: 줄 맞춰 놓을 수 있는 단의 구역 (못 맞추는 단부터는 null) */
+  let ovalRow: OvalRow | null = null;
+  /** 타원: 곧은 쪽 길이 · 둥근 끝 반지름 */
+  let ovalSide = 0;
+  const ovalRho = 7;
 
   if (isJoin) {
     // 다리 잇기 (12-14 권장안 B): 두 다리 마지막 단을 사슬로 이은 한 바퀴를 스타디움 모양으로 편다.
@@ -58,10 +70,13 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     const step = chainsN > 0 ? Math.min(13, gapW / chainsN) : 0;
     for (let i = 0; i < chainsN; i++) foundation.push({ x: (i - (chainsN - 1) / 2) * step, y: 0, rot: 0 });
   } else if (opts.shape === 'oval' && foundationN > 0) {
-    const gap = 13 * chainScale;
-    const half = Math.max(0, ((foundationN - 1) * gap) / 2);
-    const rho = 7;
-    track = new RoundedRectTrack(half + rho, rho, rho, 'topRight', true);
+    ovalRow = rounds[0] ? firstOvalRow(rounds[0].tokens, foundationN) : null;
+    const slots = ovalRow ? ovalRow.count[1] + 1 : foundationN - 1;
+    const half = Math.max(0, (slots * (ovalRow ? OVAL_GAP : 13) * chainScale) / 2);
+    ovalSide = half * 2;
+    // 줄을 맞출 때는 곧은 쪽 코가 사슬 바로 위에 선다 (기초 사슬 = 곧은 쪽 + 양 끝 1코씩)
+    const gap = foundationN > 1 ? ovalSide / (foundationN - 1) : 0;
+    track = new RoundedRectTrack(half + ovalRho, ovalRho, ovalRho, 'topRight', true);
     // 기초 사슬: 오른쪽(바늘 쪽)에서 왼쪽으로
     for (let i = 0; i < foundationN; i++) foundation.push({ x: half - i * gap, y: 0, rot: 0 });
   } else if (opts.shape === 'square') {
@@ -87,6 +102,8 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
   /** 이음선이 지나는 점: 안쪽 시작점 + 단마다 기둥 사슬 아래 · 위 */
   /** 사각 모티브: 모서리를 맞추느라 돌린 양 — 모서리가 없는 단은 아래 단 것을 물려받아 코 · 이음선이 아래 단과 어긋나지 않게 */
   let lastRot = 0;
+  /** 타원: 이음선이 둥근 끝 안에 있으면 그 자리 (첫 단에서 정해 모든 단이 같은 방향에 선다) */
+  const ovalTurn = ovalRow ? seamTurn(ovalRow, joined) : 0;
   /** 이전 단 가운데 깊이 — 타원은 깊이마다 둘레 비율이 달라 부모 자리를 이 단 깊이로 바꿔 받는다 */
   let prevMid = 0;
   /** 이전 단의 이음선 여백 — 빼뜨기로 옮길 때 이전 단 코 자리를 트랙 위치로 바꾸는 데 쓴다 */
@@ -113,7 +130,10 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     const standing = (!!tokens[0]?.standing || !!own) && tokens.length > 1;
     // 코가 많으면 바깥으로 밀어서 간격 확보
     const n = Math.max(1, tokens.length - (standing ? 1 : 0));
-    while (track.perimeterAt(dBase + thick / 2) < n * MIN_SPACING + (joined ? 2 * MIN_SPACING : 0)) thick += 4;
+    if (r > 0 && ovalRow) ovalRow = round.moveBy ? null : nextOvalRow(tokens, ovalRow);
+    const arcAt = (d: number) => Math.PI * (ovalRho + d);
+    if (ovalRow) while (arcAt(dBase + thick / 2) < arcNeed(ovalRow, joined, MIN_SPACING)) thick += 4;
+    else while (track.perimeterAt(dBase + thick / 2) < n * MIN_SPACING + (joined ? 2 * MIN_SPACING : 0)) thick += 4;
     /** 코를 그리는 두께 — 나선에서는 아래처럼 바퀴 간격이 이보다 넓을 수 있다 */
     const body = thick;
     // 나선은 바퀴 간격이 서서히 바뀌므로, 높인 단(「위아래」 기호)과 맞닿는 앞뒤 바퀴도 같은 간격으로 벌린다
@@ -162,7 +182,8 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     const post = standing ? own?.parts.find((p) => p.sym === 'ch') : undefined;
     const first0 = first ? room.fit(first, body) : { h: body - 6, up: 0 };
     const shift = post ? clamp((post.x * first0.h) / 18 / per, -0.2, 0.2) : 0;
-    if (shift) {
+    if (ovalRow) norm = ovalSpans(tokens, ovalRow, ovalSide, arcAt(dMid), ovalTurn, joined);
+    else if (shift) {
       const lo = Math.max(0, shift);
       const k = 1 - Math.abs(shift);
       norm = norm.map((sp, i) => (i === 0 ? sp : { a: lo + sp.a * k, b: lo + sp.b * k }));
@@ -172,9 +193,9 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     // 단 번호가 코에 닿으면 nudgeLabels 가 빈 자리로 옮긴다
     const pitch = per / (n + (joined || spiral ? 1 : 0.3));
     const gapPx = joined ? Math.max(8, pitch / 2) : spiral ? Math.max(10, pitch / 2) : pitch * 0.15;
-    const g = Math.min(0.2, gapPx / per);
+    const g = ovalRow ? 0 : Math.min(0.2, gapPx / per);
     /** 단을 트랙 위에서 돌리는 양 (사각 모티브 모서리 맞춤에서만 0 이 아니다) */
-    let rot = moveRot ?? lastRot;
+    let rot = moveRot ?? (ovalRow ? (-ovalTurn * arcAt(dMid)) / per : lastRot);
     const corners = opts.shape === 'square' && !isJoin ? cornerGroups(tokens, round.repeat) : null;
     if (corners) ({ spans: norm, rot } = pinCorners(norm, corners, g, squareSeam));
     lastRot = rot;
@@ -279,7 +300,7 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
       guide: spiral ? spiralPath((u) => at(u, lane(u))) : track.path(dTop),
     });
 
-    parents = childSpans(tokens, norm);
+    parents = childSpans(tokens, norm, true);
     prevG = g;
     dBase = dTop;
   });
