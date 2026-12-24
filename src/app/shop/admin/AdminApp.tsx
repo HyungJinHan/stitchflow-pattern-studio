@@ -5,7 +5,7 @@ import { ExternalLink, LogOut } from 'lucide-react';
 import { preparePhoto } from '@/lib/client/image';
 import type { ShopWork } from '@/lib/showcase';
 import { shopSiteSchema, sortByOrder, usedPhotoIds, type ShopSite, type ShopTexts } from '@/lib/shopSite';
-import { SHOP, SITE_URL } from '@/lib/site';
+import { SHOP } from '@/lib/site';
 import { PhotosTab } from './PhotosTab';
 import { TextTab } from './TextTab';
 import { WorksTab } from './WorksTab';
@@ -128,8 +128,8 @@ export function AdminApp({ initial }: { initial: State }) {
   };
 
   const logout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    location.href = '/login?next=/shop/admin';
+    await fetch('/api/shop/admin/logout', { method: 'POST' });
+    location.reload();
   };
 
   return (
@@ -147,8 +147,8 @@ export function AdminApp({ initial }: { initial: State }) {
             target="_blank"
             rel="noreferrer"
             onClick={(e) => {
-              // 운영에서는 공방 주소로, 로컬 · 미리 보기에서는 같은 주소의 공방 화면으로
-              if (location.origin === SITE_URL) e.currentTarget.href = SHOP.url;
+              // 공방 주소에서는 첫 화면이 / 다 (로컬 · 미리 보기에서는 /shop)
+              if (location.origin === SHOP.url) e.currentTarget.href = '/';
             }}
           >
             사이트 보기 <ExternalLink aria-hidden />

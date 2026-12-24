@@ -4,9 +4,9 @@ import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
 import { SHOWCASE_INTRO_MAX, workYear, type ShopWork } from '@/lib/showcase';
 import styles from './admin.module.css';
 
-/** 관리 화면의 작품 사진 — 로그인해야 열리는 주소라 숨긴 작품도 보인다 */
+/** 관리 화면의 작품 사진 — 관리자만 열리는 주소라 숨긴 작품도 보인다 */
 export const adminWorkPhoto = (w: Pick<ShopWork, 'id' | 'version'>, size: 'full' | 'thumb' = 'thumb') =>
-  `/api/projects/${w.id}/photo?v=${encodeURIComponent(w.version)}${size === 'thumb' ? '&size=thumb' : ''}`;
+  `/api/shop/admin/works/${w.id}/photo?v=${encodeURIComponent(w.version)}${size === 'thumb' ? '&size=thumb' : ''}`;
 
 /** 공개 작품 — 보이기 · 짧은 소개 · 순서 */
 export function WorksTab({ works, onWork, onOrder }: { works: ShopWork[]; onWork: (id: string, patch: Partial<Pick<ShopWork, 'on' | 'intro'>>) => void; onOrder: (ids: string[]) => void }) {

@@ -1,8 +1,9 @@
 import 'server-only';
+import { DUMMY_HASH, verifyPassword } from '@/lib/auth/password';
 import { createUserStore, type User, type UserStore } from '@/lib/auth/users';
 import { env } from './env';
-import { AuthError, handle } from './http';
-import { authDisabled, readCookie, SESSION_COOKIE, SESSION_MAX_AGE, sessionSecret, signSession, verifySession } from './session';
+import { apiError, AuthError, handle } from './http';
+import { authDisabled, readCookie, SESSION_COOKIE, SESSION_MAX_AGE, sessionSecret, SHOP_ADMIN_COOKIE, signSession, verifySession, type SessionKind } from './session';
 
 let store: UserStore | null = null;
 
@@ -14,6 +15,26 @@ export function getUserStore(): UserStore {
 /** 로그인 5번 실패하면 15분 잠금 */
 export const LOCK_AFTER = 5;
 export const LOCK_MS = 15 * 60 * 1000;
+
+/** 아이디 · 비밀번호 확인 (뜨개노트 · 공방 관리 로그인이 같이 쓴다). 틀리거나 잠겼으면 오류 응답을 돌려준다 */
+export async function checkPassword(username: string, password: string): Promise<User | Response> {
+  const users = getUserStore();
+  const user = await users.findByUsername(username);
+
+  // 아이디가 없어도 같은 시간이 걸리게 (아이디 존재 여부를 흘리지 않는다)
+  const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
+
+  if (user?.lockedUntil && user.lockedUntil > Date.now()) {
+    return apiError(429, 'locked', { min: Math.ceil((user.lockedUntil - Date.now()) / 60000) });
+  }
+  if (!user || !ok) {
+    if (user) await users.recordFailure(user.id, LOCK_AFTER, LOCK_MS);
+    await new Promise((r) => setTimeout(r, 400));
+    return apiError(401, 'loginFail');
+  }
+  await users.clearFailures(user.id);
+  return user;
+}
 
 /**
  * 요청의 세션 쿠키를 서명 + DB 로 확인한다.
@@ -40,12 +61,12 @@ export function authed<C>(fn: (req: Request, ctx: C) => Promise<Response>) {
   });
 }
 
-export async function sessionCookie(user: User) {
+export async function sessionCookie(user: User, kind: SessionKind = 'v2') {
   const secret = sessionSecret();
   if (!secret) throw new AuthError(401, 'noSecret');
   return {
-    name: SESSION_COOKIE,
-    value: await signSession(secret, { uid: user.id, pwv: user.passwordChangedAt, mustChange: user.mustChangePassword }),
+    name: kind === 'v2' ? SESSION_COOKIE : SHOP_ADMIN_COOKIE,
+    value: await signSession(secret, { uid: user.id, pwv: user.passwordChangedAt, mustChange: user.mustChangePassword }, kind),
     options: {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
