@@ -6,6 +6,10 @@ import { ShopPhoto } from './ShopPhoto';
 import { ShopWorks } from './ShopWorks';
 import { HeroDeco } from './ShopDeco';
 import { StoryArt } from './StoryArt';
+import { ShopGallery, StoryPhotos } from './ShopGallery';
+
+// 목업 전용 (커밋하지 않음)
+const MOCK = [1, 2, 3, 4, 5, 6].map((n) => ({ src: `/mock/g${n}.jpg`, alt: '공방 사진' }));
 import { ShopClass, ShopMake, ShopVisit } from './ShopSections';
 import { headers } from 'next/headers';
 import { ShopFooter, ShopNav, shopHome } from './ShopChrome';
@@ -52,7 +56,8 @@ function Tile({ item, tone, className }: { item?: ShowcaseItem; tone: string; cl
   );
 }
 
-export default async function ShopPage() {
+export default async function ShopPage({ searchParams }: { searchParams: Promise<{ mock?: string }> }) {
+  const mock = (await searchParams).mock;
   const works = await getRepository().listShowcase();
   // 뜨개노트 주소(stitch.monique.co.kr · 로컬)에서 볼 때는 작품 주소 앞에 /shop
   const base = shopHome((await headers()).get('host')) === '/' ? '' : '/shop';
@@ -103,6 +108,8 @@ export default async function ShopPage() {
         </div>
       </header>
 
+      {mock === 'a' && <ShopGallery photos={MOCK} />}
+
       <section className={styles.works} id="works">
         <div className={styles.inner}>
           <div className={styles.head}>
@@ -132,7 +139,7 @@ export default async function ShopPage() {
       <section className={styles.story} id="story">
         {/* 왼쪽 그림 «실 한 타래에서 작품 하나까지» · 오른쪽 글 */}
         <div className={styles.inner}>
-          <StoryArt />
+          {mock === 'b' ? <StoryPhotos photos={MOCK} /> : <StoryArt />}
           <div>
             <div className={styles.kicker}>공방 이야기</div>
             <h2 className={styles.storyTitle}>
