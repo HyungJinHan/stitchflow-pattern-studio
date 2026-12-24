@@ -30,28 +30,30 @@ describe('자동 맞춤', () => {
     expect(out[0].rot).toBeGreaterThan(30);
     expect(out.map((p) => p.x)).toEqual([...out.map((p) => p.x)].sort((a, b) => a - b));
   });
-  it('좁은 자리에서는 겹치지 않게 줄인다', () => {
-    const out = autoFit([at(-5), at(5)], ink, 10, 9.5, half);
-    expect(out[0].scale).toBeLessThan(1);
-    expect(spanX(out)).toBeLessThanOrEqual(10.5);
+  it('크기를 줄이지 않는다: 곧은 조각은 사이만 좁히고, 안 들어가면 그만둔다', () => {
+    expect(autoFit([at(-7), at(7)], ink, 13.5, 9.5, half).map((p) => p.scale)).toEqual([1, 1]);
+    expect(fit([at(-7), at(7)], ink, 9, 9.5, half)).toBeNull();
   });
   it('조각 하나는 가운데 · 바닥에 놓는다', () => {
     expect(autoFit([at(4)], ink, 9, 9.5, half)[0]).toMatchObject({ x: 0, scale: 1 });
     expect(autoFit([], ink, 9, 9.5, half)).toEqual([]);
   });
-  it('좁아서 안 들어가면 망가뜨리지 않고 그만둔다', () => {
-    for (const lean of [false, true]) {
-      expect(fit([at(-5.5, 30), at(5, -30)], ink, 8.7, 9.5, half, lean)).toBeNull();
-      expect(fit([at(0, 30), at(0, -30)], ink, 5, 9.5, half, lean)).toBeNull();
+  // V: 아래에서 만나고 위에서 벌어진다
+  const foot = (p: CustomPart) => p.x - Math.sin((p.rot * Math.PI) / 180) * 9 * p.scale;
+  const head = (p: CustomPart) => p.x + Math.sin((p.rot * Math.PI) / 180) * 9 * p.scale;
+  const v = [at(-5, -30), at(5, 30)];
+  it('안 B: V 는 좁은 자리에서도 V 로 남는다 (X 가 되지 않는다)', () => {
+    for (const w of [8.7, 11, 14, 19, 30]) {
+      const [l, r] = autoFit(v, ink, w, 9.5, half, true, 2.7);
+      expect(foot(l)).toBeLessThanOrEqual(foot(r) + 0.3);
+      expect(head(r) - head(l)).toBeGreaterThan(1);
+      expect(l.rot).toBeLessThan(0);
+      expect(r.rot).toBeGreaterThan(0);
+      // 높이는 그대로
+      expect(Math.cos((r.rot * Math.PI) / 180) * r.scale).toBeCloseTo(Math.cos(Math.PI / 6), 1);
     }
   });
-  it('안 B 는 기울인 조각을 곧게 펴지 않고 크기도 70% 아래로 줄이지 않는다', () => {
-    for (const w of [9, 11, 14, 19, 30, 40]) {
-      const out = fit([at(0, 30)], ink, w, 9.5, half, true);
-      if (!out) continue;
-      expect(out[0].rot).toBeGreaterThan(15);
-      expect(out[0].rot).toBeLessThanOrEqual(55);
-      expect(out[0].scale).toBeGreaterThan(0.6);
-    }
+  it('안 A: 기울인 조각은 좁히지 않는다 (V → X 막기)', () => {
+    expect(fit(v, ink, 8.7, 9.5, half, false, 2.7)).toBeNull();
   });
 });

@@ -257,61 +257,61 @@ function inkExtent(p: CustomPart, inkOf: InkOf, half: number) {
   return { minX: minX - half, maxX: maxX + half, minY: minY - half, maxY: maxY + half };
 }
 
-const FIT_MIN_SCALE = 0.7;
-/** 겹치거나 기울인 조각은 이보다 더 좁히지 않는다 (한 점에 뭉치거나 곧게 펴지지 않게) */
-const FIT_MIN_SQUEEZE = 0.6;
-/** 안 B 에서 이보다 더 눕히지 않는다 */
+/** 그림을 좌우로 이보다 더 좁히지 않는다 (한 줄로 뭉치지 않게) */
+const FIT_MIN_SQUEEZE = 0.2;
+/** 이보다 더 눕히지 않는다 */
 const FIT_MAX_TILT = 55;
 
 /**
- * 자동 맞춤 — 기울기 · 뒤집기 · 순서는 그대로 두고, 조각 사이를 벌리거나 좁혀 폭(width)에 꼭 맞춘다.
- * 좁으면 크기를 5%씩 70%까지만 줄인다. 그래도 안 들어가면 모양을 망가뜨리지 않고 null 을 준다.
- * 아래 끝은 바닥선(base)에 놓는다.
+ * 자동 맞춤 — 조각을 코 자리 폭(width)에 꼭 맞추고 아래 끝을 바닥선(base)에 놓는다. 조각을 작게 줄이지 않는다.
+ *  · lean 끔: 기울기는 그대로 두고 조각 사이만 바꾼다. 기울인 조각은 좁히면 서로 지나가므로(V → X) 벌리기만 한다
+ *  · lean 켬: 그림을 좌우로 늘이거나 좁히듯 자리와 기울기를 같은 비율로 바꾼다. V 는 V, X 는 X 로 남고 높이도 그대로다
+ * 폭에 안 들어가면 양옆 여백을 조금씩(room) 내주고, 그래도 안 되면 null.
  */
-export function autoFit(parts: CustomPart[], inkOf: InkOf, width: number, base: number, half: number, lean = false): CustomPart[] | null {
+export function autoFit(parts: CustomPart[], inkOf: InkOf, width: number, base: number, half: number, lean = false, room = 0): CustomPart[] | null {
   if (!parts.length) return parts;
   const ext = (ps: CustomPart[]) => ps.map((p) => inkExtent(p, inkOf, half));
   const span = (ps: CustomPart[]) => {
     const e = ext(ps);
-    return { minX: Math.min(...e.map((v) => v.minX)), maxX: Math.max(...e.map((v) => v.maxX)), minY: Math.min(...e.map((v) => v.minY)), maxY: Math.max(...e.map((v) => v.maxY)) };
+    return { minX: Math.min(...e.map((v) => v.minX)), maxX: Math.max(...e.map((v) => v.maxX)), maxY: Math.max(...e.map((v) => v.maxY)) };
   };
   const wide = (ps: CustomPart[]) => { const b = span(ps); return b.maxX - b.minX; };
   const mid = parts.reduce((a, p) => a + p.x, 0) / parts.length;
-  // lean: 그림을 좌우로 늘이듯 기울기도 함께 바꾸고, 높이는 그대로 두도록 길이를 맞춘다
-  const tilt = (p: CustomPart, f: number) => {
-    const r = (p.rot * Math.PI) / 180;
-    if (!lean || Math.abs(Math.cos(r)) < 0.2) return { rot: p.rot, len: 1 };
-    const cap = Math.max(Math.abs(Math.tan(r)), Math.tan((FIT_MAX_TILT * Math.PI) / 180));
-    const slope = Math.max(-cap, Math.min(cap, Math.tan(r) * Math.max(FIT_MIN_SQUEEZE, f)));
-    const t = Math.atan2(slope * Math.cos(r), Math.cos(r));
-    return { rot: (t * 180) / Math.PI, len: Math.abs(Math.cos(r) / Math.cos(t)) };
-  };
-  const at = (k: number, f: number) => parts.map((p) => ({ ...p, rot: tilt(p, f).rot, scale: p.scale * k * tilt(p, f).len, x: (p.x - mid) * f, y: p.y * k }));
-  const apart = (a: { minX: number; maxX: number }, b: { minX: number; maxX: number }) => a.maxX <= b.minX + 0.01 || b.maxX <= a.minX + 0.01;
+  const slope = (p: CustomPart) => Math.abs(Math.tan((p.rot * Math.PI) / 180));
+  // 거의 누운 조각은 기울기를 건드리지 않는다
+  const leans = (p: CustomPart) => slope(p) > 0.01 && slope(p) < 5;
+  const at = (f: number) =>
+    parts.map((p) => {
+      const x = (p.x - mid) * f;
+      if (!lean || !leans(p)) return { ...p, x };
+      const r = (p.rot * Math.PI) / 180;
+      const t = Math.atan2(Math.sin(r) * f * Math.sign(Math.cos(r)), Math.abs(Math.cos(r)));
+      return { ...p, x, rot: (t * 180) / Math.PI + (Math.cos(r) < 0 ? 180 : 0), scale: p.scale * Math.abs(Math.cos(r) / Math.cos(t)) };
+    });
+  // 곧게 선 조각끼리는 떨어져 있었으면 맞춘 뒤에도 겹치지 않아야 한다
   const e0 = ext(parts);
-  const keep = parts.flatMap((_, i) => parts.map((__, j) => [i, j] as const)).filter(([i, j]) => i < j && apart(e0[i], e0[j]));
-  const tilted = parts.some((p) => Math.abs(Math.sin((p.rot * Math.PI) / 180)) > 0.01);
-  const movable = parts.some((p) => Math.abs(p.x - mid) > 0.01) || (lean && tilted);
-  const fMin = tilted || keep.length < (parts.length * (parts.length - 1)) / 2 ? FIT_MIN_SQUEEZE : 0;
-  let out: CustomPart[] | null = null;
-  for (let k = 1; k > FIT_MIN_SCALE - 0.01; k -= 0.05) {
+  const pairs = parts.flatMap((a, i) => parts.map((b, j) => ({ i, j, ok: i < j && !leans(a) && !leans(b) }))).filter((q) => q.ok);
+  const apart = (a: { minX: number; maxX: number }, b: { minX: number; maxX: number }) => a.maxX <= b.minX + 0.01 || b.maxX <= a.minX + 0.01;
+  const keep = pairs.filter(({ i, j }) => apart(e0[i], e0[j]));
+  const tilted = parts.some(leans);
+  const fMin = !tilted ? 0 : lean ? FIT_MIN_SQUEEZE : 1;
+  const steep = Math.max(0, ...parts.filter(leans).map(slope));
+  const fMax = lean && tilted ? Math.max(1, Math.tan((FIT_MAX_TILT * Math.PI) / 180) / steep) : 40;
+  for (const target of [width, width + room / 2, width + room]) {
     let lo = fMin;
-    let hi = movable ? 40 : lo;
-    for (let n = 0; n < 40 && movable; n++) {
+    let hi = fMax;
+    if (wide(at(hi)) <= target) lo = hi;
+    for (let n = 0; n < 40 && lo < hi; n++) {
       const f = (lo + hi) / 2;
-      if (wide(at(k, f)) > width) hi = f;
+      if (wide(at(f)) > target) hi = f;
       else lo = f;
     }
-    const tried = at(k, lo);
-    const e = ext(tried);
-    if (wide(tried) <= width + 0.1 && keep.every(([i, j]) => apart(e[i], e[j]))) {
-      out = tried;
-      break;
-    }
+    const out = at(lo);
+    const e = ext(out);
+    if (wide(out) > target + 0.1 || !keep.every(({ i, j }) => apart(e[i], e[j]))) continue;
+    const b = span(out);
+    const dx = -(b.minX + b.maxX) / 2;
+    return out.map((p) => ({ ...p, rot: Math.round(p.rot), scale: Math.round(p.scale * 100) / 100, x: quarter(p.x + dx), y: quarter(p.y + base - b.maxY) }));
   }
-  if (!out) return null;
-  const b = span(out);
-  const dx = -(b.minX + b.maxX) / 2;
-  const dy = base - b.maxY;
-  return out.map((p) => ({ ...p, rot: Math.round(p.rot), scale: Math.round(p.scale * 100) / 100, x: quarter(p.x + dx), y: quarter(p.y + dy) }));
+  return null;
 }

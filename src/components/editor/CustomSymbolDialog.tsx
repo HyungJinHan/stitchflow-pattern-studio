@@ -138,7 +138,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     // 이어서 다시 누르면 맞추기 전 모양에서 다시 맞춘다 (A 다음 B 를 눌러도 줄어든 채 쌓이지 않게)
     const from = lastFit.current?.out === draft.parts ? lastFit.current.from : draft.parts;
     const index = new Map(draft.parts.map((p, i) => [boxKey(p, K), i]));
-    const out = autoFit(from, (p) => points[index.get(boxKey(p, K)) ?? 0], (Math.max(1, draft.consume) * COL_GAP - 3) / K, base, STROKE_HALF / K, lean);
+    const out = autoFit(from, (p) => points[index.get(boxKey(p, K)) ?? 0], (Math.max(1, draft.consume) * COL_GAP - 3) / K, base, STROKE_HALF / K, lean, 5 / K);
     if (!out) return void toast.error(t('autoFitNarrow', { n: Math.max(1, draft.consume) }));
     lastFit.current = { from, out };
     setParts(() => out);
