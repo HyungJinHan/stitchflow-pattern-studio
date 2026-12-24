@@ -28,3 +28,6 @@ export const SHOP = {
 
 /** 공방 사이트 주소(monique.co.kr · www)인가 — 검색 로봇에게 공방 사이트용 robots · 사이트맵을 준다 */
 export const isShopHost = (host: string | null | undefined) => !!host && SHOP.hosts.includes(host.split(':')[0].toLowerCase());
+
+/** 뜨개노트 운영 주소인가 (로컬 · 미리 보기 주소는 아니다) */
+export const isAppHost = (host: string | null | undefined) => host?.split(':')[0].toLowerCase() === new URL(SITE_URL).host;
