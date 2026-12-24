@@ -26,7 +26,6 @@ import {
   snap,
   type Arrange,
   alignPart,
-  BASELINE,
   centerParts,
   snapGuides,
   roughBox,
@@ -58,7 +57,7 @@ const NEW_CAT = '__new';
 const VIEW = 16;
 
 /** 그려진 모양은 기호 종류 · 사슬 수로만 달라진다 */
-const boxKey = (p: CustomPart) => `${p.sym}:${p.n ?? 1}`;
+const boxKey = (p: CustomPart, k: number) => `${p.sym}:${p.n ?? 1}:${k}`;
 /** 선택 테두리 여백 */
 const PAD = 0.4;
 
@@ -71,22 +70,25 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   const [picking, setPicking] = useState(initial.parts.length === 0 && initial.kind === 'parts');
   const [newCat, setNewCat] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 도식에서 그리는 길이 배율 — 단 높이(layout 의 thicknessFor - 6)에 맞춘다. 고치는 칸도 도식과 같은 모양으로 그린다
+  const K = (6 + 9 * Math.max(3, draft.height)) / 18;
+  const base = (9 * K + STROKE_HALF) / K;
   const history = useRef<CustomSymbol[]>([]);
   const svgRef = useRef<SVGSVGElement>(null);
   // 조각 그림의 실제 테두리를 재서 선택 상자 · 맞춤에 쓴다
   const measured = useRef(new Map<string, LocalBox>());
   const [, setMeasuredVersion] = useState(0);
-  const boxFor: BoxOf = (p) => measured.current.get(boxKey(p)) ?? roughBox(p);
+  const boxFor: BoxOf = (p) => measured.current.get(boxKey(p, K)) ?? roughBox(p);
   useLayoutEffect(() => {
     let added = false;
     svgRef.current?.querySelectorAll<SVGGElement>('[data-piece]').forEach((el) => {
       const part = draft.parts[Number(el.dataset.piece)];
       const glyph = el.firstElementChild as SVGGraphicsElement | null;
-      if (!part || !glyph || measured.current.has(boxKey(part))) return;
+      if (!part || !glyph || measured.current.has(boxKey(part, K))) return;
       const bb = glyph.getBBox();
       if (!bb.width && !bb.height) return;
       // getBBox 는 선 가운데까지만 잰다 → 선 굵기 절반을 더해 눈에 보이는 테두리로
-      measured.current.set(boxKey(part), { x: bb.x - STROKE_HALF, y: bb.y - STROKE_HALF, w: bb.width + STROKE_HALF * 2, h: bb.height + STROKE_HALF * 2 });
+      measured.current.set(boxKey(part, K), { x: (bb.x - STROKE_HALF) / K, y: (bb.y - STROKE_HALF) / K, w: (bb.width + STROKE_HALF * 2) / K, h: (bb.height + STROKE_HALF * 2) / K });
       added = true;
     });
     if (added) setMeasuredVersion((v) => v + 1);
@@ -168,7 +170,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     const m = svg?.getScreenCTM();
     if (!svg || !m) return { x: 0, y: 0 };
     const pt = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
-    return { x: pt.x, y: pt.y };
+    return { x: pt.x / K, y: pt.y / K };
   };
   const onPieceDown = (e: ReactPointerEvent, i: number) => {
     e.stopPropagation();
@@ -185,6 +187,8 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
       draft.parts[d.i],
       snap(Math.max(-15, Math.min(15, d.x0 + p.x - d.px))), snap(Math.max(-15, Math.min(15, d.y0 + p.y - d.py))),
       boxFor,
+      1,
+      base,
     );
     const { x, y } = g;
     if (!d.moved) {
@@ -246,7 +250,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   const selPart = sel !== null ? draft.parts[sel] : null;
   // 고른 조각이 가운데 · 바닥에 맞아 있으면 그 선을 진하게 (끌 때도, 맞춤 버튼 뒤에도)
   const selExt = selPart && draft.kind === 'parts' ? extentOf(selPart, boxFor) : null;
-  const guide = selExt ? { gx: Math.abs((selExt.minX + selExt.maxX) / 2) < 0.15, gy: Math.abs(selExt.maxY - BASELINE) < 0.15 } : null;
+  const guide = selExt ? { gx: Math.abs((selExt.minX + selExt.maxX) / 2) < 0.15, gy: Math.abs(selExt.maxY - base) < 0.15 } : null;
   const legendText = draft.kind === 'letter' && draft.desc ? `${draft.name || '…'} · ${draft.desc}` : t('legendCounts', { name: draft.name || '…', a: draft.consume, b: draft.produce });
 
   return (
@@ -258,7 +262,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
             <svg
               ref={svgRef}
               className={styles.big}
-              viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
+              viewBox={`${-VIEW * K} ${-VIEW * K} ${VIEW * 2 * K} ${VIEW * 2 * K}`}
               onPointerDown={() => setSel(null)}
               onPointerMove={onPieceMove}
               onPointerUp={onPieceUp}
@@ -270,20 +274,22 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                   <path d="M2,0 L0,0 0,2" fill="none" className={styles.gridLine} strokeWidth={0.08} />
                 </pattern>
               </defs>
+              <g transform={`scale(${K})`}>
               <rect x={-VIEW} y={-VIEW} width={VIEW * 2} height={VIEW * 2} fill="url(#csGrid)" />
               {/* 가운데 · 바닥 선은 늘 흐리게, 붙었을 때만 진하게 */}
               {draft.kind === 'parts' && (
                 <>
                   <line x1={0} y1={-VIEW} x2={0} y2={VIEW} className={styles.guide} data-on={guide?.gx || undefined} vectorEffect="non-scaling-stroke" />
-                  <line x1={-VIEW} y1={BASELINE} x2={VIEW} y2={BASELINE} className={styles.guide} data-on={guide?.gy || undefined} vectorEffect="non-scaling-stroke" />
+                  <line x1={-VIEW} y1={base} x2={VIEW} y2={base} className={styles.guide} data-on={guide?.gy || undefined} vectorEffect="non-scaling-stroke" />
                 </>
               )}
+              </g>
               {draft.kind === 'letter' ? (
-                <CustomGlyph symbol={draft} h={18} />
+                <CustomGlyph symbol={draft} h={18 * K} />
               ) : (
                 draft.parts.map((p, i) => (
                   <g key={i} className={styles.piece} data-piece={i} data-sel={i === sel || undefined} onPointerDown={(e) => onPieceDown(e, i)}>
-                    <CustomPartGlyph part={p} color={i === sel ? 'var(--accent)' : 'currentColor'} />
+                    <CustomPartGlyph part={p} color={i === sel ? 'var(--accent)' : 'currentColor'} k={K} />
                     {(() => {
                       const b = boxFor(p);
                       return (
@@ -292,7 +298,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                           y={b.y - PAD}
                           width={b.w + PAD * 2}
                           height={b.h + PAD * 2}
-                          transform={`translate(${p.x} ${p.y}) rotate(${p.rot}) scale(${p.scale * (p.flip ? -1 : 1)} ${p.scale})`}
+                          transform={`scale(${K}) translate(${p.x} ${p.y}) rotate(${p.rot}) scale(${p.scale * (p.flip ? -1 : 1)} ${p.scale})`}
                           className={i === sel ? styles.selBox : styles.hitBox}
                           vectorEffect="non-scaling-stroke"
                         />
@@ -302,8 +308,10 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                 ))
               )}
 
+              <g transform={`scale(${K})`}>
               {guide?.gx && <text x={0.5} y={-VIEW + 1.6} className={styles.guideText}>{t('guideCenter')}</text>}
-              {guide?.gy && <text x={-VIEW + 0.5} y={BASELINE - 0.6} className={styles.guideText}>{t('guideBase')}</text>}
+              {guide?.gy && <text x={-VIEW + 0.5} y={base - 0.6} className={styles.guideText}>{t('guideBase')}</text>}
+              </g>
             </svg>
             {draft.kind === 'parts' && (
               <div className={styles.tool}>
@@ -326,7 +334,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                       <span className={styles.k}>{t('align')}</span>
                       <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'x', boxFor))}>↔ {t('alignX')}</Button>
                       <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'y', boxFor))}>↕ {t('alignY')}</Button>
-                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'base', boxFor))}>⊥ {t('alignBase')}</Button>
+                      <Button type="button" variant="outline" size="sm" className={styles.alignBtn} onClick={() => patchSel((c) => alignPart(c, 'base', boxFor, base))}>⊥ {t('alignBase')}</Button>
                     </div>
                     <div className={styles.toolRow}>
                       <span className={styles.k}>{t('size')}</span>

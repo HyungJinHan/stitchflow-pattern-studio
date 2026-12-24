@@ -193,11 +193,11 @@ export function extentOf(p: CustomPart, boxOf: BoxOf = roughBox): { minX: number
 export const BASELINE = 9 + STROKE_HALF;
 
 /** 조각 맞춤 (목업 18): 좌우 가운데 · 위아래 가운데 · 바닥 — 그려진 모양 기준 */
-export function alignPart(p: CustomPart, how: 'x' | 'y' | 'base', boxOf: BoxOf = roughBox): CustomPart {
+export function alignPart(p: CustomPart, how: 'x' | 'y' | 'base', boxOf: BoxOf = roughBox, base = BASELINE): CustomPart {
   const e = extentOf(p, boxOf);
   if (how === 'x') return { ...p, x: quarter(p.x - (e.minX + e.maxX) / 2) };
   if (how === 'y') return { ...p, y: quarter(p.y - (e.minY + e.maxY) / 2) };
-  return { ...p, y: quarter(p.y + BASELINE - e.maxY) };
+  return { ...p, y: quarter(p.y + base - e.maxY) };
 }
 
 /** 조각끼리 간격은 그대로 두고 묶음 전체를 좌우 가운데로 */
@@ -209,12 +209,12 @@ export function centerParts(parts: CustomPart[], boxOf: BoxOf = roughBox): Custo
 }
 
 /** 끌 때 가운데 · 바닥에 가까우면 붙인다. 붙은 안내선을 같이 돌려준다 */
-export function snapGuides(p: CustomPart, x: number, y: number, boxOf: BoxOf = roughBox, near = 1): { x: number; y: number; gx: boolean; gy: boolean } {
+export function snapGuides(p: CustomPart, x: number, y: number, boxOf: BoxOf = roughBox, near = 1, base = BASELINE): { x: number; y: number; gx: boolean; gy: boolean } {
   const e = extentOf({ ...p, x, y }, boxOf);
   const cx = (e.minX + e.maxX) / 2;
   const gx = Math.abs(cx) <= near;
-  const gy = Math.abs(e.maxY - BASELINE) <= near;
-  return { x: gx ? quarter(x - cx) : x, y: gy ? quarter(y + BASELINE - e.maxY) : y, gx, gy };
+  const gy = Math.abs(e.maxY - base) <= near;
+  return { x: gx ? quarter(x - cx) : x, y: gy ? quarter(y + base - e.maxY) : y, gx, gy };
 }
 
 function quarter(v: number): number {
