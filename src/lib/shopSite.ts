@@ -50,10 +50,16 @@ export interface GalleryPhoto {
   focus: Focus;
 }
 
+/** 첫 화면 사진 칸 하나 — 공개 작품의 완성 사진(work) 또는 올린 사진(photo). 비우면(null) 공개 작품으로 자동 */
+export type HeroPick = { kind: 'work' | 'photo'; id: string; focus: Focus } | null;
+/** 첫 화면 사진 칸 수 (왼쪽 큰 칸 · 오른쪽 위 · 오른쪽 아래) */
+export const HERO_SLOTS = 3;
+
 export interface ShopSite {
   texts: ShopTexts;
+  hero: HeroPick[];
   gallery: GalleryPhoto[];
-  /** 공개 작품을 보일 순서 (작품 id). 없는 작품은 맨 뒤에 최근 고친 순 */
+  /** 공개 작품을 보일 순서 (작품 id). 비었으면 최근 고친 순, 순서에 없는 새 작품은 맨 앞 */
   workOrder: string[];
 }
 
@@ -108,7 +114,7 @@ export const DEFAULT_TEXTS: ShopTexts = {
   },
 };
 
-export const DEFAULT_SITE: ShopSite = { texts: DEFAULT_TEXTS, gallery: [], workOrder: [] };
+export const DEFAULT_SITE: ShopSite = { texts: DEFAULT_TEXTS, hero: [null, null, null], gallery: [], workOrder: [] };
 
 /** 공방 사진 이름 — 서버가 만든다 */
 export const GALLERY_ID = /^g-[a-z0-9]{6,24}$/;
@@ -133,8 +139,16 @@ export const focusSchema = z.object({
   z: z.number().min(1).max(3),
 });
 
+const heroPick = z
+  .discriminatedUnion('kind', [
+    z.object({ kind: z.literal('work'), id: z.string().uuid(), focus: focusSchema }),
+    z.object({ kind: z.literal('photo'), id: z.string().regex(GALLERY_ID), focus: focusSchema }),
+  ])
+  .nullable();
+
 export const shopSiteSchema = z.object({
   texts: shopTextsSchema,
+  hero: z.array(heroPick).length(HERO_SLOTS),
   gallery: z
     .array(z.object({ id: z.string().regex(GALLERY_ID), caption: text(CAPTION_MAX), focus: focusSchema }))
     .max(GALLERY_MAX)
@@ -153,22 +167,65 @@ export function readShopSite(raw: unknown): ShopSite {
     const ok = shopTextsSchema.shape[key].safeParse(t[key]);
     return ok.success ? (ok.data as ShopTexts[K]) : DEFAULT_TEXTS[key];
   };
+  const hero = shopSiteSchema.shape.hero.safeParse(r.hero);
   const gallery = shopSiteSchema.shape.gallery.safeParse(r.gallery);
   const workOrder = shopSiteSchema.shape.workOrder.safeParse(r.workOrder);
   return {
     texts: { hero: pick('hero'), gallery: pick('gallery'), story: pick('story'), make: pick('make'), klass: pick('klass'), visit: pick('visit') },
+    hero: hero.success ? hero.data : DEFAULT_SITE.hero,
     gallery: gallery.success ? gallery.data : [],
     workOrder: workOrder.success ? workOrder.data : [],
   };
 }
 
-/** 공개 작품을 정해 둔 순서로 — 순서에 없는 작품은 뒤에 원래 순서(최근 고친 순) 그대로 */
+/** 공개 작품을 정해 둔 순서로 — 순서를 정한 뒤 새로 켠 작품은 «최근에 뜬 작품» 답게 맨 앞에 */
 export function sortByOrder<T extends { id: string }>(items: T[], order: string[]): T[] {
   const at = new Map(order.map((id, i) => [id, i]));
-  return items
-    .map((x, i) => ({ x, i, o: at.get(x.id) ?? order.length + i }))
-    .sort((a, b) => a.o - b.o)
-    .map((v) => v.x);
+  return [...items].sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1));
+}
+
+/** 설정이 쓰는 올린 사진 이름 모두 (공방 소개 + 첫 화면) — 이것만 공개하고, 저장할 때 안 쓰게 된 파일을 지운다 */
+export const usedPhotoIds = (site: Pick<ShopSite, 'hero' | 'gallery'>): Set<string> =>
+  new Set([...site.gallery.map((p) => p.id), ...site.hero.flatMap((h) => (h?.kind === 'photo' ? [h.id] : []))]);
+
+/**
+ * 첫 화면 칸마다 보일 사진 — 고른 것이 있으면 그것, 비웠거나 고른 작품을 숨겼으면 공개 작품을 앞에서부터.
+ * 자동으로 채울 때는 다른 칸에 고른 작품을 건너뛴다(모자라면 빈칸 = 털실 그림).
+ */
+export function resolveHero<W extends { id: string }>(hero: HeroPick[], works: W[]): ({ work: W; focus: Focus } | { photo: string; focus: Focus } | null)[] {
+  const byId = new Map(works.map((w) => [w.id, w]));
+  const picked = new Set(hero.flatMap((h) => (h?.kind === 'work' && byId.has(h.id) ? [h.id] : [])));
+  const rest = works.filter((w) => !picked.has(w.id));
+  return Array.from({ length: HERO_SLOTS }, (_, i) => {
+    const h = hero[i];
+    if (h?.kind === 'photo') return { photo: h.id, focus: h.focus };
+    const work = h && byId.get(h.id);
+    if (h && work) return { work, focus: h.focus };
+    const next = rest.shift();
+    return next ? { work: next, focus: DEFAULT_FOCUS } : null;
+  });
+}
+
+const HERO_RATIO = { big: { pc: 0.71, phone: 0.7 }, small: { pc: 1.22, phone: 1.24 } };
+const cells = (pc: number[], phone: number[]) => pc.map((v, i) => ({ pc: v, phone: phone[i] }));
+const GALLERY_RATIO: Record<number, { pc: number; phone: number }[]> = {
+  1: cells([2.51], [1.46]),
+  2: cells([1.33, 1.33], [1.07, 1.07]),
+  3: cells([1.78, 1.83, 1.83], [1.07, 1.07, 1.07]),
+  4: cells([1.32, 2.78, 1.36, 1.36], [1.07, 1.07, 1.07, 3.37]),
+  5: cells([1.32, 1.36, 1.36, 1.36, 1.36], [1.07, 1.07, 1.07, 1.07, 2.22]),
+  6: cells([1.04, 2.21, 1.07, 1.07, 1.07, 1.07], [1.07, 1.07, 1.07, 1.07, 1.07, 1.07]),
+};
+
+/**
+ * 사진 칸의 가로 ÷ 세로 (PC · 휴대폰) — 관리 페이지의 «보일 부분» 틀과 미리 보기가 실제 칸과 같게.
+ * shop.module.css 의 .collage · .galleryMosaic 를 고치면 여기도 고친다.
+ */
+export function heroRatio(i: number): { pc: number; phone: number } {
+  return i === 0 ? HERO_RATIO.big : HERO_RATIO.small;
+}
+export function galleryRatio(count: number, i: number): { pc: number; phone: number } {
+  return GALLERY_RATIO[Math.min(GALLERY_MAX, Math.max(1, count))][i] ?? { pc: 1, phone: 1 };
 }
 
 /** 공방 사진 주소 (로그인 없이 열린다) */
@@ -180,5 +237,33 @@ export function focusStyle(f: Focus): { objectPosition: string; transform?: stri
   return f.z > 1.001 ? { objectPosition: pos, transform: `scale(${f.z})`, transformOrigin: pos } : { objectPosition: pos };
 }
 
-/** 밤 문구 (비웠으면 낮 문구) */
-export const nightOf = (v: DayNight) => v.night || v.day;
+/** 사진 위 틀 — 가운데(cx · cy)와 크기(w · h), 모두 사진 크기의 % */
+export interface Frame {
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+}
+
+/** 틀 크기 — photo · cell 은 사진과 칸의 가로 ÷ 세로 */
+const frameSize = (z: number, photo: number, cell: number) => ({
+  w: (photo < cell ? 100 : (cell / photo) * 100) / z,
+  h: (photo < cell ? (photo / cell) * 100 : 100) / z,
+});
+
+/** 저장된 «보일 곳» → 관리 화면에 그릴 틀 */
+export function frameOf(f: Focus, photo: number, cell: number): Frame {
+  const { w, h } = frameSize(f.z, photo, cell);
+  return { w, h, cx: (f.x * (100 - w)) / 100 + w / 2, cy: (f.y * (100 - h)) / 100 + h / 2 };
+}
+
+/** 틀 가운데를 옮긴 자리 → 저장할 «보일 곳». 사진 밖으로 나가지 않게 막고, 가운데에서 2% 안이면 가운데로 붙인다 */
+export function focusAt(cx: number, cy: number, z: number, photo: number, cell: number): Focus {
+  const { w, h } = frameSize(z, photo, cell);
+  const axis = (c: number, span: number) => {
+    if (span > 99.9 || Math.abs(c - 50) < 2) return 50;
+    const p = ((c - span / 2) / (100 - span)) * 100;
+    return Math.round(Math.min(100, Math.max(0, p)) * 100) / 100;
+  };
+  return { x: axis(cx, w), y: axis(cy, h), z };
+}

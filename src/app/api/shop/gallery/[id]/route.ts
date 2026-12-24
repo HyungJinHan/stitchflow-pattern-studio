@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { GALLERY_ID } from '@/lib/shopSite';
+import { GALLERY_ID, usedPhotoIds } from '@/lib/shopSite';
 import { handle } from '@/lib/server/http';
 import { getRepository } from '@/lib/server/repository';
 
@@ -12,7 +12,7 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
   const { id } = await params;
   if (!GALLERY_ID.test(id)) return notFound();
   const repo = getRepository();
-  if (!(await repo.getShopSite()).gallery.some((p) => p.id === id)) return notFound();
+  if (!usedPhotoIds(await repo.getShopSite()).has(id)) return notFound();
   const photo = await repo.getGalleryPhoto(id, new URL(req.url).searchParams.get('size') === 'thumb' ? 'thumb' : 'full');
   if (!photo?.bytes) return notFound();
   return new NextResponse(Buffer.from(photo.bytes), {

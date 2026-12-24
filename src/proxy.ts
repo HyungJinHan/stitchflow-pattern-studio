@@ -47,7 +47,7 @@ export async function proxy(req: NextRequest) {
       return NextResponse.rewrite(url);
     }
     // 공방 관리 — 뜨개노트 계정으로 들어가므로 로그인 쿠키가 있는 뜨개노트 주소의 관리 화면으로
-    if (match(['/admin'], pathname)) return NextResponse.redirect(new URL('/shop/admin', SITE_URL));
+    if (match(['/admin', '/shop/admin'], pathname)) return NextResponse.redirect(new URL('/shop/admin', SITE_URL));
     if (match(['/shop', '/api/shop'], pathname)) return NextResponse.next();
     return NextResponse.redirect(new URL(pathname + req.nextUrl.search, SITE_URL));
   }

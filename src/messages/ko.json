@@ -690,7 +690,6 @@
   "api": {
     "shopAdminOnly": "공방 관리자로 지정한 계정만 쓸 수 있어요.",
     "shopTableMissing": "공방 설정 표가 아직 없어요. Supabase 에서 0004_shop_site.sql 을 먼저 실행해 주세요.",
-    "galleryFull": "공방 사진은 {max}장까지 올릴 수 있어요.",
     "galleryUnknownPhoto": "올리지 않은 공방 사진이 들어 있어요. 화면을 새로 고친 뒤 다시 저장해 주세요.",
     "server": "서버 오류",
     "noSecret": "서버에 SESSION_SECRET 이 설정되지 않았습니다.",

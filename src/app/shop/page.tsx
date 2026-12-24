@@ -7,7 +7,7 @@ import { HeroDeco } from './ShopDeco';
 import { StoryArt } from './StoryArt';
 import { ShopGallery } from './ShopGallery';
 import { DayNightText, ShopClass, ShopMake, ShopVisit } from './ShopSections';
-import { galleryPhotoUrl } from '@/lib/shopSite';
+import { focusStyle, galleryPhotoUrl, resolveHero } from '@/lib/shopSite';
 import { shopSiteAndWorks } from '@/lib/server/shop';
 import { headers } from 'next/headers';
 import { ShopFooter, ShopNav, shopHome } from './ShopChrome';
@@ -38,14 +38,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const TONES = ['t1', 't2', 't3', 't4', 't5', 't6'] as const;
+const TONES = ['t1', 't2', 't3'] as const;
 
-/** 첫 화면 · 공방 이야기의 사진 칸 — 작품 사진이 모자라면 털실 공 그림으로 채운다 */
-function Tile({ item, tone, className }: { item?: ShowcaseItem; tone: string; className?: string }) {
+/** 첫 화면의 사진 칸 — 보일 사진이 없으면 털실 공 그림으로 채운다 */
+function Tile({ cell, tone }: { cell: ReturnType<typeof resolveHero<ShowcaseItem>>[number]; tone: string }) {
+  const src = !cell ? null : 'work' in cell ? shopPhotoUrl(cell.work, 'full') : galleryPhotoUrl(cell.photo);
   return (
-    <div className={`${styles.ph} ${styles[tone]} ${className ?? ''}`}>
-      {item ? (
-        <ShopPhoto className={styles.photo} src={shopPhotoUrl(item, 'full')} alt={item.title} />
+    <div className={`${styles.ph} ${styles[tone]}`}>
+      {cell && src ? (
+        <ShopPhoto className={styles.photo} src={src} alt={'work' in cell ? cell.work.title : `${SHOP.name} 공방 사진`} style={focusStyle(cell.focus)} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img className={styles.ball} src="/brand/monic.png" alt="" />
@@ -100,8 +101,8 @@ export default async function ShopPage() {
             </div>
           </div>
           <div className={styles.collage}>
-            {[0, 1, 2].map((i) => (
-              <Tile key={i} item={works[i]} tone={TONES[i]} />
+            {resolveHero(site.hero, works).map((cell, i) => (
+              <Tile key={i} cell={cell} tone={TONES[i]} />
             ))}
             <HeroDeco />
           </div>

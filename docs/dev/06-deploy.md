@@ -43,6 +43,7 @@
    | `GITHUB_APP_PRIVATE_KEY` | 봇 `.pem` 파일 내용 전체 |
    | `GITHUB_TOKEN` | (봇을 안 쓸 때만) 개인 토큰 |
    | `SESSION_SECRET` | 임의의 긴 문자열 (필수, 16자 이상) |
+   | `SHOP_ADMIN_USERS` | 공방 관리 페이지에 들어올 뜨개노트 아이디 (쉼표로 여러 개) |
    | `CRON_SECRET` | 임의의 긴 문자열 |
 
 3. Deploy → 이후 `main` 에 push 할 때마다 자동 배포

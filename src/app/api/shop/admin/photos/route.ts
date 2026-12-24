@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { GALLERY_ID, GALLERY_MAX } from '@/lib/shopSite';
+import { GALLERY_ID, usedPhotoIds } from '@/lib/shopSite';
 import { stripJpegMeta } from '@/lib/showcase';
 import { apiError } from '@/lib/server/http';
 import { getRepository } from '@/lib/server/repository';
@@ -24,7 +24,6 @@ export const POST = shopAdminOnly(async (req: Request) => {
   if (file.size > MAX_BYTES) return apiError(413, 'photoSize');
   if (thumb.size > MAX_THUMB_BYTES) return apiError(413, 'thumbSize');
   const repo = getRepository();
-  if ((await repo.getShopSite()).gallery.length >= GALLERY_MAX) return apiError(400, 'galleryFull', { max: GALLERY_MAX });
   const id = `g-${Date.now().toString(36)}${randomBytes(3).toString('hex')}`;
   await repo.putGalleryPhoto(id, await jpeg(file), await jpeg(thumb));
   return NextResponse.json({ id });
@@ -45,6 +44,6 @@ export const DELETE = shopAdminOnly(async (req: Request) => {
   const id = new URL(req.url).searchParams.get('id') ?? '';
   if (!GALLERY_ID.test(id)) return apiError(404, 'photoNotFound');
   const repo = getRepository();
-  if (!(await repo.getShopSite()).gallery.some((p) => p.id === id)) await repo.removeGalleryPhoto(id);
+  if (!usedPhotoIds(await repo.getShopSite()).has(id)) await repo.removeGalleryPhoto(id);
   return new NextResponse(null, { status: 204 });
 });
