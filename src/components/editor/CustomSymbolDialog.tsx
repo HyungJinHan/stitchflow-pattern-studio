@@ -20,7 +20,6 @@ import {
   CUSTOM_SHORT_MAX,
   MINE_GROUP,
   arrangeParts,
-  autoFit,
   categoryName,
   nameConflict,
   newPart,
@@ -35,6 +34,7 @@ import {
   type BoxOf,
   type LocalBox,
 } from '@/lib/crochet/custom';
+import type { Placement } from '@/lib/crochet/placement';
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, glyphHeight } from '@/lib/crochet/stitches';
 import type { BuiltinId, CustomPart, CustomSymbol } from '@/lib/crochet/types';
 import styles from './CustomSymbolDialog.module.css';
@@ -48,6 +48,8 @@ interface Props {
   library: CustomSymbol[];
   /** 이 기호를 쓰는 작품 수 */
   usedIn: number;
+  /** 지금 도식에서 이 기호가 놓인 자리와 양옆 코 — 고치는 칸을 도식과 똑같이 그린다 */
+  place: Placement;
   onClose: () => void;
   onSave: (s: CustomSymbol) => Promise<unknown>;
 }
@@ -56,8 +58,8 @@ const MINE = '__mine';
 const NEW_CAT = '__new';
 /** 미리보기 한 칸 = 기호 좌표 1 (격자는 2칸마다 선) */
 const VIEW = 16;
-/** 평면 도식의 코 간격 (layout/flat 의 colGap) */
-const COL_GAP = 19;
+/** 아직 도식에 없는 기호의 옆 코: 같은 높이의 앱 기호 */
+const SIDE_SYMS = ['sc', 'sc', 'hdc', 'dc', 'tr'] as const;
 /** 고치는 칸의 가로 ÷ 세로 */
 const VIEW_RATIO = 1.36;
 
@@ -67,7 +69,7 @@ const boxKey = (p: CustomPart, k: number) => `${p.sym}:${p.n ?? 1}:${k}`;
 const PAD = 0.4;
 
 /** 내 기호 만들기 · 고치기 창 (목업 16) */
-export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose, onSave }: Props) {
+export function CustomSymbolDialog({ initial, editing, library, usedIn, place, onClose, onSave }: Props) {
   const t = useTranslations('symbol');
   const [draft, setDraft] = useState<CustomSymbol>(initial);
   const [sel, setSel] = useState<number | null>(initial.parts.length ? 0 : null);
@@ -75,14 +77,18 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   const [picking, setPicking] = useState(initial.parts.length === 0 && initial.kind === 'parts');
   const [newCat, setNewCat] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // 도식에서 그리는 길이 배율 — 단 높이(layout 의 thicknessFor - 6)에 맞춘다. 고치는 칸도 도식과 같은 모양으로 그린다
-  const K = (6 + 9 * Math.max(3, draft.height)) / 18;
+  // 도식에서 그리는 길이 배율 — 도식에 있으면 그 자리의 길이, 없으면 높이로 셈한다 (layout 의 thicknessFor - 6)
+  const H = place.h !== null && draft.height === initial.height ? place.h : 6 + 9 * Math.max(1, draft.height);
+  const K = H / 18;
   const base = (9 * K + STROKE_HALF) / K;
-  // 양옆 앱 한길긴뜨기 자리 — 평면 도식의 코 간격(19)과 이 기호가 차지하는 아래 단 코 수로 정한다
-  const sideX = (Math.max(1, draft.consume) * COL_GAP + COL_GAP) / 2;
+  // 양옆 코 — 도식에 있으면 실제 옆 코와 그 자리, 없으면 이 도식의 코 간격으로 어림한다. 콧수를 바꾸면 그만큼 벌린다
+  const sides = place.sides.length
+    ? place.sides.map((s) => ({ ...s, x: s.x + (Math.sign(s.x) * (draft.consume - initial.consume) * place.gap) / 2 }))
+    : [-1, 1].map((d) => ({ sym: SIDE_SYMS[Math.min(4, Math.max(1, draft.height))], h: H, spread: 12, loop: undefined, standing: undefined, x: (d * (Math.max(1, draft.consume) + 1) * place.gap) / 2, y: 0, rot: 0 }));
+  const sideX = Math.max(...sides.map((s) => Math.abs(s.x)));
   // 옆 코까지 보이게 넓힌다 (너무 작아지지 않게 1.5배까지)
   const LIM = Math.max(15, sideX / K);
-  const halfH = Math.min(VIEW * K * 1.5, Math.max(VIEW * K, (sideX + 8) / VIEW_RATIO));
+  const halfH = Math.min(Math.max(VIEW * K * 1.5, 34), Math.max(VIEW * K, (sideX + 8) / VIEW_RATIO));
   const gridW = (halfH * 2) / K;
   const history = useRef<CustomSymbol[]>([]);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -117,31 +123,6 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   const patchSel = (p: Partial<CustomPart> | ((c: CustomPart) => Partial<CustomPart>)) => {
     if (sel === null) return;
     setParts((ps) => ps.map((c, i) => (i === sel ? { ...c, ...(typeof p === 'function' ? p(c) : p) } : c)));
-  };
-  /** 기호가 차지할 코 자리에 꼭 맞춘다 — 양옆 1.5 씩 남겨 옆 코와 붙지 않게 */
-  const lastFit = useRef<{ from: CustomPart[]; out: CustomPart[] } | null>(null);
-  const fitCell = (lean: boolean) => {
-    const points = draft.parts.map((_, i) => {
-      const g = svgRef.current?.querySelector<SVGGElement>(`[data-piece="${i}"] > g`);
-      const inv = g?.getScreenCTM()?.inverse();
-      if (!g || !inv) return [];
-      return [...g.querySelectorAll<SVGGeometryElement>('line,path,circle,ellipse,polyline')].flatMap((el) => {
-        const m = inv.multiply(el.getScreenCTM() ?? new DOMMatrix());
-        const len = el.getTotalLength();
-        return Array.from({ length: 41 }, (_v, n) => {
-          const q = new DOMPoint(...(({ x, y }) => [x, y] as const)(el.getPointAtLength((len * n) / 40))).matrixTransform(m);
-          return { x: q.x / K, y: q.y / K };
-        });
-      });
-    });
-    if (points.some((q) => !q.length)) return;
-    // 이어서 다시 누르면 맞추기 전 모양에서 다시 맞춘다 (A 다음 B 를 눌러도 줄어든 채 쌓이지 않게)
-    const from = lastFit.current?.out === draft.parts ? lastFit.current.from : draft.parts;
-    const index = new Map(draft.parts.map((p, i) => [boxKey(p, K), i]));
-    const out = autoFit(from, (p) => points[index.get(boxKey(p, K)) ?? 0], (Math.max(1, draft.consume) * COL_GAP - 3) / K, base, STROKE_HALF / K, lean, 5 / K);
-    if (!out) return void toast.error(t('autoFitNarrow', { n: Math.max(1, draft.consume) }));
-    lastFit.current = { from, out };
-    setParts(() => out);
   };
   const undo = () => {
     const prev = history.current.pop();
@@ -320,10 +301,11 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                 </>
               )}
               </g>
-              {/* 도식에 놓였을 때 양옆에 오는 앱 한길긴뜨기 — 견주기용이라 옅게, 누를 수 없다 */}
+              {/* 도식에 놓였을 때 양옆에 오는 코 — 견주기용이라 옅게, 누를 수 없다 */}
               <g className={styles.side} aria-hidden>
-                <g transform={`translate(${-sideX} 0)`}><StitchGlyph sym="dc" h={18 * K} /></g>
-                <g transform={`translate(${sideX} 0)`}><StitchGlyph sym="dc" h={18 * K} /></g>
+                {sides.map((s, i) => (
+                  <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`}><StitchGlyph sym={s.sym} h={s.h} spread={s.spread} loop={s.loop} standing={s.standing} /></g>
+                ))}
               </g>
               {draft.kind === 'letter' ? (
                 <CustomGlyph symbol={draft} h={18 * K} />
@@ -407,14 +389,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
             )}
             <div className={styles.small}>
               {draft.kind === 'parts' && draft.parts.length > 0 && (
-                <>
-                  {/* 시험용: 두 방식을 견줘 보고 하나만 남긴다 */}
-                  <Button type="button" size="sm" className={styles.push} onClick={() => fitCell(false)}>{t('autoFitA')}</Button>
-                  <Button type="button" size="sm" onClick={() => fitCell(true)}>{t('autoFitB')}</Button>
-                </>
-              )}
-              {draft.kind === 'parts' && draft.parts.length > 0 && (
-                <Button type="button" variant="outline" size="sm" onClick={() => change((d) => ({ ...d, parts: centerParts(d.parts, boxFor) }))}>
+                <Button type="button" variant="outline" size="sm" className={styles.push} onClick={() => change((d) => ({ ...d, parts: centerParts(d.parts, boxFor) }))}>
                   ↔ {t('centerAll')}
                 </Button>
               )}

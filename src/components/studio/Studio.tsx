@@ -403,7 +403,7 @@ export function Studio({ projectId }: { projectId: string }) {
             />
 
             <div className={styles.canvasBody} data-knitting={knitting || undefined}>
-              <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} custom={customSymbols} />
+              <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} custom={customSymbols} layout={layout} />
               <div className={styles.stageBox}>
                 <div className={styles.stage} ref={stageRef}>
                   <ChartCanvas
