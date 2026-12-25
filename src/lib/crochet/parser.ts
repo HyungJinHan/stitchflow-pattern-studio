@@ -496,7 +496,9 @@ function parseJoin(s: string): PatternStart {
     .map((n) => n.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .slice(0, 2);
-  return { type: 'join', chains, join: { names: names.length ? names : ['다리'], legs: null } };
+  // «다리» 를 적지 않은 잇기(하트의 두 원 등)는 이을 파츠가 없어도 된다. 사슬을 고리로 잇는 말은 잘못 읽은 것이라 그대로 알린다
+  const loose = !/다리/.test(s) && !/원형|고리/.test(s.replace(/[(（][^)）]*[)）]/g, ''));
+  return { type: 'join', chains, join: { names: names.length ? names : [loose ? '원' : '다리'], legs: null, ...(loose ? { loose } : {}) } };
 }
 
 /** 다리 파트의 마지막 단 콧수를 찾아 채운다 */
@@ -506,12 +508,13 @@ function resolveJoin(result: ParsedPattern, ctx: ParseContext, line: number): vo
   const infos = join.names.map((n) => ctx.partInfo(n));
   const missing = join.names.filter((_, i) => !infos[i]);
   if (missing.length) {
+    if (join.loose) return;
     result.warnings.push({ line, msg: `이을 파츠 "${missing.join('", "')}" 를 이 작품에서 찾지 못했습니다.` });
     return;
   }
   const [a, b] = infos as { last: number; qty: number }[];
   if (join.names.length === 1) {
-    if (a.qty < 2) result.warnings.push({ line, msg: `"${join.names[0]}" 파츠 수량이 ${a.qty}개입니다. 다리 잇기는 두 개를 잇습니다.` });
+    if (a.qty < 2 && !join.loose) result.warnings.push({ line, msg: `"${join.names[0]}" 파츠 수량이 ${a.qty}개입니다. 다리 잇기는 두 개를 잇습니다.` });
     join.legs = [a.last, a.last];
   } else {
     join.legs = [a.last, b.last];

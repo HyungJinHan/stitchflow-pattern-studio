@@ -98,6 +98,8 @@ export interface JoinStart {
   /** 적힌 파트 이름 (1개면 같은 파트 두 개) */
   names: string[];
   /** 두 다리 마지막 단 콧수 (파트를 못 찾으면 null) */
+  /** «다리» 없이 적은 잇기 «시작: 잇기 (원)» — 그 파츠가 없어도 주의를 띄우지 않는다 */
+  loose?: boolean;
   legs: [number, number] | null;
 }
 

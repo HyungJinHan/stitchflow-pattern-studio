@@ -73,3 +73,32 @@ describe('다리 잇기', () => {
     expect(l.rounds[0].stitches).toHaveLength(42);
   });
 });
+
+describe('다리가 아닌 잇기 «시작: 잇기 (원)»', () => {
+  const read = (start: string, parts: Record<string, { last: number; qty: number }> = {}) => parsePattern(`${start}\n1단: 짧은뜨기 24코 (24코)`, { partInfo: (n) => parts[n] ?? null });
+
+  it('이을 파츠가 없거나 수량이 1이어도 주의가 없다', () => {
+    for (const start of ['시작: 잇기 (원)', '시작: 잇기', '시작: 원 잇기', '시작: 잇기 (왼쪽 + 오른쪽)', '시작: 잇기 (원, 사슬 2)']) expect(read(start).warnings, start).toEqual([]);
+    expect(read('시작: 잇기 (원)', { 원: { last: 12, qty: 1 } }).warnings).toEqual([]);
+  });
+
+  it('«다리» 를 적으면 지금처럼 주의가 뜬다', () => {
+    for (const start of ['시작: 다리 잇기 (다리)', '시작: 다리 잇기 (원)', '시작: 잇기 (왼다리 + 오른다리)']) expect(read(start).warnings, start).toHaveLength(1);
+    expect(read('시작: 다리 잇기 (다리)', { 다리: { last: 12, qty: 1 } }).warnings).toHaveLength(1);
+  });
+
+  it('파츠가 있으면 1단 콧수를 맞춰 본다', () => {
+    const status = (last: number) => validatePattern(read('시작: 잇기 (원)', { 원: { last, qty: 2 } }), { shape: 'oval', join: 'joined' }).rounds[0].status;
+    expect(status(12)).toBe('ok');
+    expect(status(10)).toBe('error');
+  });
+
+  it('글로 되돌려도 «다리» 가 붙지 않는다', () => {
+    expect(serializePattern(read('시작: 잇기 (원, 사슬 2)').start, [])).toBe('시작: 잇기 (원, 사슬 2)');
+    expect(serializePattern(read('시작: 다리 잇기 (다리, 사슬 3)').start, [])).toBe('시작: 다리 잇기 (다리, 사슬 3)');
+  });
+
+  it('사슬을 고리로 잇는다는 말은 조용히 넘기지 않는다', () => {
+    expect(read('시작: 사슬 12코를 이어 고리 만들기').warnings).toHaveLength(1);
+  });
+});
