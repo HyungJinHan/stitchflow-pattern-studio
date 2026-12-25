@@ -28,6 +28,7 @@ export function compactLines(text: string, ctx?: ParseContext): string[] {
   const byLine = new Map<number, typeof parsed.rounds>();
   for (const r of parsed.rounds) byLine.set(r.line, [...(byLine.get(r.line) ?? []), r]);
   for (const [lineNo, rounds] of byLine) {
+    if (rounds[0].set) continue; // 세트 반복은 이미 가장 짧은 표기
     const next = serializeRounds(rounds, rounds[0].number);
     if (next.length !== 1) continue;
     const candidate = next[0];

@@ -40,6 +40,7 @@ export const partSchema = z.object({
   flatDir: z.enum(['turn', 'oneway', 'round']).optional(),
   aroundView: z.enum(['fold', 'full']).optional(),
   foldKeep: z.number().int().min(2).max(6).optional(),
+  setView: z.enum(['fold', 'full']).optional(),
   text: z.string().max(20_000),
   colors: z.record(z.string(), z.string().max(32)),
   moves: z.record(z.string().regex(/^\d{1,4}$/), rowMovesSchema).optional(),

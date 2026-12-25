@@ -29,13 +29,15 @@ interface Props {
   onStartFrom?: (n: number) => void;
   /** 둘레뜨기: 한 줄 그리기 (가운데 생략 / 모두 그리기) · 기둥 양옆 코 수 — 지금 그림에 쓰인 값 */
   aroundView?: { view: AroundView; keep: number } | null;
+  /** 평면이고 세트 반복 줄이 있을 때만: 접어서 보기 / 모두 그리기 */
+  setView?: AroundView | null;
 }
 
 /**
  * 작품 파츠 — 탭 + 요약줄(모양 · 단 마무리 · ⚙). 이름 · 수량 · 모양 · 단 마무리는 ⚙ 를 눌러 펼친다.
  *  파츠를 새로 만들면 바로 펼친다. 휴대폰 「작품」 탭에서는 늘 펼쳐 둔다 (data-part-settings).
  */
-export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, startLabel, startFrom, onStartFrom, aroundView }: Props) {
+export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChange, startLabel, startFrom, onStartFrom, aroundView, setView }: Props) {
   const t = useTranslations('parts');
   const tc = useTranslations('common');
   const confirm = useConfirm();
@@ -158,6 +160,23 @@ export function PartsPanel({ parts, activeId, onSelect, onAdd, onRemove, onChang
           )}
         </div>
         {startFrom && onStartFrom && <StartFromField {...startFrom} onChange={onStartFrom} />}
+        {setView && (
+          <div className={styles.startFrom}>
+            <span className={styles.startFromLabel} data-tip={t('setViewTip')}>
+              {t('setView')}
+            </span>
+            <Segmented
+              fill
+              label={t('setView')}
+              value={setView}
+              onChange={(v) => onChange(part.id, { setView: v })}
+              options={[
+                { value: 'fold', label: t('setFold') },
+                { value: 'full', label: t('aroundFull') },
+              ]}
+            />
+          </div>
+        )}
         {aroundView && <AroundViewField {...aroundView} onChange={(patch) => onChange(part.id, patch)} />}
       </div>
     </section>

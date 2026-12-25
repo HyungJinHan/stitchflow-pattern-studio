@@ -16,6 +16,7 @@ import { chainCount, consumedCount, stitchCount, workableCount } from './validat
 //   *한길긴뜨기 3, 사슬 2* x 4
 //   7~11단: 한코에 하나씩 반복   ← 이전 단 각 코에 1코씩 (기호를 안 쓰면 이전 단의 기본 코)
 //   시작: 다리 잇기 (다리, 사슬 3)   ← 두 다리를 사슬로 이어 몸통 1단을 뜬다 (다리 둘레 × 2 + 사슬 × 2)
+//   4~30단: 1~3단 반복   ← 앞에 적은 여러 단을 한 세트로 차례로 되풀이한다
 //   # 메모 줄 (무시)
 
 /** 뜨기 이름 정규식 — 내 기호를 등록하면 다시 만든다 */
@@ -65,6 +66,11 @@ const REPEAT_RE = /^\s*(?:(?:[x×X*]\s*(\d+)\s*(?:회|번)?)|(?:(\d+)\s*(?:회|�
 /** 단 번호 머리 («3단:» · «5~28단:» · «R3:») — 도식 편집(edit.ts)도 같이 쓴다 */
 /** 단 번호 머리 «3단:» · «4~8단:» · «4단~8:» · «4단~8단:» — 셋째 묶음은 둘레뜨기의 단별 시작 자리 «2단 (5코째부터):» 의 괄호 */
 export const ROUND_PREFIX_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:(?:단|열|줄)?\s*[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?(\s*[(（]\s*(?:오른쪽\s*(?:끝)?\s*에서\s*)?\d+\s*(?:코\s*째|번\s*째\s*코)[^)）]*[)）])?\s*[:：.)]\s*/;
+/** 세트 반복의 본문 «1~3단 반복» · «1단~3단을 반복» · «2단 반복» (단 번호 머리와 끝 콧수를 뗀 뒤) */
+export const SET_BODY_RE = /^\s*(\d+)\s*단?\s*(?:[-~–]\s*(\d+)\s*단?\s*)?(?<=단\s*)(?:을|를)?\s*반복\s*$/;
+/** 세트 반복을 뜻하는 듯한데 정해 둔 표기가 아닌 말 («1~3단과 같음» · «1~3단 9번 반복») */
+const SET_LIKE_RE = /^\s*\d+\s*(?:단?\s*[-~–]\s*\d+\s*)?단.*(?:반복|같|동일|처럼|되풀이)/;
+const SET_RIGHT = '바른 표기: «4~30단: 1~3단 반복» 처럼 몇 단부터 몇 단까지인지 적어 주세요.';
 export const START_RE = /^\s*(시작|기초코|기초\s*사슬|시작코)\s*[:：]\s*(.*)$/;
 const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|→|->)\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?)\s*$/;
 
@@ -169,6 +175,33 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
   let autoIdx = 0;
   /** 기둥 사슬을 직접 적었는데 1코로 세지 않는 단 — 적힌 사슬 수만큼 기둥을 그린다 */
   const ownTurning = new Map<object, number>();
+  /** 세트 반복 «first~last단: a~b단 반복» — 앞에 적은 단을 차례로 본떠 넣는다 */
+  const readSet = (line: number, first: number, last: number, a: number, b: number, startAt: number | undefined, expected: number | null) => {
+    const warn = (msg: string) => void result.warnings.push({ line, msg });
+    const name = a === b ? `${a}단` : `${a}~${b}단`;
+    if (last < first || b < a) return warn(`단 번호의 앞뒤가 바뀌었습니다. ${SET_RIGHT}`);
+    if (b >= first) return warn(`${name}은 이 줄보다 앞에 있는 단이어야 반복할 수 있습니다.`);
+    if (last - first >= 200) return warn('단 범위가 너무 큽니다.');
+    const srcs = result.rounds.flatMap((r, i) => (r.number >= a && r.number <= b ? [i] : []));
+    if (srcs.length !== b - a + 1) return warn(`반복할 ${name}을 앞에서 모두 찾지 못했습니다. 그 단을 먼저 적어 주세요.`);
+    for (let n = first; n <= last; n++) {
+      const i = srcs[(n - first) % srcs.length];
+      const r0 = result.rounds[i];
+      const round = {
+        ...r0,
+        number: n,
+        tokens: r0.tokens.map((t) => ({ ...t })),
+        line,
+        set: { from: a, to: b, first, last, src: r0.set?.src ?? i },
+        ...(startAt != null ? { from: startAt } : {}),
+        ...(n === last && expected != null ? { expected } : {}),
+      };
+      result.rounds.push(round);
+      const own = ownTurning.get(r0);
+      if (own != null) ownTurning.set(round, own);
+    }
+    autoIdx = last;
+  };
   const readLine = (raw: string, lineNo: number) => {
     const line = raw.trim();
     if (!line || line.startsWith('#') || line.startsWith('//')) return;
@@ -200,6 +233,16 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
     if (rl) {
       startAt = parseInt(rl[1], 10);
       body = body.slice(rl[0].length);
+    }
+    const setBody = body.replace(EXPECT_TAIL_RE, '');
+    const setM = setBody.match(SET_BODY_RE);
+    if (setM && from != null) {
+      const tail = body.match(EXPECT_TAIL_RE);
+      return readSet(lineNo + 1, from, to ?? from, parseInt(setM[1], 10), parseInt(setM[2] ?? setM[1], 10), startAt, tail ? parseInt(tail[1] ?? tail[2], 10) : null);
+    }
+    if (setM || (SET_LIKE_RE.test(setBody) && parseSequence(setBody).tokens.length === 0)) {
+      result.warnings.push({ line: lineNo + 1, msg: `앞 단을 되풀이하는 말로 보이는데 읽지 못했습니다. ${SET_RIGHT}` });
+      return;
     }
     /** 단 앞 빼뜨기로 자리 옮기기 «빼뜨기 2코로 이동, …» — 콧수에 들지 않는다 */
     let moveBy: number | undefined;

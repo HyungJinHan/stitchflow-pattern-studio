@@ -41,6 +41,8 @@ export interface Round {
   expected: number | null;
   /** 원문 줄 번호 (1부터) */
   line: number;
+  /** 세트 반복 «4~30단: 1~3단 반복» 이 만든 단 — 적힌 범위와, 이 단이 그대로 본뜬 단(rounds 순서) */
+  set?: RoundSet;
   /** 단 시작 기둥 사슬 수 (기둥포함 단은 0 — 첫 코 자리에 기둥을 그린다) */
   turningChains: number;
   /**
@@ -124,6 +126,15 @@ export interface ParsedPattern {
   english?: boolean;
 }
 
+/** 세트 반복: first~last 단이 from~to 단을 차례로 되풀이한다. src = 본뜬 단 (세트를 다시 본뜨면 맨 처음 적은 단) */
+export interface RoundSet {
+  from: number;
+  to: number;
+  first: number;
+  last: number;
+  src: number;
+}
+
 /** 도안 모양: 원형 / 타원형 / 사각 / 평면 */
 export type Shape = 'circle' | 'oval' | 'square' | 'flat';
 
@@ -174,6 +185,8 @@ export interface Part {
   aroundView?: AroundView;
   /** 둘레뜨기 가운데 생략: 기둥 양옆에 보일 코 수 (2~6, 없으면 3) */
   foldKeep?: number;
+  /** 평면: 세트 반복(«4~30단: 1~3단 반복»)을 한 띠로 접어 보기 / 모두 그리기 (없으면 접기) */
+  setView?: AroundView;
   text: string;
   /** 'r-s' (단 인덱스-코 인덱스) → 예전에 도식에서 칠한 실 색상. 이제 그리지 않지만 적어 둔 것은 지우지 않는다 */
   colors: Record<string, string>;

@@ -20,6 +20,8 @@ export function usePartAnalysis(part: Part | null, parts: Part[] | undefined, sy
   const report = useMemo(() => (part && parsed ? validatePattern(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir }) : null), [part, parsed]);
   /** 단마다 적힌 줄 번호 — 서술형 도안 줄 옆 단 표시 */
   const roundLines = useMemo(() => parsed?.rounds.map((r) => r.line) ?? [], [parsed]);
+  /** 뜨는 중에 보일 줄 — 세트 반복 단은 본뜬 단의 줄 */
+  const knitTextLines = useMemo(() => parsed?.rounds.map((r) => parsed.rounds[r.set?.src ?? -1]?.line ?? r.line) ?? [], [parsed]);
   /** 이 파트 도안에서 쓴 기호 (팔레트 맨 위) */
   const usedSyms = useMemo(() => [...new Set(parsed?.rounds.flatMap((r) => r.tokens.map((t) => t.sym)) ?? [])], [parsed]);
   /** 이 파트를 다리로 이어 시작하는 파트 (다리 파트에 안내를 붙인다) */
@@ -36,5 +38,5 @@ export function usePartAnalysis(part: Part | null, parts: Part[] | undefined, sy
   /** 후보가 지금 글 기준인가 (입력 중에는 아직 예전 글 기준) */
   const compactFresh = deferredText === (part?.text ?? '');
 
-  return { parsed, layout, report, roundLines, usedSyms, joinTargets, compact, compactFresh };
+  return { parsed, layout, report, roundLines, knitTextLines, usedSyms, joinTargets, compact, compactFresh };
 }

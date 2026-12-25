@@ -57,7 +57,7 @@ export function ShareViewer({ token, title, data, watermark, workshop }: Props) 
   const parts = data.parts;
   const [partId, setPartId] = useState(parts[0]?.id ?? '');
   const part = parts.find((p) => p.id === partId) ?? parts[0] ?? null;
-  const { parsed, layout, report, roundLines } = usePartAnalysis(part, parts, symVersion);
+  const { parsed, layout, report, roundLines, knitTextLines } = usePartAnalysis(part, parts, symVersion);
   const [tab, setTab] = useState<'text' | 'chart'>('chart');
   const [knitting, setKnitting] = useState(false);
   const awake = useWakeLock(knitting);
@@ -188,7 +188,7 @@ export function ShareViewer({ token, title, data, watermark, workshop }: Props) 
                 cur={cur}
                 total={total}
                 number={String(report.rounds[cur]?.number ?? cur + 1)}
-                summary={knitSummary(part.text.split('\n')[(roundLines[cur] ?? 1) - 1] ?? '')}
+                summary={knitSummary(part.text.split('\n')[(knitTextLines[cur] ?? 1) - 1] ?? '')}
                 count={report.rounds[cur]?.stitches ?? null}
                 onPrev={() => setProgress(cur - 1)}
                 onDone={() => setProgress(cur + 1)}

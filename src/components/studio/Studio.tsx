@@ -117,7 +117,7 @@ export function Studio({ projectId }: { projectId: string }) {
   // 작품에 복사해 둔 내 기호를 먼저 등록한다 (목록에서 지운 기호도 그대로 그린다) — 같은 내용이면 아무 일도 안 한다
   addCustomCopies(project?.data.symbols);
   const symVersion = symbolsVersion();
-  const { parsed, layout, report, roundLines, usedSyms, joinTargets, compact, compactFresh } = usePartAnalysis(part, parts, symVersion);
+  const { parsed, layout, report, roundLines, knitTextLines, usedSyms, joinTargets, compact, compactFresh } = usePartAnalysis(part, parts, symVersion);
   // 뜨는 중 모드 — 지금 단은 파츠마다 작품에 저장한다 (저장 버튼으로)
   const [knitting, setKnitting] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -152,7 +152,7 @@ export function Studio({ projectId }: { projectId: string }) {
     const key = Object.keys(patch)[0];
     const what =
       key === 'foldKeep' ? t('foldKeepLabel')
-      : key === 'shape' || key === 'flatDir' || key === 'join' || key === 'qty' || key === 'aroundView' ? tp(key)
+      : key === 'shape' || key === 'flatDir' || key === 'join' || key === 'qty' || key === 'aroundView' || key === 'setView' ? tp(key)
       : null;
     return what ? t('settingLabel', { what }) : undefined;
   };
@@ -370,6 +370,7 @@ export function Studio({ projectId }: { projectId: string }) {
                   : null
               }
               aroundView={part.shape === 'flat' && part.flatDir === 'round' && layout.around ? { view: layout.around.view, keep: layout.around.keep } : null}
+              setView={part.shape === 'flat' && parsed.rounds.some((r) => r.set) ? (part.setView ?? 'fold') : null}
               onStartFrom={(n) => {
                 const next = setStartFrom(part.text, n);
                 if (next !== part.text) history.record(part.id, { text: next }, t('startFromLabel', { k: n }));
@@ -474,7 +475,7 @@ export function Studio({ projectId }: { projectId: string }) {
                     cur={knitCur}
                     total={knitTotal}
                     number={String(report.rounds[knitCur]?.number ?? knitCur + 1)}
-                    summary={knitSummary(part.text.split('\n')[(roundLines[knitCur] ?? 1) - 1] ?? '')}
+                    summary={knitSummary(part.text.split('\n')[(knitTextLines[knitCur] ?? 1) - 1] ?? '')}
                     count={report.rounds[knitCur]?.stitches ?? null}
                     onPrev={() => setProgress(knitCur - 1)}
                     onDone={() => setProgress(knitCur + 1)}

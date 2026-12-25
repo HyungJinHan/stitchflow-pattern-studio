@@ -1,9 +1,11 @@
 import { STITCHES } from '../stitches';
+import { chainCount, stitchCount } from '../validate';
+import { afterBand, bandAt, inFoldedSet, labelRoom } from '../setRepeat';
 import type { AroundView, ParsedPattern } from '../types';
 import { foldAround } from './aroundFold';
 import { rowRoom, widen } from './room';
 import { childSpans, clamp, evenSpans, inheritSpans, SLIP_OFFSET, thicknessFor } from './shared';
-import type { AroundInfo, ChartLayout, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
+import type { AroundInfo, ChartLayout, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout, SetBand, Span } from './types';
 
 // 둘레뜨기(펼친 그림): 빙 둘러 뜬 단(가방 옆면 · 원통)을 세로로 잘라 펼쳐 그린다.
 //  - 한 바퀴 = 도식 너비 전체. 오른쪽 끝과 왼쪽 끝은 이어져 있다
@@ -64,11 +66,11 @@ export const FOLD_KEEP = { min: 2, max: 6, auto: 3 } as const;
 
 /** 평면(19)보다 넓게: 칸 사이 이음선에 기둥 사슬이 들어간다 */
 const AROUND_GAP = 24;
-export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' | 'foldKeep' | 'colors'> = {}): ChartLayout {
+export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' | 'foldKeep' | 'setView' | 'colors'> = {}): ChartLayout {
   return widen((s) => aroundAt(parsed, opts, AROUND_GAP * s));
 }
 
-function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' | 'foldKeep' | 'colors'>, colGap: number): ChartLayout {
+function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' | 'foldKeep' | 'setView' | 'colors'>, colGap: number): ChartLayout {
   const { rounds } = parsed;
   const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
   const maxCols = Math.max(foundationN, ...rounds.map((r) => r.tokens.length), 4);
@@ -90,6 +92,7 @@ function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' 
   }
 
   const out: RoundLayout[] = [];
+  const sets: SetBand[] = [];
   const seamPts: { x: number; y: number }[] = [];
   let yBase = -8;
   /** 단 시작 자리(v): 빼뜨기로 옮기면(«빼뜨기 2코로 이동») 다음 단도 옮긴 자리에서 이어서 시작한다 */
@@ -97,9 +100,9 @@ function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' 
   let prevV = curV;
   rounds.forEach((round, r) => {
     const tokens = round.tokens;
-    const hidden = r > 0 && rounds[r - 1].line === round.line;
+    const hidden = !round.set && r > 0 && rounds[r - 1].line === round.line;
     let lastR = r;
-    while (lastR + 1 < rounds.length && rounds[lastR + 1].line === round.line) lastR++;
+    while (!round.set && lastR + 1 < rounds.length && rounds[lastR + 1].line === round.line) lastR++;
     const room = rowRoom(tokens, thicknessFor(tokens, round.turningChains, 'joined'));
     const thick = room.thick;
     const yTop = yBase - thick;
@@ -167,6 +170,15 @@ function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' 
 
     // 다음 단이 물려받는 자리: 여백을 빼기 전 v (한 바퀴 기준)
     const nextParents = childSpans(tokens, norm.map((sp) => ({ a: v0 + sp.a, b: v0 + sp.b })), true);
+    if (inFoldedSet(round, opts.setView)) {
+      parents = nextParents;
+      const band = bandAt(rounds, r, yBase, W, W + colGap * 1.3 + 6);
+      if (band) {
+        sets.push(band);
+        yBase = afterBand(band);
+      }
+      return;
+    }
     if (hidden) {
       parents = nextParents;
       return;
@@ -208,7 +220,8 @@ function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' 
         y1: yBase,
         from: fromNow,
         own: round.from != null,
-        line: round.line,
+        // 되풀이한 단의 기둥을 끌면 본뜬 단의 줄을 고친다 (되풀이되는 단이 함께 바뀐다)
+        line: rounds[round.set?.src ?? r].line,
         // 빼뜨기로 옮긴 단: 끌면 «빼뜨기 N코로 이동» 의 N 을 고친다 (이전 단 시작 자리부터 센다)
         ...(moveN && round.from == null ? { move: { prevFrom } } : {}),
         // 끌기 · ← → 키가 설 수 있는 자리 (모든 칸이면 생략)
@@ -227,15 +240,16 @@ function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' 
   const full: ChartLayout = {
     // 간격을 넓히면 단 번호도 바깥으로 밀리므로 그만큼 오른쪽 여백을 더 둔다.
     // 단별로 정한 단이 있으면 단 번호 옆 «↺ 기본 자리로» 단추 자리를 둔다
-    viewBox: [-pad, yNew - 24, W + pad * 2 + Math.max(0, colGap - AROUND_GAP) * 1.3 + (rounds.some((r) => r.from != null) ? 140 : 0), -yNew + 24 + 30],
+    viewBox: [-pad, yNew - 24, W + pad * 2 + Math.max(0, colGap - AROUND_GAP) * 1.3 + (rounds.some((r) => r.from != null) ? 140 : labelRoom([...out.map((o) => o.label.text), ...sets.map((b) => `${b.first}~${b.last}`)], pad - AROUND_GAP * 1.3 - 6)), -yNew + 24 + 30],
     magicRing: null,
     foundation,
     rounds: out,
+    ...(sets.length ? { sets } : {}),
     seam: seamPts.length ? { points: seamPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') } : null,
     newRound: { path: `M0,${yNew - 12} H${W} V${yNew + 12} H0 Z`, x: W / 2, y: yNew + 4 },
     around: { width: W, base: baseN, from: clamp(Math.round(parsed.start.from ?? 1), 1, baseN), view, keep },
   };
   // 가운데 생략: 단 시작 자리를 기초 사슬 칸으로 셀 때만 (늘리기로 한 바퀴가 넓어지면 칸이 어긋나 모두 그린다)
   if (view !== 'fold' || baseN !== maxCols) return full;
-  return foldAround({ layout: full, cols: maxCols, colGap, keep, colors: opts.colors }) ?? full;
+  return foldAround({ layout: full, cols: maxCols, colGap, keep, even: rounds.every((r) => stitchCount(r.tokens) + chainCount(r.tokens) === maxCols), colors: opts.colors }) ?? full;
 }
