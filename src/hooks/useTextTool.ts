@@ -110,8 +110,9 @@ export function useTextTool(
       });
     },
     type: (text: string) => editing && put({ ...editing, text }, t('label'), 'text'),
-    finish: () => {
-      if (editing && !editing.text.trim()) setSelected(null);
+    finish: (text: string) => {
+      if (editing && text !== editing.text) put({ ...editing, text }, t('label'), 'text');
+      if (!text.trim()) setSelected(null);
       setEditing(null);
     },
     remove,
