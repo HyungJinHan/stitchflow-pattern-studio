@@ -101,10 +101,14 @@ function near(a: Item, b: Item): number {
 }
 /** 단마다 내 기호가 옆 코(기둥 사슬 포함)와 가장 가까운 거리. 내 기호가 없으면 무한대 */
 export function tightness(L: ChartLayout): number[] {
+  return tightSpots(L).map((t) => t.min);
+}
+/** 단마다 가장 가까운 거리와, 그보다 좁은 자리들 (at = 뒤쪽 코 순서. 이음선 쪽이면 seam) */
+export function tightSpots(L: ChartLayout): { min: number; at: number[]; seam: boolean }[] {
   seen.clear();
   const made = new Map<string, { pts: Pt[]; own: boolean }>();
   return L.rounds.map((r) => {
-    if (!r.stitches.some((s) => isCustom(s.sym))) return Infinity;
+    if (!r.stitches.some((s) => isCustom(s.sym))) return { min: Infinity, at: [], seam: false };
     const g: Item[] = r.stitches.map((s) => {
       const key = `${s.sym},${s.h.toFixed(1)},${s.spread.toFixed(1)},${s.standing ?? 0}${s.post ? `,${r.r}` : ''}`;
       const i = made.get(key) ?? ink(s.sym, s.h, s.spread, s.standing, s.post);
@@ -115,11 +119,14 @@ export function tightness(L: ChartLayout): number[] {
       ? { key: `post${r.r}`, own: false, x: 0, y: 0, rot: 0, pts: r.turning.flatMap((c) => turn(CHAIN, c.x, c.y, c.rot)) }
       : null;
     let min = Infinity;
-    const check = (a: Item, b: Item) => { if (a.own || b.own) min = Math.min(min, near(a, b)); };
-    for (let i = 1; i < g.length; i++) check(g[i - 1], g[i]);
+    const at: number[] = [];
+    const check = (a: Item, b: Item) => { const d = a.own || b.own ? near(a, b) : Infinity; min = Math.min(min, d); return d; };
+    for (let i = 1; i < g.length; i++) if (check(g[i - 1], g[i]) < CLEAR) at.push(i);
+    const inner = min;
+    min = Infinity;
     if (post) for (const e of [g[0], g[g.length - 1]]) { if (e.own) for (const q of turn(e.pts, e.x, e.y, e.rot)) for (const t of post.pts) min = Math.min(min, Math.hypot(q[0] - t[0], q[1] - t[1])); }
     else if (r.slip && g.length > 2) check(g[g.length - 1], g[0]);
-    return min;
+    return { min: Math.min(min, inner), at, seam: min < CLEAR };
   });
 }
 /** 내 기호가 옆 코와 모두 떨어져 있는지 */
@@ -138,7 +145,37 @@ export function widen(draw: (scale: number) => ChartLayout): ChartLayout {
   }
   return best;
 }
-/** 겹치는 단만 바깥으로 민다 (원형 · 사각) */
+/** 한 단에서 좁은 자리에 떼어 줄 수 있는 몫 (둘레 비율) — 넘으면 단을 바깥으로 민다 */
+export const GIVE_MAX = 0.08;
+/** 단마다 [코 순서 → 그 코 앞에 더 비울 길이] */
+export type Give = Record<number, number>[];
+/**
+ * 원형: 좁은 자리가 몇 군데뿐이면 그 단의 다른 코들이 조금씩 좁혀 자리를 내준다.
+ *  단 전체를 밀면 한 군데 때문에 아래 단과 크게 벌어진다. 그래도 모자라는 단만 pushOut 처럼 민다
+ */
+export function makeRoom(draw: (push: number[], give: Give) => ChartLayout, perimeter: (L: ChartLayout, r: number) => number): ChartLayout {
+  const push: number[] = [];
+  const give: Give = [];
+  const full = new Set<number>();
+  let L = draw(push, give);
+  for (let n = 0; n < 60; n++) {
+    const spots = tightSpots(L);
+    const r = spots.findIndex((t, i) => t.min < CLEAR && (push[i] ?? 0) < 60);
+    if (r < 0) break;
+    const { at, seam } = spots[r];
+    const next = { ...(give[r] ?? {}) };
+    for (const i of at) next[i] = (next[i] ?? 0) + 2;
+    if (!seam && !full.has(r) && Object.values(next).reduce((a, b) => a + b, 0) <= perimeter(L, r) * GIVE_MAX) give[r] = next;
+    else {
+      full.add(r);
+      delete give[r];
+      push[r] = (push[r] ?? 0) + 4;
+    }
+    L = draw(push, give);
+  }
+  return L;
+}
+/** 겹치는 단만 바깥으로 민다 (타원 · 사각) */
 export function pushOut(draw: (push: number[]) => ChartLayout): ChartLayout {
   const push: number[] = [];
   let L = draw(push);

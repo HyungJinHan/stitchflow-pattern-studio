@@ -94,4 +94,21 @@ describe('넓은 내 기호에 자리 내주기', () => {
     const huge = make('u_h', '아주넓은', [part('dc', -40), part('dc', 40)]);
     expect(gapOf(draw(`${F}2단: 아주넓은 12코`, {}, [huge]), 0)).toBeCloseTo(47.5, 5);
   });
+
+  it('원형: 좁은 자리가 한 군데뿐이면 단을 밀어내지 않고 그 단 안에서 비운다', () => {
+    const post = make('u_aa01', '기둥한길', [part('dc', -5), part('ch', 5, 0, 3)], { produce: 2, standing: true });
+    const text = [
+      '시작: 원형뜨기',
+      '1단: 기둥포함 한길긴뜨기 11코',
+      '2단: 기둥포함 앞걸어뜨기 1코, (한길긴뜨기 1코, 앞걸어뜨기 1코) x 11',
+      '3단: 기둥포함 한길긴뜨기 1코, 앞걸어뜨기 1코, (한길긴뜨기 늘리기 1번, 앞걸어뜨기 1코) x 11',
+      '4단: 기둥한길 1코, 한길긴뜨기 1코, 앞걸어뜨기 1코, (한길긴뜨기 2코, 앞걸어뜨기 1코) x 11',
+      '5단: 기둥한길 1코, 한길긴뜨기 늘리기 1번, 앞걸어뜨기 1코, (한길긴뜨기 2코, 한길긴뜨기 늘리기 1번, 앞걸어뜨기 1코) x 11',
+    ].join('\n');
+    const L = draw(text, { shape: 'circle' }, [post]);
+    const at = L.rounds.map((r) => Math.hypot(r.stitches[3].x, r.stitches[3].y));
+    const steps = at.slice(1).map((v, i) => v - at[i]);
+    expect(Math.max(...steps)).toBeLessThan(Math.min(...steps) * 1.3);
+    expect(Math.min(...tightness(L))).toBeGreaterThan(3.4);
+  });
 });

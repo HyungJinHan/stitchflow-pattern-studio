@@ -1,4 +1,4 @@
-import { inkAt, pushOut, roomy, rowRoom, widen } from './room';
+import { type Give, inkAt, makeRoom, pushOut, roomy, rowRoom, widen } from './room';
 import { customOf, isCustom } from '../custom';
 import { consumeOf, STITCHES } from '../stitches';
 import { rotationFor, RoundedRectTrack, ScaledSquareTrack, type Track } from '../track';
@@ -26,10 +26,16 @@ export function layoutRound(parsed: ParsedPattern, opts: LayoutOptions): ChartLa
     }
     return M;
   }
+  if (opts.shape === 'circle' && parsed.start.type !== 'join') {
+    return makeRoom(
+      (push, give) => roundAt(parsed, opts, push, 1, give),
+      (L, r) => 2 * Math.PI * Math.hypot(L.rounds[r].stitches[0].x, L.rounds[r].stitches[0].y),
+    );
+  }
   return pushOut((push) => roundAt(parsed, opts, push, 1));
 }
 
-function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], chainScale: number): ChartLayout {
+function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], chainScale: number, give: Give = []): ChartLayout {
   const { rounds } = parsed;
   const joined = opts.join === 'joined';
   /** 달팽이 도식: 한 단 안에서도 코가 진행할수록 바깥으로 (사각 모티브는 동심 고리 그대로) */
@@ -194,6 +200,16 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
     const pitch = per / (n + (joined || spiral ? 1 : 0.3));
     const gapPx = joined ? Math.max(8, pitch / 2) : spiral ? Math.max(10, pitch / 2) : pitch * 0.15;
     const g = ovalRow ? 0 : Math.min(0.2, gapPx / per);
+    if (give[r]) {
+      // 좁은 자리 앞을 비우고, 그만큼 나머지 코 사이를 고르게 좁힌다
+      const room = per * (1 - 2 * g);
+      const k = 1 - Object.values(give[r]).reduce((a, b) => a + b, 0) / room;
+      let gap = 0;
+      norm = norm.map((sp, i) => {
+        gap += (give[r][i] ?? 0) / room;
+        return { a: sp.a * k + gap, b: sp.b * k + gap };
+      });
+    }
     /** 단을 트랙 위에서 돌리는 양 (사각 모티브 모서리 맞춤에서만 0 이 아니다) */
     let rot = moveRot ?? (ovalRow ? (-ovalTurn * arcAt(dMid)) / per : lastRot);
     const corners = opts.shape === 'square' && !isJoin ? cornerGroups(tokens, round.repeat) : null;
