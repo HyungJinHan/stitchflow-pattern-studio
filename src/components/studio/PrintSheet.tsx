@@ -78,14 +78,14 @@ export function PrintSheet({
               {options.layout === 'stack' && (
                 // 작은 도식(코가 적은 파츠)을 쪽 너비 가득 키우지 않게 — 화면 1.4배 정도 크기까지만
                 <div className={styles.chart} style={{ maxWidth: `${Math.round(layout.viewBox[2] * 0.37)}mm` }}>
-                  <ChartCanvas layout={layout} colors={part.colors} interactive={false} zoom={1} showSlip={showSlip} />
+                  <ChartCanvas layout={layout} interactive={false} zoom={1} showSlip={showSlip} />
                 </div>
               )}
             </div>
             <div className={styles.body}>
               {options.layout === 'side' && (
                 <div className={styles.chart}>
-                  <ChartCanvas layout={layout} colors={part.colors} interactive={false} zoom={1} showSlip={showSlip} />
+                  <ChartCanvas layout={layout} interactive={false} zoom={1} showSlip={showSlip} />
                 </div>
               )}
               <ol className={`${styles.text} ${twoCol ? styles.twoCol : ''}`}>

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { toast } from 'sonner';
 import { CustomGlyph, CustomPartGlyph, StitchGlyph } from '@/components/chart/StitchGlyph';
+import { ColorPick } from '@/components/common/ColorPick';
 import { Dialog } from '@/components/dialogs/Dialog';
 import { Segmented } from '@/components/common/Segmented';
 import { Stepper } from '@/components/common/Stepper';
@@ -296,7 +297,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, drawnH, 
               ) : (
                 draft.parts.map((p, i) => (
                   <g key={i} className={styles.piece} data-piece={i} data-sel={i === sel || undefined} onPointerDown={(e) => onPieceDown(e, i)}>
-                    <CustomPartGlyph part={p} color={i === sel ? 'var(--accent)' : 'currentColor'} k={K} />
+                    <CustomPartGlyph part={p} k={K} />
                     {(() => {
                       const b = boxFor(p);
                       return (
@@ -356,6 +357,16 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, drawnH, 
                       </Stepper>
                     </div>
                     <div className={styles.toolRow}>
+                      <span className={styles.k}>{t('color')}</span>
+                      <ColorPick value={selPart.color} onPick={(color) => patchSel({ color })}>
+                        {draft.parts.length > 1 && (
+                          <Button type="button" variant="outline" size="sm" onClick={() => change((d) => ({ ...d, parts: d.parts.map((p) => ({ ...p, color: selPart.color })) }))}>
+                            {t('colorAll')}
+                          </Button>
+                        )}
+                      </ColorPick>
+                    </div>
+                    <div className={styles.toolRow}>
                       <Button type="button" variant="outline" size="sm" onClick={() => patchSel((c) => ({ flip: !c.flip }))}>
                         <FlipHorizontal2 /> {t('flip')}
                       </Button>
@@ -369,6 +380,14 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, drawnH, 
                 ) : (
                   <p className={styles.tip}>{t('noSelection')}</p>
                 )}
+              </div>
+            )}
+            {draft.kind === 'letter' && (
+              <div className={styles.tool}>
+                <div className={styles.toolRow}>
+                  <span className={styles.k}>{t('color')}</span>
+                  <ColorPick value={draft.color} onPick={(color) => change((d) => ({ ...d, color }))} />
+                </div>
               </div>
             )}
             <div className={styles.small}>
@@ -398,7 +417,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, drawnH, 
                   <div className={styles.chips}>
                     {draft.parts.map((p, i) => (
                       <span key={i} className={styles.chip} data-sel={i === sel || undefined} onClick={() => setSel(i)}>
-                        <svg width="22" height="22" viewBox="-15 -15 30 30"><StitchGlyph sym={p.sym} h={glyphHeight(p.sym)} /></svg>
+                        <svg width="22" height="22" viewBox="-15 -15 30 30"><StitchGlyph sym={p.sym} h={glyphHeight(p.sym)} color={p.color} /></svg>
                         {STITCHES[p.sym].short}
                         {p.sym === 'ch' && (
                           <span className={styles.count} onClick={(e) => e.stopPropagation()}>
@@ -557,4 +576,3 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, drawnH, 
     </Dialog>
   );
 }
-

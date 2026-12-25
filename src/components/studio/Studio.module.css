@@ -218,14 +218,6 @@
   font-size: 12px;
   color: var(--muted);
 }
-.yarn input[type='color'] {
-  width: 26px;
-  height: 22px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: none;
-}
 .sep {
   width: 1px;
   height: 18px;
@@ -277,6 +269,7 @@
   min-height: 0;
 }
 .stage {
+  position: relative;
   flex: 1;
   overflow: auto;
   /* 두 손가락 확대는 usePinchZoom 이 도식에만 (브라우저 화면 확대 끄기) */
@@ -285,6 +278,9 @@
   place-items: center;
   padding: 24px;
   background: var(--bg);
+}
+.stage[data-writing] {
+  cursor: text;
 }
 /* 잡고 옮기기 (usePanDrag): 스페이스를 누르고 있으면 펼친 손, 끄는 동안 쥔 손 */
 .stage[data-pan='ready'],
@@ -763,6 +759,45 @@
   gap: 8px;
   margin-left: auto;
 }
+/* 글자 넣기 — 도식 위 도구 줄 (위치 옮기기와 같은 자리) */
+.textSize,
+.textStyle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.textSize b {
+  min-width: 26px;
+  text-align: center;
+}
+.textStyle [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  color: var(--accent);
+}
+.textStyle > :nth-child(3) {
+  margin-left: 8px;
+}
+.textDelete {
+  margin-left: auto;
+}
+/* 도식 위에 바로 치는 칸 — 글자 크기 16px 을 배율로 늘린다 (아이폰은 16px 보다 작은 칸을 누르면 화면을 확대한다) */
+.textInput {
+  position: absolute;
+  z-index: 2;
+  box-sizing: content-box;
+  padding: 0 1px;
+  border: 0;
+  outline: 1px dashed var(--accent);
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+  font-size: 16px;
+  transform-origin: 0 0;
+}
 .knitBar {
   position: absolute;
   left: 50%;
@@ -955,6 +990,17 @@
   }
   .moveReset {
     margin-left: 0;
+  }
+  /* 휴대폰: 크기 · 지우기 / 색 / 굵게 · 맞춤 세 줄 */
+  .textDelete {
+    order: 1;
+  }
+  .textColor {
+    order: 2;
+    flex-basis: 100%;
+  }
+  .textStyle {
+    order: 3;
   }
   .knitBar {
     bottom: 10px;

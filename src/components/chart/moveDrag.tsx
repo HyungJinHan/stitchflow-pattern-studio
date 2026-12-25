@@ -32,7 +32,7 @@ const wrap = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
 /** 돌릴 때 15도마다 살짝 달라붙는 폭 */
 const TURN_SNAP = 3;
 
-function toChart(svg: SVGSVGElement, e: { clientX: number; clientY: number }) {
+export function toChart(svg: SVGSVGElement, e: { clientX: number; clientY: number }) {
   const ctm = svg.getScreenCTM();
   if (!ctm) return null;
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());

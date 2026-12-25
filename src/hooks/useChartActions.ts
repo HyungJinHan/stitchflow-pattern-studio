@@ -14,8 +14,6 @@ export function useChartActions(
   /** false 를 돌려주면 받지 않은 것 — 그때는 알림을 띄우지 않는다 (체험 한도) */
   updatePart: (id: string, patch: Partial<Part>, label?: string) => void | boolean,
   show: (msg: string) => void,
-  /** 실 색상을 켰을 때만 색 — 코를 누르면 칠하기, 기호를 놓으면 바꾸며 칠하기 */
-  color: string | undefined,
 ) {
   const t = useTranslations('studio');
   const applyEdit = useCallback(
@@ -34,20 +32,8 @@ export function useChartActions(
         case 'click':
           applyEdit((s) => cycleStitch(s, a.r, a.s, undefined, a.range));
           break;
-        case 'paint': {
-          // 칠하기 모드 — 기호는 그대로 두고 색만 (끌어서 · 단 전체). 되돌리기는 한 번에
-          if (!part || !color) break;
-          const colors = { ...part.colors };
-          for (const k of a.keys) {
-            if (a.erase) delete colors[k];
-            else colors[k] = color;
-          }
-          updatePart(part.id, { colors });
-          if (a.what || a.keys.length > 1) show(a.what ? t(a.erase ? 'eraseWhat' : 'paintWhat', { what: a.what, count: a.keys.length }) : t(a.erase ? 'eraseCount' : 'paintCount', { count: a.keys.length }));
-          break;
-        }
         case 'drop':
-          applyEdit((s) => replaceStitch(s, a.r, a.s, a.sym, color, a.range), t('editDrop', { r: a.r + 1, s: a.s + 1, name: STITCHES[a.sym].name }));
+          applyEdit((s) => replaceStitch(s, a.r, a.s, a.sym, undefined, a.range), t('editDrop', { r: a.r + 1, s: a.s + 1, name: STITCHES[a.sym].name }));
           break;
         case 'insert':
           applyEdit((s) => insertStitch(s, a.r, a.after, a.sym, a.range), t('editInsert', { r: a.r + 1, name: STITCHES[a.sym].name }));
@@ -78,6 +64,6 @@ export function useChartActions(
           break;
       }
     },
-    [applyEdit, color, part, updatePart, show, t],
+    [applyEdit, part, updatePart, show, t],
   );
 }

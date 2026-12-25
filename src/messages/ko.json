@@ -67,9 +67,6 @@
     "linkDesc": "로그인 없이 보기"
   },
   "toolbar": {
-    "yarn": "실 색상",
-    "yarnTip": "켜면 「칠하기」 모드가 돼요. 코를 누르면 기호는 그대로 두고 색만 칠해요",
-    "clearColors": "색 지우기",
     "slip": "빼뜨기 표시",
     "slipTip": "단 끝 빼뜨기(●)를 도안에 그릴지 정해요. 저장 · 출력에도 똑같이 적용돼요",
     "zoomOut": "축소",
@@ -78,7 +75,6 @@
     "byMouse": "마우스",
     "toolHelp": "<b>{name}</b> 선택됨: 코를 누르면 교체, <b>+</b> 는 끼워넣기, 점선은 새 단",
     "clearTool": "선택 해제",
-    "paintHelp": "<b><brush></brush> 칠하기</b>: 코를 누르거나 끌면 색칠 · 단 번호: 그 단 전체 · <alt></alt>: 같은 기호 모두 · <shift></shift>: 앞에 누른 코부터 여기까지 · 같은 색을 다시 누르면 지우기",
     "editHelp": "<b>기호 끌어 놓기</b>코 위: 바꾸기 · 코 사이 +: 끼워 넣기 · 바깥 점선: 새 단<sep></sep><b>마우스</b>클릭: 기호 바꾸기 · 우클릭: 지우기 · 휠 버튼 끌기: 도식 옮기기",
     "howto": "조작법"
   },
@@ -333,6 +329,26 @@
     "resetAll": "모두 원래 자리로",
     "label": "위치 옮기기"
   },
+  "text": {
+    "start": "글자 넣기",
+    "startTip": "도식 위에 글자를 적어요. 도안 글과 콧수는 그대로예요",
+    "exitTip": "다시 누르면 끝나요",
+    "size": "크기",
+    "smaller": "글자 작게",
+    "bigger": "글자 크게",
+    "bold": "굵게",
+    "italic": "기울임",
+    "alignLeft": "왼쪽 맞춤",
+    "alignCenter": "가운데 맞춤",
+    "alignRight": "오른쪽 맞춤",
+    "delete": "이 글자 지우기",
+    "placeholder": "글자를 적으세요",
+    "input": "도식에 넣을 글자",
+    "limit": "글자는 한 도식에 {max}개까지 넣을 수 있어요",
+    "label": "글자 넣기",
+    "moveLabel": "글자 옮기기",
+    "styleLabel": "글자 모양 바꾸기"
+  },
   "studio": {
     "tabGroup": "화면",
     "tabText": "글",
@@ -350,7 +366,7 @@
     "revertAction": "되돌리기",
     "reverted": "마지막 저장 상태로 되돌렸습니다.",
     "presetTitle": "현재 도안을 '{label}' 로 바꿀까요?",
-    "presetDesc": "지금 쓴 서술형 도안과 실 색이 바뀝니다.",
+    "presetDesc": "지금 쓴 서술형 도안이 바뀝니다.",
     "presetAction": "바꾸기",
     "newPart": "새 파츠 {n}",
     "wideParts": "크게 쓰기 파츠 고르기",
@@ -369,10 +385,6 @@
     "retry": "↻ 다시 떠 보기",
     "roundNo": "{n}단",
     "opening": "도안을 펼치는 중…",
-    "paintCount": "{count}코 칠함",
-    "eraseCount": "{count}코 색 지움",
-    "paintWhat": "{what} {count}코 칠함",
-    "eraseWhat": "{what} {count}코 색 지움",
     "editDrop": "{r}단 {s}번째 → {name}",
     "editInsert": "{r}단에 {name} 끼워넣기",
     "editDelete": "{r}단 {s}번째 코 삭제",
@@ -478,9 +490,6 @@
     "newRound": "+ 새 단 추가",
     "foldCount": "{n}코",
     "foldOpen": "가운데 {n}코를 접어 두었어요 · 누르면 모두 그리기",
-    "paintRound": "{n}단 전체 칠하기",
-    "allOf": "{name} 전체",
-    "roundWhat": "{n}단",
     "moveTurning": "{n}단 기둥 사슬",
     "moveSlip": "{n}단 마무리 빼뜨기",
     "moveLabel": "{n}단 단 번호",
@@ -801,7 +810,7 @@
         "title": "기호 도식",
         "body": "적은 글이 그대로 기호 도식이 돼요.",
         "p1": "원형은 둥글게, 평면은 줄로 그려요",
-        "p2": "실 색상을 칠해 배색을 미리 봐요",
+        "p2": "도식에 글자를 적어 실이나 바늘을 알려요",
         "p3": "확대해서 코 하나하나 확인해요",
         "eg": "빨간 눈금은 단이 바뀌는 자리, 점선은 새 단을 놓는 자리예요."
       },
@@ -834,7 +843,21 @@
       "editorLabel": "예시 도안 체험 편집기"
     }
   },
+  "color": {
+    "label": "색",
+    "base": "기본 색",
+    "red": "빨강",
+    "orange": "주황",
+    "green": "초록",
+    "blue": "파랑",
+    "purple": "보라",
+    "pink": "분홍",
+    "brown": "갈색",
+    "own": "직접 고르기"
+  },
   "symbol": {
+    "color": "색",
+    "colorAll": "모든 조각에",
     "createTitle": "내 기호 만들기",
     "editTitle": "기호 고치기",
     "lead": "기호 목록에 없는 뜨기를 직접 만들어요. 콧수만 정해 두면 콧수 확인이 그대로 돼요.",

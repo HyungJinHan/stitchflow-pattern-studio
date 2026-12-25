@@ -1,4 +1,5 @@
 import { applyMoves, moveKind, rowMoves } from '../moves';
+import { applyNotes } from '../notes';
 import type { ParsedPattern, Part } from '../types';
 import { layoutAround } from './around';
 import { layoutFlat } from './flat';
@@ -34,21 +35,21 @@ export type { AroundInfo, ChartLayout, FoldGap, InsertSlot, LayoutOptions, Place
 /** 파츠 설정(모양 · 마무리 · 뜨는 방향)대로 배치한다. 화면 · 출력 · 카드 · 새 작품 미리보기가 같이 쓴다 */
 export function layoutPart(
   parsed: ParsedPattern,
-  part: Pick<LayoutOptions, 'shape' | 'join' | 'flatDir' | 'aroundView' | 'foldKeep' | 'colors'> & Pick<Part, 'moves'>,
+  part: Pick<LayoutOptions, 'shape' | 'join' | 'flatDir' | 'aroundView' | 'foldKeep'> & Pick<Part, 'moves' | 'notes'>,
 ): ChartLayout {
   const { moves } = part;
   const kind = moveKind(part);
   const counts = parsed.rounds.map((r) => r.tokens.length);
-  // 가운데 생략: 끌어 옮긴 코가 접힌 자리에 숨지 않게, 색 칠한 코처럼 다른 코로 본다
-  let colors = part.colors;
+  // 가운데 생략: 끌어 옮긴 코가 접힌 자리에 숨지 않게, 표시해 둔 다른 코로 본다
+  let colors: Record<string, string> | undefined;
   if (moves && kind === 'flat-round') {
-    colors = { ...colors };
+    colors = {};
     parsed.rounds.forEach((_, r) => {
-      for (const s of Object.keys(rowMoves(moves, r, counts[r], kind) ?? {})) colors![`${r}-${s}`] = `${colors![`${r}-${s}`] ?? ''}*`;
+      for (const s of Object.keys(rowMoves(moves, r, counts[r], kind) ?? {})) colors![`${r}-${s}`] = '*';
     });
   }
   const layout = computeLayout(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir, aroundView: part.aroundView, foldKeep: part.foldKeep, colors });
-  return moves ? applyMoves(layout, moves, counts, kind) : layout;
+  return applyNotes(moves ? applyMoves(layout, moves, counts, kind) : layout, part.notes, layout.viewBox);
 }
 
 export function computeLayout(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {

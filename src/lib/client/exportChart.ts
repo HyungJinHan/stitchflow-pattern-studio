@@ -33,6 +33,7 @@ const STYLE_PROPS = [
   'opacity',
   'font-size',
   'font-weight',
+  'font-style',
   'font-family',
   'text-anchor',
   'dominant-baseline',

@@ -518,7 +518,8 @@ export function partHeight(p: Pick<CustomPart, 'sym' | 'n'>): number {
 }
 
 /** 내 기호 조각 하나 (만들기 창의 미리보기도 같이 쓴다) */
-export function CustomPartGlyph({ part, color = 'currentColor', ws = 1, k = 1 }: { part: CustomPart; color?: string; ws?: number; k?: number }) {
+export function CustomPartGlyph({ part, color: base = 'currentColor', ws = 1, k = 1 }: { part: CustomPart; color?: string; ws?: number; k?: number }) {
+  const color = part.color ?? base;
   const sx = part.scale * (part.flip ? -1 : 1);
   // 조각을 키워도 선은 굵어지지 않게 (12-21 형진님: 내 기호만 두꺼워 보임)
   const w = ws / Math.max(0.05, Math.abs(part.scale));
@@ -539,8 +540,9 @@ export function CustomPartGlyph({ part, color = 'currentColor', ws = 1, k = 1 }:
  * 내 기호 — 조각을 붙인 모양 또는 원 안 글자. 좌표는 기호 칸(30×30, h=18) 기준이라 h 에 맞춰 늘린다.
  * 목록 · 작품에서 모두 지워져 모양을 모르면 「?」를 그린다.
  */
-export function CustomGlyph({ symbol, h = 18, color = 'currentColor', ws = 1, post }: { symbol: CustomSymbol | null; h?: number; color?: string; ws?: number; post?: Props['post'] }) {
+export function CustomGlyph({ symbol, h = 18, color: base = 'currentColor', ws = 1, post }: { symbol: CustomSymbol | null; h?: number; color?: string; ws?: number; post?: Props['post'] }) {
   const k = h / 18;
+  const color = (symbol?.kind === 'letter' && symbol.color) || base;
   if (!symbol || symbol.kind === 'letter' || symbol.parts.length === 0) {
     const text = symbol ? (symbol.kind === 'letter' ? symbol.letter || '?' : symbol.short.slice(0, 1)) : '?';
     return (
