@@ -8,6 +8,7 @@ import type { StitchId } from '@/lib/crochet/types';
 import { StitchGlyph } from './StitchGlyph';
 import { MoveOverlay, useMoveDrag } from './moveDrag';
 import { NoteLayer, type TextTool } from './NoteLayer';
+import { sourceIn } from '@/lib/crochet/setRepeat';
 import { knitState } from '@/lib/knit';
 import styles from './ChartCanvas.module.css';
 import { useTranslations } from 'next-intl';
@@ -26,7 +27,9 @@ export type ChartAction =
   /** 위치 옮기기 모드: 한 단에서 끌거나 돌린 만큼 (글은 그대로, 그림의 자리만) */
   | { type: 'move'; r: number; deltas: Record<MoveKey, Move> }
   /** 둘레뜨기 가운데 생략의 물결을 눌러 「모두 그리기」로 펼치기 */
-  | { type: 'unfold' };
+  | { type: 'unfold' }
+  /** 접힌 세트 반복 띠를 눌러 「모두 그리기」로 펼치기 */
+  | { type: 'unfoldSet' };
 
 /** 위치 옮기기에서 고른 것 (단 순번 · 코 순서나 기둥 't' · 빼뜨기 'p' · 단 번호 'n') */
 export interface MoveTarget {
@@ -134,6 +137,8 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
   const [vx, vy, vw, vh] = paper.current;
   // 강조할 단 — 접어 그린 범위 단이면 그 범위 안의 단도 같은 단으로
   const focused = highlight == null ? null : layout.rounds.find((rd) => rd.r <= highlight && highlight <= (rd.last?.r ?? rd.r));
+  // 뜨는 중: 지금 단이 접힌 세트 반복 안이면 본뜬 단을 함께 강조한다
+  const knitSrc = sourceIn(layout.sets, knit);
   const dropProps = (key: string, onDrop: (sym: StitchId) => void) =>
     interactive
       ? {
@@ -174,6 +179,56 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
       {layout.seam && (
         <polyline className={styles.seam} points={layout.seam.points} />
       )}
+
+      {/* 세트 반복 «4~30단: 1~3단 반복»: 되풀이되는 단을 물결 띠 하나로 접는다 (누르면 모두 그리기) */}
+      {layout.sets?.map((b) => {
+        const ks = knit == null ? null : knitState(b.r0, b.r1, knit);
+        const on = highlight != null && b.r0 <= highlight && highlight <= b.r1;
+        const len = b.to - b.from + 1;
+        const n = b.last - b.first + 1;
+        const what = b.from === b.to ? `${b.from}` : `${b.from}~${b.to}`;
+        const times = [Math.floor(n / len), n % len];
+        const text =
+          ks === 'cur' ? t('setNow', { n: b.first + knit! - b.r0, src: b.from + ((knit! - b.r0) % len) })
+          : b.w < 190 ? t('setShort', { what })
+          : t(times[0] === 0 ? 'setPart' : times[1] ? 'setTimesRest' : 'setTimes', { what, last: b.last, n: times[0], rest: times[1] });
+        const waves = Math.max(1, Math.round((b.w - 8) / 12));
+        const step = (b.w - 8) / waves / 4;
+        const wave = (y: number) => `M4,${y.toFixed(1)}${` q${step},-3 ${step * 2},0 t${step * 2},0`.repeat(waves)}`;
+        const mid = (b.y0 + b.y1) / 2 + 3.5;
+        const open = () => onAction?.({ type: 'unfoldSet' });
+        return (
+          <g
+            key={`set${b.r0}`}
+            data-set=""
+            className={`${styles.fold} ${on ? styles.setOn : ''} ${canUnfold ? styles.foldOpen : ''} ${ks ? styles[`knit_${ks}`] : ''}`}
+            {...(canUnfold
+              ? {
+                  role: 'button',
+                  tabIndex: 0,
+                  'aria-label': t('setOpen', { first: b.first, last: b.last }),
+                  'data-tip': t('setOpen', { first: b.first, last: b.last }),
+                  onClick: open,
+                  onKeyDown: (e: React.KeyboardEvent) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      open();
+                    }
+                  },
+                }
+              : {})}
+          >
+            <rect x={0} y={b.y0} width={b.w} height={b.y1 - b.y0} rx={4} />
+            <path d={`${wave(b.y0 + 4)} ${wave(b.y1 - 3)}`} />
+            <text x={b.w / 2} y={mid}>
+              {text}
+            </text>
+            <text className={styles.setLabel} x={b.labelX} y={mid}>
+              {b.first}~{b.last}
+            </text>
+          </g>
+        );
+      })}
 
       {/* 둘레뜨기 가운데 생략: 모든 단에서 똑같은 가운데를 물결 상자 하나로 접는다 (누르면 모두 그리기) */}
       {layout.fold?.gaps.map((g, i) => (
@@ -246,7 +301,8 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
       {layout.rounds.map((round) => {
         const range = round.last ? true : undefined;
         const num = round.last ? `${round.number}~${round.last.number}` : `${round.number}`;
-        const ks = knit == null ? null : knitState(round.r, round.last?.r ?? round.r, knit);
+        const end = round.last?.r ?? round.r;
+        const ks = knit == null ? null : knitSrc != null && round.r <= knitSrc && knitSrc <= end ? 'cur' : knitState(round.r, end, knit);
         return (
         <g key={`r${round.r}`} className={ks ? styles[`knit_${ks}`] : undefined} data-knit={ks ?? undefined}>
           {/* 단 앞 빼뜨기로 자리 옮기기: 이전 단 코 머리의 빼뜨기(●) */}

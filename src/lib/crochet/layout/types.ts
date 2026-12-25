@@ -76,6 +76,8 @@ export interface ChartLayout {
   legs?: { x: number; y: number; r: number; label: string }[];
   foundation: PlacedChain[];
   rounds: RoundLayout[];
+  /** 평면: 접어 그린 세트 반복 («4~30단: 1~3단 반복» → 띠 하나) */
+  sets?: SetBand[];
   /** 이음선 꺾은선 (SVG polyline points) — 단마다 기둥 사슬 자리를 잇는다 */
   seam: { points: string } | null;
   newRound: { path: string; x: number; y: number; /** 끌어 올린 맨 윗단에 비켜서는 만큼 (평면) */ dy?: number };
@@ -86,6 +88,23 @@ export interface ChartLayout {
   frame?: [number, number, number, number];
   /** 둘레뜨기 가운데 생략: 접은 자리(물결)와 그 자리를 그릴 단 띠 */
   fold?: { gaps: FoldGap[]; bands: { y0: number; y1: number }[] };
+}
+
+export interface SetBand {
+  /** 접은 단의 처음 · 끝 순번 */
+  r0: number;
+  r1: number;
+  /** 한 세트가 본뜬 단의 순번 (세트 안의 차례대로) */
+  srcs: number[];
+  /** 적힌 단 번호: first~last 단이 from~to 단을 되풀이 */
+  from: number;
+  to: number;
+  first: number;
+  last: number;
+  y0: number;
+  y1: number;
+  w: number;
+  labelX: number;
 }
 
 export interface AroundInfo {
@@ -114,6 +133,8 @@ export interface LayoutOptions {
   /** 둘레뜨기 한 줄 그리기 · 기둥 양옆 코 수 · 코 표시 (표시가 다른 코는 접지 않는다) */
   aroundView?: AroundView;
   foldKeep?: number;
+  /** 평면: 세트 반복을 접어 보기 (기본) / 모두 그리기 */
+  setView?: AroundView;
   colors?: Record<string, string>;
 }
 

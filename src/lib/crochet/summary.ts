@@ -86,7 +86,7 @@ export interface ProjectSummary {
 }
 
 /** 카드 미리보기 파츠. 다리 잇기로 시작하면 이을 파츠의 마지막 단 콧수 · 수량을 같이 싣는다 */
-export type PartPreview = Pick<Part, 'shape' | 'join' | 'flatDir' | 'aroundView' | 'foldKeep' | 'text' | 'colors' | 'moves' | 'notes'> & {
+export type PartPreview = Pick<Part, 'shape' | 'join' | 'flatDir' | 'aroundView' | 'foldKeep' | 'setView' | 'text' | 'colors' | 'moves' | 'notes'> & {
   joinInfo?: Record<string, { last: number; qty: number }>;
 };
 
@@ -104,6 +104,7 @@ function toPreview(parts: Part[], first: Part): PartPreview {
     flatDir: first.flatDir,
     ...(first.aroundView ? { aroundView: first.aroundView } : {}),
     ...(first.foldKeep ? { foldKeep: first.foldKeep } : {}),
+    ...(first.setView ? { setView: first.setView } : {}),
     text: first.text,
     colors: first.colors,
     ...(first.moves ? { moves: first.moves } : {}),

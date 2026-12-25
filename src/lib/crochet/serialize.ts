@@ -135,7 +135,7 @@ export function startLine(start: PatternStart): string {
   if (start.type === 'chain') return `시작: 사슬 ${start.chains}코${start.closed ? ' 원형코' : ''}${startFromText(start.from)}`;
   if (start.type === 'join') {
     const names = (start.join?.names ?? ['다리']).join(' + ');
-    return `시작: 다리 잇기 (${names}${start.chains ? `, 사슬 ${start.chains}` : ''})`;
+    return `시작: ${start.join?.loose ? '' : '다리 '}잇기 (${names}${start.chains ? `, 사슬 ${start.chains}` : ''})`;
   }
   return '';
 }
