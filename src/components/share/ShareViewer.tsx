@@ -181,7 +181,7 @@ export function ShareViewer({ token, title, data, watermark, workshop }: Props) 
           </div>
           <div className={studio.stageBox} data-knitting={knitting || undefined}>
             <div className={studio.stage} ref={stageRef}>
-              <ChartCanvas layout={layout} colors={part.colors} zoom={zoom} showSlip interactive={false} knit={knitting ? cur : null} />
+              <ChartCanvas layout={layout} zoom={zoom} showSlip interactive={false} knit={knitting ? cur : null} />
             </div>
             {knitting && total > 0 && (
               <KnitBar

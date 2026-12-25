@@ -31,7 +31,7 @@ const LIMIT_KEY = { chars: 'limitChars', rounds: 'limitRounds', syms: 'limitSyms
 
 /**
  * 소개 페이지 «직접 고쳐 보세요» 의 미니 편집기 (12-18 목업 9-③).
- * 예시 «곰돌이 인형» 을 고쳐 볼 수만 있다: 파츠 보기 · 서술형 도안 · 기초 기호 7개 · 기호 도식 · 칠하기 · 확대 · 되돌리기.
+ * 예시 «곰돌이 인형» 을 고쳐 볼 수만 있다: 파츠 보기 · 서술형 도안 · 기초 기호 7개 · 기호 도식 · 확대 · 되돌리기.
  * 저장 · 내려받기 · 인쇄 · 파츠 추가와 설정 · 프리셋 · 작성법은 없고, 서버로 아무것도 보내지 않는다(새로고침하면 처음으로).
  * 한 파츠에 15단 · 600자 · 기초 기호 7개를 넘는 바꿈은 받지 않고 안내를 한 번 띄운다. 도식에는 「뜨개노트 체험」 비침 글씨.
  */
@@ -41,8 +41,6 @@ export function TryEditor() {
   const mac = useIsMac();
   const [data, setData] = useState<ProjectData>(() => structuredClone(DEMO_PROJECT.data));
   const [tool, setTool] = useState<StitchId | null>(null);
-  const [yarn, setYarn] = useState('#2563eb');
-  const [useYarn, setUseYarn] = useState(false);
   const [showSlip, setShowSlip] = useShowSlip();
   const [tab, setTab] = useState<'text' | 'chart'>('text');
   const [focusRound, setFocusRound] = useState<number | null>(null);
@@ -69,7 +67,7 @@ export function TryEditor() {
     history.record(id, patch, label);
     return true;
   };
-  const onChartAction = useChartActions(part, record, (msg) => toast(msg), useYarn ? yarn : undefined);
+  const onChartAction = useChartActions(part, record, (msg) => toast(msg));
 
   if (!parsed || !layout || !report) return null;
 
@@ -124,12 +122,6 @@ export function TryEditor() {
         </div>
         <div className={styles.right}>
           <ChartToolbar
-            useYarn={useYarn}
-            onUseYarn={setUseYarn}
-            yarn={yarn}
-            onYarn={setYarn}
-            hasColors={Object.keys(part.colors).length > 0}
-            onClearColors={() => history.record(part.id, { colors: {} })}
             showSlip={showSlip}
             onShowSlip={setShowSlip}
             zoom={zoom}
@@ -141,7 +133,7 @@ export function TryEditor() {
             <SymbolPalette tool={tool} onToolChange={setTool} only={TRY_STITCHES} note={t('tryEditor.paletteNote')} />
             <div className={styles.stageWrap}>
               <div className={studio.stage} ref={stageRef}>
-                <ChartCanvas layout={layout} colors={part.colors} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} highlight={focusRound} paint={useYarn ? yarn : null} />
+                <ChartCanvas layout={layout} tool={tool} zoom={zoom} onAction={onChartAction} showSlip={showSlip} highlight={focusRound} />
               </div>
               <div className={styles.watermark} aria-hidden>
                 {Array.from({ length: 48 }, (_, i) => (

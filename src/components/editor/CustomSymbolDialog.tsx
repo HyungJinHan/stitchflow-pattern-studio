@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { toast } from 'sonner';
 import { CustomGlyph, CustomPartGlyph, StitchGlyph } from '@/components/chart/StitchGlyph';
+import { ColorPick } from '@/components/common/ColorPick';
 import { Dialog } from '@/components/dialogs/Dialog';
 import { Segmented } from '@/components/common/Segmented';
 import { Stepper } from '@/components/common/Stepper';
@@ -47,6 +48,8 @@ interface Props {
   library: CustomSymbol[];
   /** 이 기호를 쓰는 작품 수 */
   usedIn: number;
+  /** 지금 도식에서 이 기호가 그려지는 길이 — 고치는 칸을 도식과 같은 모양으로 그린다. 아직 안 쓴 기호면 null */
+  drawnH: number | null;
   onClose: () => void;
   onSave: (s: CustomSymbol) => Promise<unknown>;
 }
@@ -55,6 +58,8 @@ const MINE = '__mine';
 const NEW_CAT = '__new';
 /** 미리보기 한 칸 = 기호 좌표 1 (격자는 2칸마다 선) */
 const VIEW = 16;
+/** 조각을 옮길 수 있는 끝 */
+const LIM = 15;
 
 /** 그려진 모양은 기호 종류 · 사슬 수로만 달라진다 */
 const boxKey = (p: CustomPart, k: number) => `${p.sym}:${p.n ?? 1}:${k}`;
@@ -62,7 +67,7 @@ const boxKey = (p: CustomPart, k: number) => `${p.sym}:${p.n ?? 1}:${k}`;
 const PAD = 0.4;
 
 /** 내 기호 만들기 · 고치기 창 (목업 16) */
-export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose, onSave }: Props) {
+export function CustomSymbolDialog({ initial, editing, library, usedIn, drawnH, onClose, onSave }: Props) {
   const t = useTranslations('symbol');
   const [draft, setDraft] = useState<CustomSymbol>(initial);
   const [sel, setSel] = useState<number | null>(initial.parts.length ? 0 : null);
@@ -70,9 +75,12 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
   const [picking, setPicking] = useState(initial.parts.length === 0 && initial.kind === 'parts');
   const [newCat, setNewCat] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // 도식에서 그리는 길이 배율 — 단 높이(layout 의 thicknessFor - 6)에 맞춘다. 고치는 칸도 도식과 같은 모양으로 그린다
-  const K = (6 + 9 * Math.max(3, draft.height)) / 18;
+  // 도식에서 그리는 길이 배율 — 도식에 있으면 그 자리의 길이, 없으면 높이로 셈한다 (layout 의 thicknessFor - 6)
+  const H = drawnH !== null && draft.height === initial.height ? drawnH : 6 + 9 * Math.max(1, draft.height);
+  const K = H / 18;
   const base = (9 * K + STROKE_HALF) / K;
+  const halfH = VIEW * K;
+  const gridW = VIEW * 2;
   const history = useRef<CustomSymbol[]>([]);
   const svgRef = useRef<SVGSVGElement>(null);
   // 조각 그림의 실제 테두리를 재서 선택 상자 · 맞춤에 쓴다
@@ -137,7 +145,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     });
     setSel(j);
   };
-  const move = (dx: number, dy: number) => patchSel((c) => ({ x: snap(Math.max(-15, Math.min(15, c.x + dx))), y: snap(Math.max(-15, Math.min(15, c.y + dy))) }));
+  const move = (dx: number, dy: number) => patchSel((c) => ({ x: snap(Math.max(-LIM, Math.min(LIM, c.x + dx))), y: snap(Math.max(-LIM, Math.min(LIM, c.y + dy))) }));
 
   // 방향키 · Delete · 되돌리기 (글 칸에 커서가 있을 때는 글 편집)
   useEffect(() => {
@@ -185,7 +193,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     const p = toLocal(e.clientX, e.clientY);
     const g = snapGuides(
       draft.parts[d.i],
-      snap(Math.max(-15, Math.min(15, d.x0 + p.x - d.px))), snap(Math.max(-15, Math.min(15, d.y0 + p.y - d.py))),
+      snap(Math.max(-LIM, Math.min(LIM, d.x0 + p.x - d.px))), snap(Math.max(-LIM, Math.min(LIM, d.y0 + p.y - d.py))),
       boxFor,
       1,
       base,
@@ -262,7 +270,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
             <svg
               ref={svgRef}
               className={styles.big}
-              viewBox={`${-VIEW * K} ${-VIEW * K} ${VIEW * 2 * K} ${VIEW * 2 * K}`}
+              viewBox={`${-halfH} ${-halfH} ${halfH * 2} ${halfH * 2}`}
               onPointerDown={() => setSel(null)}
               onPointerMove={onPieceMove}
               onPointerUp={onPieceUp}
@@ -275,12 +283,12 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                 </pattern>
               </defs>
               <g transform={`scale(${K})`}>
-              <rect x={-VIEW} y={-VIEW} width={VIEW * 2} height={VIEW * 2} fill="url(#csGrid)" />
+              <rect x={-gridW} y={-gridW / 2} width={gridW * 2} height={gridW} fill="url(#csGrid)" />
               {/* 가운데 · 바닥 선은 늘 흐리게, 붙었을 때만 진하게 */}
               {draft.kind === 'parts' && (
                 <>
-                  <line x1={0} y1={-VIEW} x2={0} y2={VIEW} className={styles.guide} data-on={guide?.gx || undefined} vectorEffect="non-scaling-stroke" />
-                  <line x1={-VIEW} y1={base} x2={VIEW} y2={base} className={styles.guide} data-on={guide?.gy || undefined} vectorEffect="non-scaling-stroke" />
+                  <line x1={0} y1={-gridW / 2} x2={0} y2={gridW / 2} className={styles.guide} data-on={guide?.gx || undefined} vectorEffect="non-scaling-stroke" />
+                  <line x1={-gridW} y1={base} x2={gridW} y2={base} className={styles.guide} data-on={guide?.gy || undefined} vectorEffect="non-scaling-stroke" />
                 </>
               )}
               </g>
@@ -289,7 +297,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
               ) : (
                 draft.parts.map((p, i) => (
                   <g key={i} className={styles.piece} data-piece={i} data-sel={i === sel || undefined} onPointerDown={(e) => onPieceDown(e, i)}>
-                    <CustomPartGlyph part={p} color={i === sel ? 'var(--accent)' : 'currentColor'} k={K} />
+                    <CustomPartGlyph part={p} k={K} />
                     {(() => {
                       const b = boxFor(p);
                       return (
@@ -309,8 +317,8 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
               )}
 
               <g transform={`scale(${K})`}>
-              {guide?.gx && <text x={0.5} y={-VIEW + 1.6} className={styles.guideText}>{t('guideCenter')}</text>}
-              {guide?.gy && <text x={-VIEW + 0.5} y={base - 0.6} className={styles.guideText}>{t('guideBase')}</text>}
+              {guide?.gx && <text x={0.5} y={-gridW / 2 + 1.8} className={styles.guideText}>{t('guideCenter')}</text>}
+              {guide?.gy && <text x={2.5 - (halfH * 1.3) / K} y={base + 2} className={styles.guideText}>{t('guideBase')}</text>}
               </g>
             </svg>
             {draft.kind === 'parts' && (
@@ -349,6 +357,16 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                       </Stepper>
                     </div>
                     <div className={styles.toolRow}>
+                      <span className={styles.k}>{t('color')}</span>
+                      <ColorPick value={selPart.color} onPick={(color) => patchSel({ color })}>
+                        {draft.parts.length > 1 && (
+                          <Button type="button" variant="outline" size="sm" onClick={() => change((d) => ({ ...d, parts: d.parts.map((p) => ({ ...p, color: selPart.color })) }))}>
+                            {t('colorAll')}
+                          </Button>
+                        )}
+                      </ColorPick>
+                    </div>
+                    <div className={styles.toolRow}>
                       <Button type="button" variant="outline" size="sm" onClick={() => patchSel((c) => ({ flip: !c.flip }))}>
                         <FlipHorizontal2 /> {t('flip')}
                       </Button>
@@ -364,21 +382,15 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                 )}
               </div>
             )}
+            {draft.kind === 'letter' && (
+              <div className={styles.tool}>
+                <div className={styles.toolRow}>
+                  <span className={styles.k}>{t('color')}</span>
+                  <ColorPick value={draft.color} onPick={(color) => change((d) => ({ ...d, color }))} />
+                </div>
+              </div>
+            )}
             <div className={styles.small}>
-              {t('chartSize')}
-              <svg width="30" height="30" viewBox="-15 -15 30 30"><CustomGlyph symbol={draft} h={glyphHeight('dc')} /></svg>
-              {/* 도식에서 실제로 그려지는 모양 — 단 높이(layout 의 thicknessFor - 6)에 맞춰, 양옆 앱 한길긴뜨기와 함께 (12-21 형진님) */}
-              {(() => {
-                const ch = 6 + 9 * Math.max(3, draft.height);
-                const half = ch / 2 + 4;
-                return (
-                  <svg className={styles.chartStrip} height={half * 2 * 1.4} viewBox={`-40 ${-half} 80 ${half * 2}`} role="img" aria-label={t('chartLook')} data-tip={t('chartLookTip')}>
-                    <g transform="translate(-26 0)"><StitchGlyph sym="dc" h={ch} /></g>
-                    <CustomGlyph symbol={draft} h={ch} />
-                    <g transform="translate(26 0)"><StitchGlyph sym="dc" h={ch} /></g>
-                  </svg>
-                );
-              })()}
               {draft.kind === 'parts' && draft.parts.length > 0 && (
                 <Button type="button" variant="outline" size="sm" className={styles.push} onClick={() => change((d) => ({ ...d, parts: centerParts(d.parts, boxFor) }))}>
                   ↔ {t('centerAll')}
@@ -405,7 +417,7 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
                   <div className={styles.chips}>
                     {draft.parts.map((p, i) => (
                       <span key={i} className={styles.chip} data-sel={i === sel || undefined} onClick={() => setSel(i)}>
-                        <svg width="22" height="22" viewBox="-15 -15 30 30"><StitchGlyph sym={p.sym} h={glyphHeight(p.sym)} /></svg>
+                        <svg width="22" height="22" viewBox="-15 -15 30 30"><StitchGlyph sym={p.sym} h={glyphHeight(p.sym)} color={p.color} /></svg>
                         {STITCHES[p.sym].short}
                         {p.sym === 'ch' && (
                           <span className={styles.count} onClick={(e) => e.stopPropagation()}>
@@ -564,4 +576,3 @@ export function CustomSymbolDialog({ initial, editing, library, usedIn, onClose,
     </Dialog>
   );
 }
-

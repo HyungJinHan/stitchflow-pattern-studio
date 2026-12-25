@@ -7,22 +7,15 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/compon
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/common/Hint';
-import { Keys } from '@/components/common/Keys';
 import { useIsMac } from '@/hooks/useIsMac';
 import { shortcutKeys, type ShortcutId } from '@/lib/client/shortcuts';
 import { zoomStep } from '@/lib/client/zoom';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { StitchId } from '@/lib/crochet/types';
 import styles from './Studio.module.css';
-import { LineIcon, YarnIcon } from '@/components/common/LineIcon';
+import { YarnIcon } from '@/components/common/LineIcon';
 
 interface Props {
-  useYarn: boolean;
-  onUseYarn: (v: boolean) => void;
-  yarn: string;
-  onYarn: (v: string) => void;
-  hasColors: boolean;
-  onClearColors: () => void;
   showSlip: boolean;
   onShowSlip: (v: boolean) => void;
   zoom: number;
@@ -33,28 +26,28 @@ interface Props {
   knitting?: boolean;
   canKnit?: boolean;
   onKnit?: (on: boolean) => void;
+  /** 위치 옮기기 모드 */
+  moving?: boolean;
+  onMoving?: (on: boolean) => void;
+  /** 글자 넣기 모드 */
+  writing?: boolean;
+  onWriting?: (on: boolean) => void;
   /** 뜨는 중에 화면을 켜 두고 있는지 */
   awake?: boolean;
 }
 
-/** 도안 위 도구 줄: 실 색상 · 빼뜨기 표시 · 확대 (보기 설정) */
+/** 도안 위 도구 줄: 빼뜨기 표시 · 확대 (보기 설정) */
 export function ChartToolbar(p: Props) {
   const t = useTranslations('toolbar');
   const mac = useIsMac();
   const keys = (id: ShortcutId) => shortcutKeys(id, mac);
   const wheel = (dir: string) => keys('zoomWheel').map((k) => (k === '휠' ? `휠 ${dir}` : k));
   const tk = useTranslations('knit');
+  const tm = useTranslations('move');
+  const tx = useTranslations('text');
   return (
     <div className={styles.toolbar} data-knitting={p.knitting || undefined}>
       <div className={styles.group}>
-        <label className={styles.yarn} data-tip={t('yarnTip')}>
-          <Checkbox checked={p.useYarn} onCheckedChange={(v) => p.onUseYarn(v === true)} disabled={p.knitting} />
-          {t('yarn')}
-          <input type="color" value={p.yarn} onChange={(e) => p.onYarn(e.target.value)} />
-        </label>
-        <Button variant="outline" size="sm" onClick={p.onClearColors} disabled={!p.hasColors || p.knitting}>
-          {t('clearColors')}
-        </Button>
         <label className={styles.yarn} data-tip={t('slipTip')}>
           <Checkbox checked={p.showSlip} onCheckedChange={(v) => p.onShowSlip(v === true)} />
           {t('slip')}
@@ -88,6 +81,32 @@ export function ChartToolbar(p: Props) {
                 <YarnIcon /> {tk('start')}
               </Button>
             )}
+            {!p.knitting && p.onMoving && (
+              <Button
+                variant={p.moving ? 'default' : 'outline'}
+                size="sm"
+                className={`${styles.knitToggle} ${p.moving ? styles.knitOn : ''}`}
+                onClick={() => p.onMoving?.(!p.moving)}
+                disabled={!p.canKnit}
+                aria-pressed={!!p.moving}
+                data-tip={tm(p.moving ? 'exitTip' : 'startTip')}
+              >
+                {tm('start')}
+              </Button>
+            )}
+            {!p.knitting && p.onWriting && (
+              <Button
+                variant={p.writing ? 'default' : 'outline'}
+                size="sm"
+                className={`${styles.knitToggle} ${p.writing ? styles.knitOn : ''}`}
+                onClick={() => p.onWriting?.(!p.writing)}
+                disabled={!p.canKnit}
+                aria-pressed={!!p.writing}
+                data-tip={tx(p.writing ? 'exitTip' : 'startTip')}
+              >
+                {tx('start')}
+              </Button>
+            )}
             {!p.knitting && <HowTo />}
             {p.knitting && (
               <span className={styles.knitMobileHint}>
@@ -104,24 +123,13 @@ export function ChartToolbar(p: Props) {
           </>
         )}
       </div>
-      {!p.knitting && (p.tool || p.useYarn) && (
-      <div className={styles.help}>
-        {p.tool ? (
-          <>
-            {t.rich('toolHelp', { name: STITCHES[p.tool].name, b: (c) => <b>{c}</b> })}{' '}
-            <Button variant="ghost" size="sm" onClick={p.onClearTool}>
-              {t('clearTool')}
-            </Button>
-          </>
-        ) : p.useYarn ? (
-          <>{t.rich('paintHelp', {
-              b: (c) => <b>{c}</b>,
-              brush: () => <LineIcon e="🖌" />,
-              alt: () => <Keys keys={[mac ? '⌥' : 'Alt', '클릭']} className={styles.helpKeys} />,
-              shift: () => <Keys keys={[mac ? '⇧' : 'Shift', '클릭']} className={styles.helpKeys} />,
-            })}</>
-        ) : null}
-      </div>
+      {!p.knitting && p.tool && (
+        <div className={styles.help}>
+          {t.rich('toolHelp', { name: STITCHES[p.tool].name, b: (c) => <b>{c}</b> })}{' '}
+          <Button variant="ghost" size="sm" onClick={p.onClearTool}>
+            {t('clearTool')}
+          </Button>
+        </div>
       )}
     </div>
   );

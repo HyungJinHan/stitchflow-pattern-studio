@@ -47,7 +47,7 @@ function Preview({ tplKey }: { tplKey: Key }) {
   }, [tplKey]);
   return (
     <span className={styles.thumb} aria-hidden>
-      {layout ? <ChartCanvas layout={layout} colors={{}} interactive={false} /> : <span className={styles.blank}>{t('template.blankThumb')}</span>}
+      {layout ? <ChartCanvas layout={layout} interactive={false} /> : <span className={styles.blank}>{t('template.blankThumb')}</span>}
     </span>
   );
 }

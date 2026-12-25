@@ -122,7 +122,7 @@ function Thumb({ item }: { item: ProjectSummary }) {
   return (
     <div className={`${styles.thumb} ${styles.thumbChart}`}>
       {layout && layout.rounds.length > 0 ? (
-        <ChartCanvas layout={layout} colors={item.preview?.colors ?? {}} interactive={false} />
+        <ChartCanvas layout={layout} interactive={false} />
       ) : (
         <span className={styles.noPreview}>{t('noPreview')}</span>
       )}

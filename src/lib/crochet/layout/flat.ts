@@ -1,13 +1,17 @@
 import { STITCHES } from '../stitches';
 import type { ParsedPattern } from '../types';
+import { rowRoom, widen } from './room';
 import { childSpans, clamp, evenSpans, inheritSpans, parentNeed, thicknessFor } from './shared';
 import type { ChartLayout, InsertSlot, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
 
 // 평면 배치 (왕복 · 편도, 범위 줄 접기)
 
 export function layoutFlat(parsed: ParsedPattern, oneway = false): ChartLayout {
+  return widen((s) => flatAt(parsed, oneway, 19 * s));
+}
+
+function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number): ChartLayout {
   const { rounds } = parsed;
-  const colGap = 19;
   const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
   const maxCols = Math.max(foundationN, ...rounds.map((r) => r.tokens.length), 4);
   const W = maxCols * colGap;
@@ -41,7 +45,8 @@ export function layoutFlat(parsed: ParsedPattern, oneway = false): ChartLayout {
     const hidden = r > 0 && rounds[r - 1].line === round.line;
     let lastR = r;
     while (lastR + 1 < rounds.length && rounds[lastR + 1].line === round.line) lastR++;
-    const thick = thicknessFor(tokens, round.turningChains, 'joined');
+    const room = rowRoom(tokens, thicknessFor(tokens, round.turningChains, 'joined'));
+    const thick = room.thick;
     const yTop = yBase - thick;
     const yMid = (yBase + yTop) / 2;
     // 1단(홀수 단)은 ← 방향, 편도는 모든 단 ←
@@ -90,15 +95,16 @@ export function layoutFlat(parsed: ParsedPattern, oneway = false): ChartLayout {
 
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
       const { a, b } = spans[s];
+      const { h, up } = room.fit(t.sym, thick);
       return {
         r,
         s,
         sym: t.sym,
         loop: t.loop,
         x: xAt((a + b) / 2),
-        y: yMid,
+        y: yMid - up,
         rot: 0,
-        h: thick - 6,
+        h,
         spread: clamp(Math.abs(b - a) * W * 0.8, 9, 22),
         ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
         ...(t.same ? { same: true } : {}),
@@ -145,7 +151,8 @@ export function layoutFlat(parsed: ParsedPattern, oneway = false): ChartLayout {
   });
 
   const yNew = yBase - 26;
-  const pad = 70;
+  // 간격을 넓히면 단 번호도 바깥으로 밀리므로 그만큼 여백을 더 둔다
+  const pad = 70 + Math.max(0, colGap - 19) * 0.9;
   return {
     viewBox: [-pad, yNew - 24, W + pad * 2, -yNew + 24 + 30],
     magicRing: null,

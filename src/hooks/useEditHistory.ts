@@ -15,7 +15,12 @@ interface Step {
   label?: string;
   /** 글 변경이면 되돌린 뒤 · 다시 한 뒤 커서 자리 */
   caret?: { before: number; after: number };
+  /** 이어서 바꾼 것을 묶는 이름과 마지막으로 바꾼 때 */
+  merge?: { key: string; at: number };
 }
+
+/** 같은 이름으로 이만큼(ms) 안에 이어 바꾸면 한 단계로 묶는다 (도식 글자 치기 · 색 끌어 고르기) */
+const MERGE_MS = 1000;
 
 /** 한 단계 되돌리기에 남길 최대 단계 */
 const LIMIT = 100;
@@ -42,7 +47,7 @@ export interface TextMeta {
 
 /**
  * 작품 하나의 실행 취소 · 다시 실행 — 글과 도식 변경을 한 기록에 시간 순서대로 남긴다.
- *  - 도식: 칠하기 · 기호 바꾸기 · 끼워넣기 · 지우기 · 새 단 · 색 지우기 · 반복 줄여 쓰기 · 시작 카드
+ *  - 도식: 기호 바꾸기 · 끼워넣기 · 지우기 · 새 단 · 위치 옮기기 · 글자 넣기 · 반복 줄여 쓰기 · 시작 카드
  *  - 글: 손으로 친 글자는 같은 줄에서 1초 안에 이어 친 만큼 묶고, 버튼으로 넣은 글은 한 번에 한 단계
  * 커서가 어디 있든 Ctrl(⌘)+Z 가 마지막 변경부터 되돌린다. 기록 밖에서 바뀌어 맞지 않으면 기록을 비운다.
  */
@@ -72,10 +77,16 @@ export function useEditHistory(
 
   /** 기록하면서 바꾸기 — useChartActions 등에 updatePart 대신 넘긴다 */
   const record = useCallback(
-    (id: string, patch: Patch, label?: string) => {
+    (id: string, patch: Patch, label?: string, merge?: string) => {
       const part = partsRef.current?.find((p) => p.id === id);
       groupRef.current = null;
-      if (part) push({ id, before: pick(part, patch), after: patch, label });
+      const last = undoRef.current.at(-1);
+      const now = Date.now();
+      if (merge && last?.id === id && last.merge?.key === merge && now - last.merge.at < MERGE_MS) {
+        last.after = patch;
+        last.merge.at = now;
+        redoRef.current = [];
+      } else if (part) push({ id, before: pick(part, patch), after: patch, label, ...(merge ? { merge: { key: merge, at: now } } : {}) });
       updatePart(id, patch);
     },
     [updatePart],

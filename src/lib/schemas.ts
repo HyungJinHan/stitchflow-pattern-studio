@@ -1,11 +1,35 @@
 import { z } from 'zod';
 import { SHOWCASE_INTRO_MAX } from './showcase';
 import { CUSTOM_DESC_MAX, CUSTOM_LETTER_MAX, CUSTOM_NAME_MAX, CUSTOM_PARTS_MAX, CUSTOM_SHORT_MAX } from './crochet/custom';
+import { NOTE_MAX, NOTE_SIZE, NOTE_TEXT_MAX } from './crochet/notes';
 import { ALL_SYMS } from './crochet/stitches';
 import type { BuiltinId, CustomId } from './crochet/types';
 import { SHARE_NAME_MAX } from '@/lib/share';
 
 // API 요청 본문 검증 스키마 (클라이언트·서버 공용)
+
+/** 도식에서 끌어 옮긴 자리 (한 단) */
+const shift = z.number().min(-5000).max(5000);
+const rowMovesSchema = z.object({
+  n: z.number().int().min(0).max(9999),
+  k: z.string().max(24),
+  s: z.record(z.string().regex(/^(\d{1,4}|[tpn])$/), z.tuple([shift, shift, z.number().min(-180).max(180)])),
+});
+
+const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
+/** 도식 위에 적은 글자 */
+const noteSchema = z.object({
+  id: z.string().min(1).max(64),
+  x: shift,
+  y: shift,
+  text: z.string().min(1).max(NOTE_TEXT_MAX),
+  size: z.number().min(NOTE_SIZE.min).max(NOTE_SIZE.max),
+  color: colorSchema.optional(),
+  bold: z.boolean().optional(),
+  italic: z.boolean().optional(),
+  align: z.enum(['left', 'right']).optional(),
+});
 
 export const partSchema = z.object({
   id: z.string().min(1).max(64),
@@ -18,6 +42,8 @@ export const partSchema = z.object({
   foldKeep: z.number().int().min(2).max(6).optional(),
   text: z.string().max(20_000),
   colors: z.record(z.string(), z.string().max(32)),
+  moves: z.record(z.string().regex(/^\d{1,4}$/), rowMovesSchema).optional(),
+  notes: z.array(noteSchema).max(NOTE_MAX).optional(),
   progress: z.number().int().min(0).max(9999).optional(),
 });
 
@@ -30,6 +56,7 @@ export const customPartSchema = z.object({
   scale: z.number().min(0.3).max(2.5),
   rot: z.number().min(-180).max(180),
   flip: z.boolean().optional(),
+  color: colorSchema.optional(),
 });
 
 /** 내 기호 */
@@ -40,6 +67,7 @@ export const customSymbolSchema = z.object({
   kind: z.enum(['parts', 'letter']),
   parts: z.array(customPartSchema).max(CUSTOM_PARTS_MAX),
   letter: z.string().trim().max(CUSTOM_LETTER_MAX).optional(),
+  color: colorSchema.optional(),
   desc: z.string().trim().max(CUSTOM_DESC_MAX).optional(),
   consume: z.number().int().min(0).max(9),
   produce: z.number().int().min(0).max(9),

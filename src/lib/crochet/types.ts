@@ -136,6 +136,32 @@ export type FlatDir = 'turn' | 'oneway' | 'round';
 /** 둘레뜨기 한 줄 그리기: 가운데 생략 / 모두 그리기 (보기만 바뀌고 도안 글은 그대로) */
 export type AroundView = 'fold' | 'full';
 
+/** 한 단에서 끌어 옮긴 자리. n · k 가 지금과 다르면(코 수 · 모양이 바뀌면) 원래 자리에 그린다 */
+export interface RowMoves {
+  /** 옮길 때의 코(기호) 수 */
+  n: number;
+  /** 옮길 때의 모양 (moveKind) */
+  k: string;
+  /** 코 순서 · 't' 기둥 · 'p' 빼뜨기 · 'n' 단 번호 → [가로, 세로, 기울기] */
+  s: Record<string, [number, number, number]>;
+}
+
+/** 도식 위에 적은 글자 — 그림에만 있고 도안 글 · 콧수와 상관없다 (notes.ts) */
+export interface ChartNote {
+  id: string;
+  /** 맞춤 기준점의 x · 첫 줄 글자 밑선의 y (도식 좌표) */
+  x: number;
+  y: number;
+  text: string;
+  size: number;
+  /** #rrggbb, 없으면 기본 글자색 */
+  color?: string;
+  bold?: boolean;
+  italic?: boolean;
+  /** 없으면 가운데 */
+  align?: 'left' | 'right';
+}
+
 export interface Part {
   id: string;
   name: string;
@@ -149,8 +175,12 @@ export interface Part {
   /** 둘레뜨기 가운데 생략: 기둥 양옆에 보일 코 수 (2~6, 없으면 3) */
   foldKeep?: number;
   text: string;
-  /** 'r-s' (단 인덱스-코 인덱스) → 실 색상 */
+  /** 'r-s' (단 인덱스-코 인덱스) → 예전에 도식에서 칠한 실 색상. 이제 그리지 않지만 적어 둔 것은 지우지 않는다 */
   colors: Record<string, string>;
+  /** 도식에서 끌어 옮긴 자리 (단 인덱스 → 그 단에서 옮긴 것) — 그림만 바뀐다 (moves.ts) */
+  moves?: Record<string, RowMoves>;
+  /** 도식 위에 적은 글자 */
+  notes?: ChartNote[];
   /** 뜨는 중 모드: 지금 뜨는 단 (parsed.rounds 순서, 0부터). 없으면 첫 단 */
   progress?: number;
 }
@@ -191,6 +221,8 @@ export interface CustomPart {
   rot: number;
   /** 좌우 뒤집기 */
   flip?: boolean;
+  /** 색 (#rrggbb, 없으면 기본 글자색) */
+  color?: string;
 }
 
 /** 내 기호 (조합 기호) */
@@ -204,6 +236,8 @@ export interface CustomSymbol {
   /** 앞에 있는 조각이 아래(먼저 그림) */
   parts: CustomPart[];
   letter?: string;
+  /** 글자로 표시할 때의 색 */
+  color?: string;
   /** 범례에 나오는 설명 */
   desc?: string;
   consume: number;

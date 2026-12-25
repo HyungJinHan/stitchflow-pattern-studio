@@ -26,6 +26,11 @@ import { useChartExport, type ExportKind } from '@/hooks/useChartExport';
 import { useProjectStore } from '@/hooks/useProjectStore';
 import { useShortcutKeys } from '@/hooks/useShortcutKeys';
 import { zoomFit, zoomStep, zoomWheel } from '@/lib/client/zoom';
+import { useMoveTool } from '@/hooks/useMoveTool';
+import { useTextTool } from '@/hooks/useTextTool';
+import { toChart } from '@/components/chart/moveDrag';
+import { TextBar } from './TextBar';
+import { TextInput } from './TextInput';
 import { useEditHistory } from '@/hooks/useEditHistory';
 import { useShowSlip } from '@/hooks/useShowSlip';
 import { useTheme } from '@/hooks/useTheme';
@@ -49,6 +54,7 @@ import type { Part, StitchId } from '@/lib/crochet/types';
 import { useWatermark } from '@/lib/client/watermark';
 import { ChartToolbar } from './ChartToolbar';
 import { KnitBar } from './KnitBar';
+import { MoveBar } from './MoveBar';
 import { clampKnit, knitSummary } from '@/lib/knit';
 import { estimateSize, parseGauge } from '@/lib/crochet/gauge';
 import { Header } from './Header';
@@ -65,6 +71,9 @@ import { LineIcon, YarnIcon } from '@/components/common/LineIcon';
 import { useWakeLock } from '@/hooks/useWakeLock';
 
 /** 작품 화면: 왼쪽 파츠 · 도안 글, 오른쪽 기호 도안 */
+/** 도식 위 글자나 글자를 치는 칸인가 */
+const isNote = (el: EventTarget) => el instanceof Element && !!el.closest('[data-note], textarea');
+
 export function Studio({ projectId }: { projectId: string }) {
   const router = useRouter();
   const store = useProjectStore(projectId);
@@ -74,8 +83,6 @@ export function Studio({ projectId }: { projectId: string }) {
   const t = useTranslations('studio');
   const tp = useTranslations('parts');
   const [tool, setTool] = useState<StitchId | null>(null);
-  const [yarn, setYarn] = useState('#2563eb');
-  const [useYarn, setUseYarn] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const [issueOpen, setIssueOpen] = useState(false);
   const inquiryCount = useInquiryBadge();
@@ -130,7 +137,8 @@ export function Studio({ projectId }: { projectId: string }) {
     setKnitting(on);
     if (on) {
       setTool(null);
-      setUseYarn(false);
+      move.setOn(false);
+      text.setOn(false);
     }
   };
   const setProgress = (n: number) => part && updatePart(part.id, { progress: Math.max(0, Math.min(n, knitTotal)) });
@@ -148,7 +156,33 @@ export function Studio({ projectId }: { projectId: string }) {
       : null;
     return what ? t('settingLabel', { what }) : undefined;
   };
-  const onChartAction = useChartActions(part, history.record, show, useYarn ? yarn : undefined);
+  const move = useMoveTool(part, parsed, layout, history.record);
+  const text = useTextTool(part, history.record, show);
+  /** 위치 옮기기 · 글자 넣기 · 기호 고르기는 한 번에 하나만 — 하나를 켜면 나머지는 끈다 */
+  const setMoving = (on: boolean) => {
+    move.setOn(on);
+    if (on) {
+      setTool(null);
+      text.setOn(false);
+    }
+  };
+  const setWriting = (on: boolean) => {
+    text.setOn(on);
+    if (on) {
+      setTool(null);
+      move.setOn(false);
+    }
+  };
+  /** 누르기 시작한 곳이 도식 글자면 새 글자를 넣지 않는다 (끌어 놓은 뒤 따라오는 클릭) */
+  const fromNote = useRef(false);
+  const pickTool = (s: StitchId | null) => {
+    setTool(s);
+    if (s) {
+      move.setOn(false);
+      text.setOn(false);
+    }
+  };
+  const onChartAction = useChartActions(part, history.record, show);
   const { exporting, exportChart } = useChartExport(svgRef);
 
   const print = usePrint();
@@ -238,7 +272,7 @@ export function Studio({ projectId }: { projectId: string }) {
       }))
     )
       return;
-    history.record(part.id, { shape: p.shape, join: p.join, ...(p.shape === 'flat' ? { flatDir: p.flatDir ?? 'turn' } : {}), text: p.text, colors: {} }, t('presetLabel', { label: p.label }));
+    history.record(part.id, { shape: p.shape, join: p.join, ...(p.shape === 'flat' ? { flatDir: p.flatDir ?? 'turn' } : {}), text: p.text, colors: {}, moves: undefined }, t('presetLabel', { label: p.label }));
   };
 
   const onExport = (kind: ExportKind) => {
@@ -384,12 +418,6 @@ export function Studio({ projectId }: { projectId: string }) {
               </div>
             )}
             <ChartToolbar
-              useYarn={useYarn}
-              onUseYarn={setUseYarn}
-              yarn={yarn}
-              onYarn={setYarn}
-              hasColors={Object.keys(part.colors).length > 0}
-              onClearColors={() => history.record(part.id, { colors: {} })}
               showSlip={showSlip}
               onShowSlip={setShowSlip}
               zoom={zoom}
@@ -400,25 +428,46 @@ export function Studio({ projectId }: { projectId: string }) {
               awake={awake}
               canKnit={knitTotal > 0}
               onKnit={setKnit}
+              moving={move.on}
+              onMoving={setMoving}
+              writing={text.on}
+              onWriting={setWriting}
             />
 
-            <div className={styles.canvasBody} data-knitting={knitting || undefined}>
-              <SymbolPalette tool={tool} onToolChange={setTool} used={usedSyms} custom={customSymbols} />
+            <div className={styles.canvasBody} data-knitting={knitting || undefined} data-moving={move.on || text.on || undefined}>
+              <SymbolPalette tool={tool} onToolChange={pickTool} used={usedSyms} custom={customSymbols} layout={layout} />
               <div className={styles.stageBox}>
-                <div className={styles.stage} ref={stageRef}>
+                {move.on && <MoveBar move={move} />}
+                {text.on && <TextBar text={text} />}
+                <div
+                  className={styles.stage}
+                  ref={stageRef}
+                  data-writing={text.on || undefined}
+                  onPointerDownCapture={text.on ? (e) => (fromNote.current = isNote(e.target)) : undefined}
+                  onClick={
+                    text.on
+                      ? (e) => {
+                          if (fromNote.current || isNote(e.target) || !svgRef.current) return;
+                          const at = toChart(svgRef.current, e);
+                          if (at) text.press(at);
+                        }
+                      : undefined
+                  }
+                >
                   <ChartCanvas
                     ref={svgRef}
                     layout={layout}
-                    colors={part.colors}
                     tool={knitting ? null : tool}
                     zoom={zoom}
-                    onAction={onChartAction}
+                    onAction={(a) => (a.type === 'move' ? move.onMove(a) : onChartAction(a))}
+                    move={move.tool}
+                    text={text.tool}
                     showSlip={showSlip}
                     highlight={knitting ? null : focusRound}
-                    paint={useYarn && !knitting ? yarn : null}
                     interactive={!knitting}
                     knit={knitting ? knitCur : null}
                   />
+                  {text.editing && <TextInput note={text.editing} svgRef={svgRef} stageRef={stageRef} onType={text.type} onFinish={text.finish} />}
                 </div>
                 {knitting && knitTotal > 0 && (
                   <KnitBar

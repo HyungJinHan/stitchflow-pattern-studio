@@ -154,37 +154,6 @@
   stroke: none;
 }
 
-/* 칠하기 모드 — 붓 커서 */
-.paintMode .slot {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ctext y='20' font-size='20'%3E%F0%9F%96%8C%3C/text%3E%3C/svg%3E") 2 22, crosshair;
-}
-/* 칠하기 모드 — 단 번호를 누르면 그 단 전체 */
-.labelPaint {
-  cursor: pointer;
-}
-.labelPaint circle {
-  fill: transparent;
-  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
-  stroke-width: 1;
-  stroke-dasharray: 2 2;
-}
-.labelPaint:hover circle {
-  fill: color-mix(in srgb, var(--accent) 18%, transparent);
-  stroke: var(--accent);
-  stroke-dasharray: none;
-}
-.labelPaint .label {
-  fill: var(--accent);
-}
-.paintMode {
-  touch-action: pan-x pan-y;
-  user-select: none;
-}
-/* 칠하기 모드에서는 코 사이 끼워넣기(+) 자리가 쓰이지 않는다 — 가리고 누르지도 않게 */
-.paintMode .insert {
-  display: none;
-}
-
 /* 둘레뜨기 가운데 생략: 물결 상자 */
 .fold rect {
   fill: color-mix(in srgb, var(--new) 6%, transparent);
@@ -282,4 +251,91 @@
 .knitting .magicRing,
 .knitting .seam {
   opacity: 0.35;
+}
+
+/* 위치 옮기기 모드 — 코 · 기둥 · 빼뜨기 · 단 번호를 끈다. 코 밖을 밀면 화면이 넘어간다
+   (이름에 hit 이 든 것은 파일로 내려받을 때 빠진다) */
+.moveMode {
+  user-select: none;
+}
+.moveMode .slot,
+.moveMode .grab {
+  cursor: grab;
+  touch-action: none;
+}
+.moveMode .grab:hover .hit {
+  fill: color-mix(in srgb, var(--accent) 18%, transparent);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+.moveMode .newRound {
+  pointer-events: none;
+}
+.hitLayer {
+  pointer-events: none;
+}
+.hitMain {
+  fill: color-mix(in srgb, var(--accent) 16%, transparent);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+.hitNear {
+  fill: color-mix(in srgb, var(--accent) 9%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 40%, transparent);
+  stroke-width: 0.8;
+}
+.hitGuide {
+  stroke: var(--warn, #f59e0b);
+  stroke-width: 0.9;
+  stroke-dasharray: 5 4;
+}
+.hitTurn {
+  cursor: grab;
+  touch-action: none;
+}
+.hitTurn line {
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+.hitTurn circle:not(.hit) {
+  fill: var(--accent);
+  stroke: var(--svg-bg, #fff);
+  stroke-width: 1;
+}
+
+/* 글자 넣기 — 도식 위 자유 글자 */
+.note {
+  fill: var(--ink);
+  white-space: pre;
+}
+.textMode {
+  cursor: text;
+  user-select: none;
+}
+.textMode .slot {
+  pointer-events: none;
+}
+/* 도식 바로 위에 제목을 적기 쉽게, 쓰지 않는 「+ 새 단 추가」는 잠깐 숨긴다 */
+.textMode .newRound {
+  display: none;
+}
+.textMode .note {
+  cursor: move;
+  touch-action: none;
+}
+.hitBox {
+  fill: transparent;
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+.hitSize {
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.hitSize circle:not(.hit) {
+  fill: var(--accent);
+  stroke: var(--svg-bg, #fff);
+  stroke-width: 1;
 }

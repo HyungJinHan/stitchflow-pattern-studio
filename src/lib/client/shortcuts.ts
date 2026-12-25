@@ -55,8 +55,6 @@ export const MOUSE_HINTS: { what: string; keys?: string[]; macKeys?: string[]; h
   { what: '기호를 끌어 바깥 점선에 놓기', how: '새 단을 만듭니다' },
   { what: '휠 버튼을 누른 채 끌기', how: '도식을 잡고 옮깁니다' },
   { what: '휠 버튼이 없으면', keys: ['Space', '끌기'], how: '스페이스를 누른 채 끌어 도식을 옮깁니다' },
-  { what: '칠하기 모드에서', keys: ['Alt', '클릭'], macKeys: ['⌥', '클릭'], how: '같은 기호를 모두 칠합니다' },
-  { what: '칠하기 모드에서', keys: ['Shift', '클릭'], macKeys: ['⇧', '클릭'], how: '앞에 누른 코부터 여기까지 칠합니다' },
 ];
 
 export function isMac(platform: string): boolean {
