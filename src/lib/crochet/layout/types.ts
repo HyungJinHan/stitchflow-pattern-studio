@@ -1,4 +1,4 @@
-import type { AroundView, FlatDir, JoinMode, LoopMod, Shape, StitchId } from '../types';
+import type { AroundView, ChartNote, FlatDir, JoinMode, LoopMod, Shape, StitchId } from '../types';
 
 // 도식 배치 결과 · 옵션 타입
 
@@ -16,6 +16,8 @@ export interface PlacedStitch {
   spread: number;
   /** 기둥포함 단의 첫 코 — 기둥 사슬 수만큼 세로 사슬로 그린다 */
   standing?: number;
+  /** 기둥이 든 내 기호: 그 안의 기둥 사슬을 12시 이음선에 곧게 세울 자리 · 각도 (이 코 기준 좌표) */
+  post?: { x: number; y: number; rot: number };
   /** 기둥과 같은 자리에 뜬 코 (늘리기 단의 기둥포함) */
   same?: boolean;
 }
@@ -76,9 +78,12 @@ export interface ChartLayout {
   rounds: RoundLayout[];
   /** 이음선 꺾은선 (SVG polyline points) — 단마다 기둥 사슬 자리를 잇는다 */
   seam: { points: string } | null;
-  newRound: { path: string; x: number; y: number };
+  newRound: { path: string; x: number; y: number; /** 끌어 올린 맨 윗단에 비켜서는 만큼 (평면) */ dy?: number };
   /** 둘레뜨기(펼친 그림): 도식 x → 단 시작 자리 셈에 쓴다 (한 바퀴 너비 · 자리 칸 수 · 시작 줄의 기본 자리) */
   around?: AroundInfo;
+  /** 도식 위에 적은 글자 · 글자를 빼고 잰 도식 범위 (줄 맞춤의 가운데) */
+  notes?: ChartNote[];
+  frame?: [number, number, number, number];
   /** 둘레뜨기 가운데 생략: 접은 자리(물결)와 그 자리를 그릴 단 띠 */
   fold?: { gaps: FoldGap[]; bands: { y0: number; y1: number }[] };
 }
@@ -106,7 +111,7 @@ export interface LayoutOptions {
   join: JoinMode;
   /** 평면 뜨는 방향 (없으면 왕복) */
   flatDir?: FlatDir;
-  /** 둘레뜨기 한 줄 그리기 · 기둥 양옆 코 수 · 실 색 (색 칠한 코는 접지 않는다) */
+  /** 둘레뜨기 한 줄 그리기 · 기둥 양옆 코 수 · 코 표시 (표시가 다른 코는 접지 않는다) */
   aroundView?: AroundView;
   foldKeep?: number;
   colors?: Record<string, string>;

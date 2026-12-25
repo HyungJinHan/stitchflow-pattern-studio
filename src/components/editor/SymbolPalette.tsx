@@ -5,6 +5,8 @@ import { StitchGlyph } from '@/components/chart/StitchGlyph';
 import { patternTextFocused, requestInsertStitch } from '@/lib/client/patternInsert';
 import { ALL_SYMS, STITCHES, STITCH_GROUPS, aliasesOf, glyphHeight } from '@/lib/crochet/stitches';
 import { blankCustom, categoryName, newCustomId } from '@/lib/crochet/custom';
+import type { ChartLayout } from '@/lib/crochet/layout';
+import { drawnHeight } from '@/lib/crochet/placement';
 import type { CustomSymbol, StitchId } from '@/lib/crochet/types';
 import { useConfirm } from '@/components/ui/confirm';
 import { CustomSymbolDialog } from './CustomSymbolDialog';
@@ -36,6 +38,8 @@ interface Props {
   /** 팔레트 맨 아래 안내 한 줄 */
   note?: string;
   custom?: PaletteCustom;
+  /** 지금 도식 — 기호 고치기 칸을 실제 길이대로 보여 준다 */
+  layout?: ChartLayout | null;
 }
 
 const OPEN_KEY = 'stitchflow:paletteOpen';
@@ -72,7 +76,7 @@ function matches(sym: StitchId, q: string): boolean {
  *  - 좁은 화면(휴대폰)은 이모지 키보드처럼 위에 분류 탭, 아래에 고른 분류의 기호 한 줄 (12-14 형진님 권장안)
  *  - 내 기호 (목업 16): 직접 만든 분류 → 내 기호 → 앱 분류(골라 둔 내 기호는 끝에) 순, 내 기호는 ★ · 우클릭 메뉴, 맨 위 찾기 칸
  */
-export function SymbolPalette({ tool, onToolChange, used = [], only, note, custom }: Props) {
+export function SymbolPalette({ tool, onToolChange, used = [], only, note, custom, layout }: Props) {
   const t = useTranslations('editor');
   const ts = useTranslations('symbol');
   const confirm = useConfirm();
@@ -293,6 +297,7 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
           initial={dialog.symbol}
           editing={dialog.editing}
           library={library}
+          drawnH={drawnHeight(layout, dialog.symbol.id)}
           usedIn={custom.usage[dialog.symbol.id]?.length ?? 0}
           onClose={() => setDialog(null)}
           onSave={custom.save}

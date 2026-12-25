@@ -18,7 +18,7 @@
 | 문서 | 내용 |
 | --- | --- |
 | [할 수 있는 일](docs/user/01-features.md) | 앱으로 할 수 있는 일 한눈에 보기 |
-| [화면 둘러보기](docs/user/02-screens.md) | 작품 목록 · 콧수 검사 · 넣기 · 실 색 · 작성법 화면 |
+| [화면 둘러보기](docs/user/02-screens.md) | 작품 목록 · 콧수 검사 · 넣기 · 작성법 화면 |
 | [서술형 도안 쓰는 법](docs/user/03-writing.md) | 서술형 도안 문법과 예시 |
 | [휴대폰에서](docs/user/04-mobile.md) | 휴대폰 탭 화면 |
 

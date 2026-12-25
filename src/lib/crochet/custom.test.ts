@@ -111,3 +111,12 @@ describe('맞춤 (목업 18)', () => {
     expect(snapGuides(dc, 4, -5)).toMatchObject({ x: 4, y: -5, gx: false, gy: false });
   });
 });
+
+describe('기호 색', () => {
+  const base = { id: 'u_color1', name: '색기호', short: '색기호', kind: 'parts', parts: [{ sym: 'dc', x: 0, y: 0, scale: 1, rot: 0, color: '#dc2626' }], consume: 1, produce: 1, height: 3, group: '' };
+  it('조각마다, 글자 기호는 통째로 색을 저장한다', () => {
+    expect(customSymbolSchema.parse(base).parts[0].color).toBe('#dc2626');
+    expect(customSymbolSchema.parse({ ...base, kind: 'letter', letter: '가', parts: [], color: '#2563eb' }).color).toBe('#2563eb');
+    expect(customSymbolSchema.safeParse({ ...base, color: 'red' }).success).toBe(false);
+  });
+});

@@ -3,8 +3,11 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { fromAtX, nearestStop, seamXAt, type ChartLayout } from '@/lib/crochet/layout';
 import { STITCHES } from '@/lib/crochet/stitches';
+import type { Move, MoveKey, MoveMode } from '@/lib/crochet/moves';
 import type { StitchId } from '@/lib/crochet/types';
 import { StitchGlyph } from './StitchGlyph';
+import { MoveOverlay, useMoveDrag } from './moveDrag';
+import { NoteLayer, type TextTool } from './NoteLayer';
 import { knitState } from '@/lib/knit';
 import styles from './ChartCanvas.module.css';
 import { useTranslations } from 'next-intl';
@@ -15,21 +18,36 @@ export type ChartAction =
   | { type: 'click'; r: number; s: number; range?: boolean }
   | { type: 'insert'; r: number; after: number; sym: StitchId; range?: boolean }
   | { type: 'delete'; r: number; s: number; range?: boolean }
-  /** 칠하기 모드 — 여러 코를 한 번에 칠하거나(erase=false) 지운다 (끌어서 칠하기 · 단 번호 누르기) */
-  | { type: 'paint'; keys: string[]; erase: boolean; what?: string }
   | { type: 'addRound'; sym: StitchId }
   /** 둘레뜨기(펼친 그림): 그 단(원문 줄)의 시작 자리를 옮긴다. from=null 이면 시작 줄의 기본 자리로 */
   | { type: 'seam'; line: number; number: string; from: number | null }
   /** 둘레뜨기: 빼뜨기로 옮긴 단의 기둥을 끌어 «빼뜨기 N코로 이동» 의 N 을 바꾸기 (0 이면 지움) */
   | { type: 'seamMove'; line: number; number: string; by: number }
+  /** 위치 옮기기 모드: 한 단에서 끌거나 돌린 만큼 (글은 그대로, 그림의 자리만) */
+  | { type: 'move'; r: number; deltas: Record<MoveKey, Move> }
   /** 둘레뜨기 가운데 생략의 물결을 눌러 「모두 그리기」로 펼치기 */
   | { type: 'unfold' };
+
+/** 위치 옮기기에서 고른 것 (단 순번 · 코 순서나 기둥 't' · 빼뜨기 'p' · 단 번호 'n') */
+export interface MoveTarget {
+  r: number;
+  key: MoveKey;
+}
+
+export interface MoveTool {
+  mode: MoveMode;
+  /** 「옆 코도 같이」에서 양옆으로 따라오는 코 수 */
+  width: number;
+  /** 처음 코와 끝 코가 이어진 단인가 (원형 · 타원 · 사각의 빼뜨기 마무리) */
+  closed: boolean;
+  selected: MoveTarget | null;
+  onSelect: (t: MoveTarget | null) => void;
+}
 
 export const DRAG_MIME = 'application/x-stitchflow-symbol';
 
 interface Props {
   layout: ChartLayout;
-  colors: Record<string, string>;
   interactive?: boolean;
   /** 팔레트에서 고른 도구 (터치 기기용 탭-적용) */
   tool?: StitchId | null;
@@ -41,8 +59,10 @@ interface Props {
   highlight?: number | null;
   /** 뜨는 중 모드: 지금 단 (parsed.rounds 순서). 지금 단은 파랗게, 다 뜬 단은 옅게, 남은 단은 아주 옅게 */
   knit?: number | null;
-  /** 칠하기 모드의 색 (실 색상 켬 · 기호 안 고름) — 코를 누르거나 끌면 색만, 단 번호를 누르면 그 단 전체 */
-  paint?: string | null;
+  /** 위치 옮기기 모드 — 켜져 있으면 코를 눌러도 기호가 바뀌지 않고 자리만 옮긴다 */
+  move?: MoveTool | null;
+  /** 글자 넣기 모드 — 켜져 있으면 코는 눌리지 않고 글자만 넣고 고친다 */
+  text?: TextTool | null;
 }
 
 function readDrag(e: React.DragEvent): StitchId | null {
@@ -52,66 +72,14 @@ function readDrag(e: React.DragEvent): StitchId | null {
 
 /** 기호 도안 SVG. interactive=false 면 인쇄/미리보기용 정적 렌더. */
 export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas(
-  { layout, colors, interactive = true, tool = null, zoom = 1, onAction, showSlip = true, highlight = null, paint = null, knit = null },
+  { layout, interactive = true, tool = null, zoom = 1, onAction, showSlip = true, highlight = null, knit = null, move = null, text = null },
   ref,
 ) {
   const t = useTranslations('chart');
   const [over, setOver] = useState<string | null>(null);
-  const painting = !!paint && !tool && interactive;
-  // 끌어서 칠하기 — 누르는 동안 지나간 코를 모았다가 손을 떼면 한 번에 (되돌리기도 한 번)
-  const [stroke, setStroke] = useState<{ keys: string[]; erase: boolean } | null>(null);
-  const strokeRef = useRef(stroke);
-  strokeRef.current = stroke;
-  useEffect(() => {
-    if (!stroke) return;
-    const end = () => {
-      const st = strokeRef.current;
-      setStroke(null);
-      if (st && st.keys.length) onAction?.({ type: 'paint', keys: st.keys, erase: st.erase });
-    };
-    window.addEventListener('pointerup', end);
-    return () => window.removeEventListener('pointerup', end);
-    // 누르기 시작할 때 한 번만 건다
-  }, [stroke !== null]);
-  const colorOf = (key: string) => {
-    if (stroke?.keys.includes(key)) return stroke.erase ? undefined : (paint ?? undefined);
-    return colors[key];
-  };
-  /** Shift+클릭 범위의 시작 코 — 마지막으로 그냥 누른 코 */
-  const anchorRef = useRef<string | null>(null);
-  /** 키를 누른 채 클릭: Alt(⌥) = 같은 기호 모두 · Shift = 마지막으로 누른 코부터 여기까지. 처리했으면 true */
-  const paintWithKeys = (e: React.PointerEvent, r: number, s: number): boolean => {
-    if (!paint || (!e.altKey && !e.shiftKey)) return false;
-    const all = layout.rounds.flatMap((rd) => rd.stitches);
-    const st = all.find((x) => x.r === r && x.s === s);
-    if (!st) return false;
-    const keyOf = (x: { r: number; s: number }) => `${x.r}-${x.s}`;
-    let keys: string[];
-    let what: string;
-    if (e.altKey) {
-      keys = all.filter((x) => x.sym === st.sym).map(keyOf);
-      what = t('allOf', { name: STITCHES[st.sym].name });
-    } else {
-      const from = all.findIndex((x) => keyOf(x) === anchorRef.current);
-      if (from < 0) return false; // 시작 코가 없으면 그냥 한 코 칠하기
-      const to = all.indexOf(st);
-      keys = all.slice(Math.min(from, to), Math.max(from, to) + 1).map(keyOf);
-      what = '';
-    }
-    const erase = keys.every((k) => colors[k] === paint);
-    onAction?.({ type: 'paint', keys, erase, ...(what ? { what } : {}) });
-    return true;
-  };
-  const paintRound = (r: number) => {
-    const round = layout.rounds.find((x) => x.r === r);
-    if (!round || !paint) return;
-    const keys = round.stitches.map((st) => `${st.r}-${st.s}`);
-    const erase = keys.every((k) => colors[k] === paint);
-    onAction?.({ type: 'paint', keys, erase, what: t('roundWhat', { n: round.number }) });
-  };
   // 둘레뜨기: 기둥(이음선)을 끌어 그 단의 시작 자리를 옮긴다 — 놓을 때 한 번만 글을 고친다
   const around = layout.around;
-  const canSeam = interactive && !!around && !!onAction && !tool && !painting;
+  const canSeam = interactive && !!around && !!onAction && !tool && !move && !text;
   const [seamDrag, setSeamDrag] = useState<{ line: number; number: string; from: number; now: number; prev?: number; stops?: number[] } | null>(null);
   const seamRef = useRef(seamDrag);
   seamRef.current = seamDrag;
@@ -149,8 +117,21 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
   const seamGhostX = (from: number) => (around ? seamXAt(from, around) : null);
   /** 오른쪽 끝(1코째) 미리 보기 선: 한 바퀴 오른쪽 끝 바깥 */
   const seamEdgeX = around ? (around.edges && !Number.isNaN(around.edges[0]) ? around.edges[0] : around.width) + 10 : 0;
-  const canUnfold = interactive && !!onAction && !tool && !painting;
-  const [vx, vy, vw, vh] = layout.viewBox;
+  const moving = interactive && !!move;
+  const writing = interactive && !!text;
+  const dragger = useMoveDrag(layout, moving ? move : null, onAction);
+  const { drag, shift } = dragger;
+  /** 이 단 · 이것이 지금 끄는 것과 함께 움직이는 만큼을 더한 자리 */
+  const place = (r: number, key: MoveKey, c: { x: number; y: number; rot?: number }) => {
+    const [dx, dy, dr] = shift(r, key);
+    return `translate(${(c.x + dx).toFixed(2)},${(c.y + dy).toFixed(2)}) rotate(${((c.rot ?? 0) + dr).toFixed(1)})`;
+  };
+  const grab = (r: number, key: MoveKey, c: { x: number; y: number }) => (moving ? { onPointerDown: (e: React.PointerEvent<SVGElement>) => dragger.start(e, r, key, c) } : {});
+  const canUnfold = interactive && !!onAction && !tool && !move && !text;
+  // 글자를 치는 동안에는 종이를 넓히지 않는다 (칠 때마다 도식이 밀리지 않게)
+  const paper = useRef(layout.viewBox);
+  if (!text?.editing) paper.current = layout.viewBox;
+  const [vx, vy, vw, vh] = paper.current;
   // 강조할 단 — 접어 그린 범위 단이면 그 범위 안의 단도 같은 단으로
   const focused = highlight == null ? null : layout.rounds.find((rd) => rd.r <= highlight && highlight <= (rd.last?.r ?? rd.r));
   const dropProps = (key: string, onDrop: (sym: StitchId) => void) =>
@@ -174,7 +155,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
   return (
     <svg
       ref={ref}
-      className={`${styles.svg} ${interactive ? styles.interactive : ''} ${tool ? styles.toolMode : ''} ${painting ? styles.paintMode : ''} ${knit != null ? styles.knitting : ''}`}
+      className={`${styles.svg} ${interactive ? styles.interactive : ''} ${tool ? styles.toolMode : ''} ${knit != null ? styles.knitting : ''} ${moving ? styles.moveMode : ''} ${writing ? styles.textMode : ''}`}
       viewBox={`${vx} ${vy} ${vw} ${vh}`}
       width={vw * zoom}
       height={vh * zoom}
@@ -182,6 +163,7 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
       role="img"
       aria-label={t('label')}
       onPointerMove={seamDrag ? onSeamMove : undefined}
+      onPointerDown={moving ? (e) => e.target === e.currentTarget && move?.onSelect(null) : undefined}
     >
       <g className={styles.guides}>
         {layout.rounds.map((r) => (
@@ -269,14 +251,15 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
         <g key={`r${round.r}`} className={ks ? styles[`knit_${ks}`] : undefined} data-knit={ks ?? undefined}>
           {/* 단 앞 빼뜨기로 자리 옮기기: 이전 단 코 머리의 빼뜨기(●) */}
           {round.moves?.map((c, i) => (
-            <g key={`mv${i}`} transform={`translate(${c.x.toFixed(2)},${c.y.toFixed(2)})`} className={styles.move}>
+            <g key={`mv${i}`} transform={place(round.r, 't', { x: c.x, y: c.y })} className={styles.move}>
               <StitchGlyph sym="sl" />
             </g>
           ))}
           {/* 단 시작 기둥 사슬 */}
-          <g className={styles.turning}>
+          <g className={`${styles.turning} ${moving ? styles.grab : ''}`} {...(round.turning[0] ? grab(round.r, 't', round.turning[0]) : {})} data-tip={moving ? t('moveTurning', { n: num }) : undefined}>
             {round.turning.map((c, i) => (
-              <g key={i} transform={`translate(${c.x.toFixed(2)},${c.y.toFixed(2)}) rotate(${c.rot.toFixed(1)})`}>
+              <g key={i} transform={place(round.r, 't', c)}>
+                {moving && <circle className={styles.hit} r={7} />}
                 <StitchGlyph sym="ch" color="var(--seam)" />
               </g>
             ))}
@@ -289,29 +272,23 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
               <g
                 key={key}
                 className={`${styles.slot} ${over === `s${key}` ? styles.over : ''}`}
-                transform={`translate(${st.x.toFixed(2)},${st.y.toFixed(2)}) rotate(${st.rot.toFixed(1)})`}
+                transform={place(st.r, String(st.s), st)}
                 data-tip={
                   interactive
                     ? `${num}단 ${st.s + 1}번째: ${st.standing ? `기둥 사슬 ${st.standing}코 (${STITCHES[st.sym].name} 1코로 셈)` : st.same ? `${STITCHES[st.sym].name} (${st.s === 1 && round.stitches[0]?.standing ? '기둥' : '앞 코'}과 같은 자리)` : STITCHES[st.sym].name}`
                     : undefined
                 }
-                onClick={interactive && !painting ? () => (tool ? onAction?.({ type: 'drop', r: st.r, s: st.s, sym: tool, range }) : onAction?.({ type: 'click', r: st.r, s: st.s, range })) : undefined}
+                onClick={interactive && !moving && !writing ? () => (tool ? onAction?.({ type: 'drop', r: st.r, s: st.s, sym: tool, range }) : onAction?.({ type: 'click', r: st.r, s: st.s, range })) : undefined}
                 onPointerDown={
-                  painting
-                    ? (e) => {
-                        if (e.button !== 0) return;
-                        e.preventDefault();
-                        if (paintWithKeys(e, st.r, st.s)) return;
-                        anchorRef.current = key;
-                        setStroke({ keys: [key], erase: colors[key] === paint });
-                      }
+                  moving
+                    ? (e) => dragger.start(e, st.r, String(st.s), st)
                     : undefined
                 }
-                onPointerEnter={painting && stroke ? () => !stroke.keys.includes(key) && setStroke({ ...stroke, keys: [...stroke.keys, key] }) : undefined}
                 onContextMenu={
                   interactive
                     ? (e) => {
                         e.preventDefault();
+                        if (moving) return;
                         onAction?.({ type: 'delete', r: st.r, s: st.s, range });
                       }
                     : undefined
@@ -319,15 +296,16 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
                 {...dropProps(`s${key}`, (sym) => onAction?.({ type: 'drop', r: st.r, s: st.s, sym, range }))}
               >
                 {interactive && <circle className={styles.hit} r={Math.max(8, Math.min(13, st.h / 2 + 2))} />}
-                <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} color={ks === 'cur' ? 'var(--accent)' : (colorOf(key) ?? 'var(--ink)')} />
+                <StitchGlyph sym={st.sym} h={st.h} spread={st.spread} loop={st.loop} standing={st.standing} post={st.post} color={ks === 'cur' ? 'var(--accent)' : 'var(--ink)'} />
               </g>
             );
           })}
 
           {/* 단 끝 빼뜨기 */}
           {showSlip && round.slip && (
-            <g className={styles.slip}>
+            <g className={`${styles.slip} ${moving ? styles.grab : ''}`} transform={moving ? shiftOf(shift(round.r, 'p')) : undefined} {...grab(round.r, 'p', round.slip)} data-tip={moving ? t('moveSlip', { n: num }) : undefined}>
               <ellipse cx={round.slip.x} cy={round.slip.y} rx={3.2} ry={3.2} />
+              {moving && <circle className={styles.hit} cx={round.slip.x} cy={round.slip.y} r={6} />}
             </g>
           )}
 
@@ -343,14 +321,12 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
             </g>
           )}
 
-          {painting ? (
-            // 칠하기 모드 — 단 번호를 누르면 그 단 전체를 칠한다 (모두 이 색이면 지운다)
-            <PaintLabel label={round.label} number={num} onClick={() => paintRound(round.r)} />
-          ) : (
+          <g className={moving ? styles.grab : undefined} transform={moving ? shiftOf(shift(round.r, 'n')) : undefined} {...grab(round.r, 'n', round.label)} data-tip={moving ? t('moveLabel', { n: num }) : undefined}>
+            {moving && <circle className={styles.hit} cx={labelCenter(round.label)} cy={round.label.y - 3.5} r={Math.max(8, textWidth(round.label.text, 10) / 2 + 1)} />}
             <text className={styles.label} x={round.label.x} y={round.label.y} textAnchor={round.label.anchor}>
               {round.label.text}
             </text>
-          )}
+          </g>
 
           {/* 둘레뜨기: 기둥(단 시작 자리) 끌어 옮기기 · 단별로 정한 자리 되돌리기 */}
           {canSeam && round.seamHandle && (() => {
@@ -431,6 +407,8 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
 
           {/* 코 사이 끼워넣기 */}
           {interactive &&
+            !moving &&
+            !writing &&
             round.inserts.map((ins) => {
               const key = `i${ins.r}-${ins.after}`;
               return (
@@ -450,9 +428,14 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
         );
       })}
 
+      {!!layout.notes && <NoteLayer layout={layout} tool={writing ? text : null} />}
+
+      {moving && move && <MoveOverlay layout={layout} move={move} drag={drag} shift={shift} onRotate={dragger.rotate} />}
+
       {interactive && (
         <g
           className={`${styles.newRound} ${over === 'new' ? styles.over : ''}`}
+          transform={layout.newRound.dy ? `translate(0,${layout.newRound.dy})` : undefined}
           onClick={tool ? () => onAction?.({ type: 'addRound', sym: tool }) : undefined}
           {...dropProps('new', (sym) => onAction?.({ type: 'addRound', sym }))}
         >
@@ -466,52 +449,17 @@ export const ChartCanvas = forwardRef<SVGSVGElement, Props>(function ChartCanvas
   );
 });
 
+const shiftOf = ([dx, dy]: Move) => (dx || dy ? `translate(${dx.toFixed(2)},${dy.toFixed(2)})` : undefined);
+
+/** 단 번호 글자의 가운데 x */
+function labelCenter(label: { x: number; text: string; anchor: 'start' | 'middle' | 'end' }): number {
+  const half = textWidth(label.text, 10) / 2;
+  return label.anchor === 'start' ? label.x + half : label.anchor === 'end' ? label.x - half : label.x;
+}
+
 /** SVG 글자 너비 어림 — 한글은 글자 크기만큼, 나머지는 그 0.6배 */
 function textWidth(text: string, size: number): number {
   let w = 0;
   for (const ch of text) w += /[\u3131-\uD79D]/.test(ch) ? size * 0.92 : size * 0.6;
   return w;
-}
-
-/** 칠하기 모드의 단 번호 — 동그라미와 숫자를 같은 점을 가운데로 그린다.
- *  원래 글자는 끝(end)이나 시작(start)에 맞춰 놓여서, 그 점을 그대로 쓰면 동그라미가 숫자 옆으로 밀린다.
- *  평면 도식의 화살표(→ ←)는 숫자 바깥에 따로 그린다. */
-const DIGIT_W = 6; // 10px 굵은 숫자 한 자 너비(대략)
-const ARROW_GAP = 13; // 화살표와 숫자 사이(화살표 너비 포함)
-function PaintLabel({
-  label,
-  number,
-  onClick,
-}: {
-  label: { x: number; y: number; text: string; anchor: 'start' | 'middle' | 'end' };
-  number: string;
-  onClick: () => void;
-}) {
-  const t = useTranslations('chart');
-  const num = number;
-  const half = (num.length * DIGIT_W) / 2;
-  const arrowRight = label.text.endsWith('→');
-  const arrowLeft = label.text.startsWith('←');
-  let cx = label.x;
-  if (label.anchor === 'end') cx = label.x - (arrowRight ? ARROW_GAP : 0) - half;
-  else if (label.anchor === 'start') cx = label.x + (arrowLeft ? ARROW_GAP : 0) + half;
-  const cy = label.y - 3.5;
-  return (
-    <g className={styles.labelPaint} onClick={onClick} data-tip={t('paintRound', { n: number })}>
-      <circle cx={cx} cy={cy} r={Math.max(9, half + 4)} />
-      <text className={styles.label} x={cx} y={label.y} textAnchor="middle">
-        {num}
-      </text>
-      {arrowRight && (
-        <text className={styles.label} x={label.x} y={label.y} textAnchor="end">
-          →
-        </text>
-      )}
-      {arrowLeft && (
-        <text className={styles.label} x={label.x} y={label.y} textAnchor="start">
-          ←
-        </text>
-      )}
-    </g>
-  );
 }

@@ -1,6 +1,7 @@
 import { STITCHES } from '../stitches';
 import type { AroundView, ParsedPattern } from '../types';
 import { foldAround } from './aroundFold';
+import { rowRoom, widen } from './room';
 import { childSpans, clamp, evenSpans, inheritSpans, SLIP_OFFSET, thicknessFor } from './shared';
 import type { AroundInfo, ChartLayout, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
 
@@ -61,10 +62,14 @@ export function nearestStop(k: number, stops: number[] | undefined, base: number
 export const FOLD_AUTO_COLS = 24;
 export const FOLD_KEEP = { min: 2, max: 6, auto: 3 } as const;
 
+/** 평면(19)보다 넓게: 칸 사이 이음선에 기둥 사슬이 들어간다 */
+const AROUND_GAP = 24;
 export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' | 'foldKeep' | 'colors'> = {}): ChartLayout {
+  return widen((s) => aroundAt(parsed, opts, AROUND_GAP * s));
+}
+
+function aroundAt(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'aroundView' | 'foldKeep' | 'colors'>, colGap: number): ChartLayout {
   const { rounds } = parsed;
-  /** 평면(19)보다 넓게: 칸 사이 이음선에 기둥 사슬이 들어간다 */
-  const colGap = 24;
   const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
   const maxCols = Math.max(foundationN, ...rounds.map((r) => r.tokens.length), 4);
   const W = maxCols * colGap;
@@ -95,7 +100,8 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
     const hidden = r > 0 && rounds[r - 1].line === round.line;
     let lastR = r;
     while (lastR + 1 < rounds.length && rounds[lastR + 1].line === round.line) lastR++;
-    const thick = thicknessFor(tokens, round.turningChains, 'joined');
+    const room = rowRoom(tokens, thicknessFor(tokens, round.turningChains, 'joined'));
+    const thick = room.thick;
     const yTop = yBase - thick;
     const yMid = (yBase + yTop) / 2;
     const moveN = r > 0 && round.moveBy ? clamp(round.moveBy, 1, baseN - 1) : 0;
@@ -143,15 +149,16 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
 
     const stitches: PlacedStitch[] = tokens.map((t, s) => {
       const { a, b } = norm[s];
+      const { h, up } = room.fit(t.sym, thick);
       return {
         r,
         s,
         sym: t.sym,
         loop: t.loop,
         x: xOfV(show((a + b) / 2)),
-        y: yMid,
+        y: yMid - up,
         rot: 0,
-        h: thick - 6,
+        h,
         spread: clamp(Math.abs(b - a) * W * 0.8, 9, 22),
         ...(t.standing ? { standing: Math.max(1, STITCHES[t.sym].height) } : {}),
         ...(t.same ? { same: true } : {}),
@@ -159,7 +166,7 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
     });
 
     // 다음 단이 물려받는 자리: 여백을 빼기 전 v (한 바퀴 기준)
-    const nextParents = childSpans(tokens, norm.map((sp) => ({ a: v0 + sp.a, b: v0 + sp.b })));
+    const nextParents = childSpans(tokens, norm.map((sp) => ({ a: v0 + sp.a, b: v0 + sp.b })), true);
     if (hidden) {
       parents = nextParents;
       return;
@@ -218,8 +225,9 @@ export function layoutAround(parsed: ParsedPattern, opts: Pick<LayoutOptions, 'a
   const view: AroundView = opts.aroundView ?? (maxCols > FOLD_AUTO_COLS ? 'fold' : 'full');
   const keep = clamp(Math.round(opts.foldKeep ?? FOLD_KEEP.auto), FOLD_KEEP.min, FOLD_KEEP.max);
   const full: ChartLayout = {
+    // 간격을 넓히면 단 번호도 바깥으로 밀리므로 그만큼 오른쪽 여백을 더 둔다.
     // 단별로 정한 단이 있으면 단 번호 옆 «↺ 기본 자리로» 단추 자리를 둔다
-    viewBox: [-pad, yNew - 24, W + pad * 2 + (rounds.some((r) => r.from != null) ? 140 : 0), -yNew + 24 + 30],
+    viewBox: [-pad, yNew - 24, W + pad * 2 + Math.max(0, colGap - AROUND_GAP) * 1.3 + (rounds.some((r) => r.from != null) ? 140 : 0), -yNew + 24 + 30],
     magicRing: null,
     foundation,
     rounds: out,

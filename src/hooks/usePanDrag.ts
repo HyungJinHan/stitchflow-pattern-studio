@@ -28,7 +28,7 @@ export function usePanDrag(ref: RefObject<HTMLElement | null>, deps: unknown[]) 
     const down = (e: PointerEvent) => {
       if (!(e.button === 1 || (e.button === 0 && space))) return;
       e.preventDefault();
-      e.stopPropagation(); // 칠하기 등 도식의 누르기 동작보다 먼저
+      e.stopPropagation(); // 끌어 옮기기 등 도식의 누르기 동작보다 먼저
       el.setPointerCapture(e.pointerId);
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false };
       mark();
