@@ -1,4 +1,4 @@
-import { isMemoLine } from './parser';
+import { isMemoLine, SET_BODY_RE } from './parser';
 import type { ParseWarning } from './types';
 import type { PatternReport, RoundStatus } from './validate';
 
@@ -63,6 +63,9 @@ export function lineAt(text: string, pos: number): number {
 
 const ROUND_HEAD_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:(?:단|열|줄)?\s*[-~–]\s*(\d+))?\s*(?:단|열|줄|R|r)?\s*[:：.)]\s*/;
 
+/** 세트 반복의 본문 (끝에 적은 콧수는 빼고 본다) */
+const setBody = (body: string) => SET_BODY_RE.exec(body.replace(/\s*[(（]\s*\d+\s*코\s*[)）]\s*$/, ''));
+
 /**
  * 「+ 다음 단」 — 마지막 단 줄을 본떠 번호만 하나 올린 줄
  *  «6~7단: 한길긴뜨기 59 (60코)» → «8단: 한길긴뜨기 59 (60코)»
@@ -70,10 +73,21 @@ const ROUND_HEAD_RE = /^\s*(?:R|r|라운드\s*)?(\d+)\s*(?:(?:단|열|줄)?\s*[-
  */
 export function nextRoundLine(text: string, roundLines: number[]): string {
   const lastLine = roundLines.at(-1);
-  const src = lastLine ? (text.split('\n')[lastLine - 1] ?? '') : '';
+  const lines = text.split('\n');
+  const src = lastLine ? (lines[lastLine - 1] ?? '') : '';
   const m = ROUND_HEAD_RE.exec(src);
   if (!m) return `${roundLines.length + 1}단: ${src.trim()}`;
   const n = Number(m[2] ?? m[1]) + 1;
-  const body = src.slice(m[0].length).trim();
+  let body = src.slice(m[0].length).trim();
+  // 세트 반복 줄이면 마지막에 되풀이한 단의 글을 본뜬다 («4~30단: 1~3단 반복» → 3단 줄)
+  let offset = n - 1 - Number(m[1]);
+  for (let set = setBody(body), k = 0; set && k < 9; set = setBody(body), k++) {
+    const a = Number(set[1]);
+    const no = a + (offset % (Number(set[2] ?? a) - a + 1));
+    const hit = lines.map((l) => ({ l, h: ROUND_HEAD_RE.exec(l) })).find(({ h }) => h && Number(h[1]) <= no && no <= Number(h[2] ?? h[1]));
+    if (!hit?.h) break;
+    body = hit.l.slice(hit.h[0].length).trim();
+    offset = no - Number(hit.h[1]);
+  }
   return body ? `${n}단: ${body}` : `${n}단: `;
 }

@@ -1,16 +1,17 @@
 import { STITCHES } from '../stitches';
-import type { ParsedPattern } from '../types';
+import { afterBand, bandAt, inFoldedSet, labelRoom } from '../setRepeat';
+import type { AroundView, ParsedPattern } from '../types';
 import { rowRoom, widen } from './room';
 import { childSpans, clamp, evenSpans, inheritSpans, parentNeed, thicknessFor } from './shared';
-import type { ChartLayout, InsertSlot, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
+import type { ChartLayout, InsertSlot, PlacedChain, PlacedStitch, RoundLayout, SetBand, Span } from './types';
 
 // 평면 배치 (왕복 · 편도, 범위 줄 접기)
 
-export function layoutFlat(parsed: ParsedPattern, oneway = false): ChartLayout {
-  return widen((s) => flatAt(parsed, oneway, 19 * s));
+export function layoutFlat(parsed: ParsedPattern, oneway = false, setView?: AroundView): ChartLayout {
+  return widen((s) => flatAt(parsed, oneway, 19 * s, setView));
 }
 
-function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number): ChartLayout {
+function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number, setView?: AroundView): ChartLayout {
   const { rounds } = parsed;
   const foundationN = parsed.start.type === 'chain' ? parsed.start.chains : 0;
   const maxCols = Math.max(foundationN, ...rounds.map((r) => r.tokens.length), 4);
@@ -33,6 +34,7 @@ function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number): ChartLa
   }
 
   const out: RoundLayout[] = [];
+  const sets: SetBand[] = [];
   /**
    * 왕복에서 «N코 남기고 돌아서기» 로 남긴 이전 단 코 자리 — 그 단이 가던 쪽 끝에 남는다.
    * side 가 같은(같은 쪽으로 가는) 뒤 단이 자기 부모 코를 다 뜬 뒤 가까운 것부터 이어서 뜬다.
@@ -42,9 +44,9 @@ function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number): ChartLa
   rounds.forEach((round, r) => {
     const tokens = round.tokens;
     // 범위 줄의 둘째 단부터는 그리지 않는다 (코 자리만 이어 받는다)
-    const hidden = r > 0 && rounds[r - 1].line === round.line;
+    const hidden = !round.set && r > 0 && rounds[r - 1].line === round.line;
     let lastR = r;
-    while (lastR + 1 < rounds.length && rounds[lastR + 1].line === round.line) lastR++;
+    while (!round.set && lastR + 1 < rounds.length && rounds[lastR + 1].line === round.line) lastR++;
     const room = rowRoom(tokens, thicknessFor(tokens, round.turningChains, 'joined'));
     const thick = room.thick;
     const yTop = yBase - thick;
@@ -111,6 +113,15 @@ function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number): ChartLa
       };
     });
 
+    if (inFoldedSet(round, setView)) {
+      parents = childSpans(tokens, spans.map((s) => ({ a: s.a, b: s.b })));
+      const band = bandAt(rounds, r, yBase, W, W + colGap * 0.9 + 14);
+      if (band) {
+        sets.push(band);
+        yBase = afterBand(band);
+      }
+      return;
+    }
     if (hidden) {
       parents = childSpans(tokens, spans.map((s) => ({ a: s.a, b: s.b })));
       return;
@@ -152,12 +163,13 @@ function flatAt(parsed: ParsedPattern, oneway: boolean, colGap: number): ChartLa
 
   const yNew = yBase - 26;
   // 간격을 넓히면 단 번호도 바깥으로 밀리므로 그만큼 여백을 더 둔다
-  const pad = 70 + Math.max(0, colGap - 19) * 0.9;
+  const pad = 70 + Math.max(0, colGap - 19) * 0.9 + labelRoom([...out.map((o) => o.label.text), ...sets.map((b) => `${b.first}~${b.last}`)], 70 - 19 * 0.9 - 14);
   return {
     viewBox: [-pad, yNew - 24, W + pad * 2, -yNew + 24 + 30],
     magicRing: null,
     foundation,
     rounds: out,
+    ...(sets.length ? { sets } : {}),
     seam: null,
     newRound: { path: `M0,${yNew - 12} H${W} V${yNew + 12} H0 Z`, x: W / 2, y: yNew + 4 },
   };

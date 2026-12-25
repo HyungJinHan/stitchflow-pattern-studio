@@ -59,6 +59,12 @@ export function useChartActions(
             show(t('unfolded'));
           }
           break;
+        case 'unfoldSet':
+          if (part) {
+            updatePart(part.id, { setView: 'full' }, t('unfoldLabel'));
+            show(t('unfoldedSet'));
+          }
+          break;
         case 'addRound':
           applyEdit((s) => addRound(s, a.sym), t('editAddRound', { name: STITCHES[a.sym].name }));
           break;

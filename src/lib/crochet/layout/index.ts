@@ -8,7 +8,7 @@ import type { ChartLayout, LayoutOptions } from './types';
 
 export { cornerGroups } from './square';
 export { fromAtX, nearestStop, seamXAt } from './around';
-export type { AroundInfo, ChartLayout, FoldGap, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout } from './types';
+export type { AroundInfo, ChartLayout, FoldGap, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout, SetBand } from './types';
 
 // 도안 기호 배치 계산 (렌더러와 분리된 순수 함수)
 // 파일: round.ts 원형 · 타원 · 사각 / flat.ts 평면 / around.ts 평면 둘레뜨기(펼친 그림) / square.ts 사각 모서리 / shared.ts 공통 구간 계산 / types.ts 결과 타입
@@ -25,6 +25,7 @@ export type { AroundInfo, ChartLayout, FoldGap, InsertSlot, LayoutOptions, Place
 //  4. 평면 왕복뜨기는 홀수 단 ← (기둥 사슬 오른쪽), 짝수 단 → (기둥 사슬 왼쪽).
 //     편도뜨기는 모든 단 ← (단마다 오른쪽에서 새로 시작, 기둥 사슬 오른쪽).
 //     범위 줄(«5~28단»)은 한 단으로 접어 그리고 «5~28» 로 적는다 (문의 #127).
+//     세트 반복(«4~30단: 1~3단 반복»)은 물결 띠 하나로 접는다 (setRepeat.ts, 「모두 그리기」면 단마다 그린다).
 //     둘레뜨기(펼친 그림)는 빙 둘러 뜬 단을 펼친 것: 모든 단 ←, 왼쪽 끝은 오른쪽 끝으로 이어진다.
 //     단 시작(기둥 · 이음선)은 «오른쪽에서 N코째부터» 로 옮기고, 단마다 «2단 (5코째부터):» 로 따로 정할 수 있다 (문의 #127).
 //     한 바퀴가 길면 기둥 양옆만 그리고 모든 단에서 똑같은 가운데는 물결로 접는다 (aroundFold.ts, 보기만 바뀜).
@@ -35,7 +36,7 @@ export type { AroundInfo, ChartLayout, FoldGap, InsertSlot, LayoutOptions, Place
 /** 파츠 설정(모양 · 마무리 · 뜨는 방향)대로 배치한다. 화면 · 출력 · 카드 · 새 작품 미리보기가 같이 쓴다 */
 export function layoutPart(
   parsed: ParsedPattern,
-  part: Pick<LayoutOptions, 'shape' | 'join' | 'flatDir' | 'aroundView' | 'foldKeep'> & Pick<Part, 'moves' | 'notes'>,
+  part: Pick<LayoutOptions, 'shape' | 'join' | 'flatDir' | 'aroundView' | 'foldKeep' | 'setView'> & Pick<Part, 'moves' | 'notes'>,
 ): ChartLayout {
   const { moves } = part;
   const kind = moveKind(part);
@@ -48,11 +49,11 @@ export function layoutPart(
       for (const s of Object.keys(rowMoves(moves, r, counts[r], kind) ?? {})) colors![`${r}-${s}`] = '*';
     });
   }
-  const layout = computeLayout(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir, aroundView: part.aroundView, foldKeep: part.foldKeep, colors });
+  const layout = computeLayout(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir, aroundView: part.aroundView, foldKeep: part.foldKeep, setView: part.setView, colors });
   return applyNotes(moves ? applyMoves(layout, moves, counts, kind) : layout, part.notes, layout.viewBox);
 }
 
 export function computeLayout(parsed: ParsedPattern, opts: LayoutOptions): ChartLayout {
   if (opts.shape !== 'flat') return layoutRound(parsed, opts);
-  return opts.flatDir === 'round' ? layoutAround(parsed, opts) : layoutFlat(parsed, opts.flatDir === 'oneway');
+  return opts.flatDir === 'round' ? layoutAround(parsed, opts) : layoutFlat(parsed, opts.flatDir === 'oneway', opts.setView);
 }
