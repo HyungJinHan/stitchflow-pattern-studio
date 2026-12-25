@@ -922,7 +922,6 @@
     "less": "하나 줄이기",
     "more": "하나 늘리기",
     "usedIn": "이 기호를 작품 {n}개에서 쓰고 있어요. 콧수를 바꾸면 그 작품들의 콧수 확인 결과도 바뀌어요.",
-    "chartSize": "도식 크기",
     "legend": "도안 범례",
     "cancel": "취소",
     "create": "만들기",
@@ -946,9 +945,7 @@
     "notFound": "찾는 기호가 없어요",
     "setupNeeded": "내 기호를 쓰려면 DB 준비가 한 번 필요해요 (0003_custom_symbols.sql)",
     "customTip": "내가 만든 기호 · 우클릭(길게 누르기)으로 고치기",
-    "legendCounts": "{name} · 아래 단 {a}코에 떠서 {b}코",
-    "chartLook": "도식에서 보이는 모양",
-    "chartLookTip": "도식에서는 앱 기호처럼 단 높이에 맞춰 길이만 늘어나요 (양옆은 앱 한길긴뜨기)"
+    "legendCounts": "{name} · 아래 단 {a}코에 떠서 {b}코"
   },
   "autoRounds": {
     "titleInc": "늘림 단 만들기",
