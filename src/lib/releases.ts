@@ -40,6 +40,39 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.23.0',
+    date: '2026-12-27',
+    title: '작품 목록을 쪽으로 나눠 보기',
+    sections: [
+      {
+        kind: 'new',
+        items: [
+          {
+            title: '작품 목록 쪽 번호',
+            text: '작품이 많아지면 한 쪽에 12개씩, 휴대폰에서는 6개씩 나눠 보여요. 아래 번호를 눌러 넘기면 돼요.',
+          },
+          {
+            title: '모든 쪽에서 찾기',
+            text: '찾기와 정렬은 지금 보는 쪽만이 아니라 모든 작품에서 해요.',
+          },
+          {
+            title: '보던 쪽으로 돌아오기',
+            text: '작품을 열었다가 목록으로 돌아와도 보던 쪽과 찾던 말이 그대로예요.',
+          },
+        ],
+      },
+      {
+        kind: 'fix',
+        items: [
+          {
+            title: '문의 목록',
+            text: '예전에 남긴 문의가 목록에서 빠지던 것을 고쳤어요. 최근 문의 20개가 보이고, 진행 중인 문의는 오래됐어도 계속 보여요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.22.1',
     date: '2026-12-26',
     title: '글과 기호 줄 맞추기',
