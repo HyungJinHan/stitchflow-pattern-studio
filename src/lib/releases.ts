@@ -40,6 +40,26 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.22.1',
+    date: '2026-12-26',
+    title: '글과 기호 줄 맞추기',
+    sections: [
+      {
+        kind: 'fix',
+        items: [
+          {
+            title: '뜨는 중 안내 글',
+            text: '「화면 켜 둠」과 「지금 단만 진하게」의 높이가 어긋나 있던 것을 한 줄로 맞췄어요.',
+          },
+          {
+            title: '작성법의 기호 목록',
+            text: '기호가 이름보다 조금 위에 있던 것을 같은 높이로 맞췄어요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.22.0',
     date: '2026-12-25',
     title: '여러 단을 세트로 반복하기',
