@@ -1,7 +1,10 @@
 'use client';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { ChevronDown, Moon, Sun } from 'lucide-react';
-import type { DayNight, ShopTexts, TextItem } from '@/lib/shopSite';
+import { isOwnIcon } from '@/lib/shopIcons';
+import type { DayNight, MakeItem, ShopTexts, TextItem } from '@/lib/shopSite';
+import { ShopIcon } from '../ShopIcon';
+import { IconDialog } from './IconDialog';
 import styles from './admin.module.css';
 
 function Field({ label, value, onChange, rows, hint, max = 300, optional, icon }: { label: string; value: string; onChange: (v: string) => void; rows?: number; hint?: string; max?: number; optional?: boolean; icon?: React.ReactNode }) {
@@ -39,6 +42,40 @@ function Items({ items, onChange }: { items: TextItem[]; onChange: (v: TextItem[
   ));
 }
 
+/** 만드는 것 여섯 칸 — 이름 · 설명과 아이콘 */
+function MakeItems({ items, onChange }: { items: MakeItem[]; onChange: (v: MakeItem[]) => void }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const set = (i: number, patch: Partial<MakeItem>) => onChange(items.map((x, k) => (k === i ? { ...x, ...patch } : x)));
+  return (
+    <>
+      {items.map((it, i) => (
+        <div key={i} className={styles.makeItem}>
+          <button type="button" className={styles.makePick} aria-label={`${it.title || `${i + 1}번째 칸`} 아이콘 바꾸기`} onClick={() => setOpen(i)}>
+            <ShopIcon icon={it.icon} />
+            바꾸기
+          </button>
+          <div className={styles.makeFields}>
+            <Field label={`${i + 1}. 이름`} value={it.title} max={60} onChange={(title) => set(i, { title })} />
+            <Field label="설명" value={it.text} optional onChange={(text) => set(i, { text })} />
+          </div>
+        </div>
+      ))}
+      {open !== null && (
+        <IconDialog
+          title={items[open].title || `${open + 1}번째 칸`}
+          value={items[open].icon}
+          own={[...new Set(items.map((x) => x.icon).filter(isOwnIcon))]}
+          onClose={() => setOpen(null)}
+          onPick={(icon) => {
+            set(open, { icon });
+            setOpen(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 function Group({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {
   return (
     <details className={styles.group} open={open}>
@@ -71,7 +108,7 @@ export function TextTab({ texts: t, onChange }: { texts: ShopTexts; onChange: (t
       </Group>
       <Group title="만드는 것">
         <Field label="큰 제목" value={t.make.title} max={80} onChange={(title) => set('make', { title })} />
-        <Items items={t.make.items} onChange={(items) => set('make', { items })} />
+        <MakeItems items={t.make.items} onChange={(items) => set('make', { items })} />
       </Group>
       <Group title="코바늘 클래스">
         <Pair label="제목" value={t.klass.title} onChange={(title) => set('klass', { title })} />

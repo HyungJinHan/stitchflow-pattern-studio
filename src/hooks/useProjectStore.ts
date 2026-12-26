@@ -61,6 +61,9 @@ export function useProjectStore(projectIdParam: string) {
       if (patch.data) void reloadSymbols();
       waitOnline.current = false;
       if (saved.current) saved.current = { title: res.title, data: patch.data ?? saved.current.data };
+      // 열어 둔 사이 공방 관리에서 이름을 고쳤으면 새 이름으로 맞춘다
+      const typing = pending.current as Patch | null;
+      if (patch.title === undefined && typing?.title === undefined) setProject((p) => (p && p.title !== res.title ? { ...p, title: res.title } : p));
       const more = pending.current !== null;
       setSaveState(more ? 'dirty' : 'saved');
       setDirty(more);

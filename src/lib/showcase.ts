@@ -13,6 +13,8 @@ export interface Showcase {
   intro: string;
 }
 
+/** 작품 이름 길이 */
+export const WORK_TITLE_MAX = 100;
 export const SHOWCASE_INTRO_MAX = 40;
 
 /** 공방 사이트 작품 한 개 — 사진 · 이름 · 짧은 소개만 (도안은 나가지 않는다) */

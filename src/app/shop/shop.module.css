@@ -655,38 +655,56 @@
     stroke-dashoffset: 0;
   }
 }
+/* 로딩: 실타래가 바닥을 굴러가며 닿은 자리에서 실이 풀리고, 끝에서 되감으며 돌아온다.
+   구른 거리 150 ÷ 반지름 26 = 330.6도 — 미끄러지지 않게 셋이 같은 빠르기로 움직인다 */
 .loadYarn {
-  width: 96px;
+  width: 220px;
   height: 96px;
   overflow: visible;
 }
-.loadBall {
-  transform-origin: 50px 50px;
-  transform: scale(0.78);
-  animation: loadSpin 2.4s linear infinite;
-}
-@keyframes loadSpin {
-  from {
-    transform: scale(0.78) rotate(0deg);
-  }
-  to {
-    transform: scale(0.78) rotate(360deg);
-  }
-}
-.loadWind {
+.loadTail,
+.loadThread {
   fill: none;
-  stroke: var(--brand);
+  stroke: var(--yarn);
   stroke-width: 2.6;
   stroke-linecap: round;
-  stroke-dasharray: 120;
-  animation: loadWind 2.4s ease-in-out infinite;
 }
-@keyframes loadWind {
-  0% {
-    stroke-dashoffset: 120;
+.loadThread {
+  stroke-dasharray: 150 400;
+}
+.loadRoll,
+.loadTurn,
+.loadThread {
+  animation: loadRoll 1.7s cubic-bezier(0.45, 0.05, 0.4, 1) infinite alternate;
+}
+.loadTurn {
+  transform-origin: 50px 50px;
+  animation-name: loadTurn;
+}
+.loadThread {
+  animation-name: loadThread;
+}
+@keyframes loadRoll {
+  from {
+    transform: translateX(0);
   }
-  60%,
-  100% {
+  to {
+    transform: translateX(150px);
+  }
+}
+@keyframes loadTurn {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(330.6deg);
+  }
+}
+@keyframes loadThread {
+  from {
+    stroke-dashoffset: 150;
+  }
+  to {
     stroke-dashoffset: 0;
   }
 }
@@ -713,9 +731,13 @@
 @media (prefers-reduced-motion: reduce) {
   .yarn,
   .thread path,
-  .loadBall,
-  .loadWind {
+  .loadRoll,
+  .loadTurn,
+  .loadThread {
     animation: none;
+  }
+  .loadRoll {
+    transform: translateX(150px);
   }
   .thread path {
     stroke-dashoffset: 0;
@@ -931,22 +953,7 @@
   width: 52px;
   height: 52px;
   margin-bottom: 14px;
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.makeDot {
-  fill: var(--brand);
-  stroke: none;
-}
-.makeThin {
-  stroke-width: 1.6;
-}
-.makeDash {
-  stroke-width: 1.6;
-  stroke-dasharray: 2.5 3;
+  color: var(--brand);
 }
 .makeCard b {
   display: block;

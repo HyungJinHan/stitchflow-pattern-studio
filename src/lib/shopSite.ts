@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { cleanWorkKinds, DEFAULT_KINDS, kindsSchema, workKindsSchema, type ShopKind, type WorkKinds } from './shopKinds';
+import { DEFAULT_ICONS, isShopIcon } from './shopIcons';
 import { SHOP } from './site';
 
 /**
@@ -24,12 +25,17 @@ export interface TextItem {
   text: string;
 }
 
+/** 「만드는 것」 칸 — icon 은 그림 id 또는 직접 올린 그림 (lib/shopIcons.ts) */
+export interface MakeItem extends TextItem {
+  icon: string;
+}
+
 export interface ShopTexts {
   hero: { kicker: string; title: string; lead: string };
   /** 첫 화면 아래 사진 칸 (사진을 올렸을 때만 보인다) */
   gallery: { kicker: string; title: string; lead: string };
   story: { title: DayNight; body: DayNight };
-  make: { title: string; items: TextItem[] };
+  make: { title: string; items: MakeItem[] };
   klass: { title: DayNight; lead: DayNight; steps: TextItem[] };
   visit: { note: DayNight };
 }
@@ -91,12 +97,12 @@ export const DEFAULT_TEXTS: ShopTexts = {
   make: {
     title: '매일 손이 가는 것들을 떠요',
     items: [
-      { title: '가방', text: '네트백 · 숄더백 · 토트백. 장보기와 산책에 가볍게 들어요.' },
-      { title: '담요 · 쿠션', text: '조개무늬 · 지그재그 담요와 그래니 스퀘어 쿠션이에요.' },
-      { title: '모자', text: '햇볕 가리는 버킷햇과 끈 달린 보닛이에요.' },
-      { title: '인형', text: '토끼 · 곰처럼 손바닥만 한 인형이에요. 선물로도 좋아요.' },
-      { title: '키링 · 작은 장식', text: '가방에 다는 꽃 · 동물 키링과 머리핀이에요.' },
-      { title: '수세미 · 생활 소품', text: '매일 쓰는 주방 수세미와 컵받침, 머리끈이에요.' },
+      { icon: 'bag', title: '가방', text: '네트백 · 숄더백 · 토트백. 장보기와 산책에 가볍게 들어요.' },
+      { icon: 'blanket', title: '담요 · 쿠션', text: '조개무늬 · 지그재그 담요와 그래니 스퀘어 쿠션이에요.' },
+      { icon: 'hat', title: '모자', text: '햇볕 가리는 버킷햇과 끈 달린 보닛이에요.' },
+      { icon: 'doll', title: '인형', text: '토끼 · 곰처럼 손바닥만 한 인형이에요. 선물로도 좋아요.' },
+      { icon: 'keyring', title: '키링 · 작은 장식', text: '가방에 다는 꽃 · 동물 키링과 머리핀이에요.' },
+      { icon: 'home', title: '수세미 · 생활 소품', text: '매일 쓰는 주방 수세미와 컵받침, 머리끈이에요.' },
     ],
   },
   klass: {
@@ -128,12 +134,17 @@ const text = (max = TEXT_MAX) => z.string().max(max).transform((s) => s.trim());
 const needed = (max = TEXT_MAX) => z.string().trim().min(1).max(max);
 const dayNight = z.object({ day: needed(), night: text() });
 const item = z.object({ title: needed(60), text: text() });
+/** 그림이 없거나(예전 설정) 모르는 그림이면 그 칸의 처음 그림으로 — 글까지 버리지 않는다 */
+const makeItems = z
+  .array(item.extend({ icon: z.unknown().optional() }))
+  .length(DEFAULT_ICONS.length)
+  .transform((list) => list.map(({ icon, ...x }, i) => ({ ...x, icon: isShopIcon(icon) ? icon : DEFAULT_ICONS[i] })));
 
 export const shopTextsSchema = z.object({
   hero: z.object({ kicker: needed(60), title: needed(120), lead: text() }),
   gallery: z.object({ kicker: needed(60), title: needed(80), lead: text(120) }),
   story: z.object({ title: dayNight, body: dayNight }),
-  make: z.object({ title: needed(80), items: z.array(item).length(DEFAULT_TEXTS.make.items.length) }),
+  make: z.object({ title: needed(80), items: makeItems }),
   klass: z.object({ title: dayNight, lead: dayNight, steps: z.array(item).length(DEFAULT_TEXTS.klass.steps.length) }),
   visit: z.object({ note: dayNight }),
 });

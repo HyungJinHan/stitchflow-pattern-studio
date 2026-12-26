@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_ICONS, ICON_GROUPS } from './shopIcons';
 import { DEFAULT_FOCUS, DEFAULT_SITE, DEFAULT_TEXTS, focusAt, frameOf, galleryRatio, readShopSite, resolveHero, shopSiteSchema, sortByOrder, usedPhotoIds, type HeroPick } from './shopSite';
 
 const A = '474f7c3f-4578-4cb5-9e27-9a8e30d2b6a7';
@@ -17,6 +18,25 @@ describe('readShopSite', () => {
     const site = readShopSite({ texts: { hero: { kicker: '', title: '', lead: '' }, make: { ...DEFAULT_TEXTS.make, title: '바꾼 제목' } } });
     expect(site.texts.hero).toEqual(DEFAULT_TEXTS.hero);
     expect(site.texts.make.title).toBe('바꾼 제목');
+  });
+});
+
+describe('만드는 것 아이콘', () => {
+  const make = (icons: unknown[]) => ({ texts: { make: { title: '제목', items: icons.map((icon, i) => ({ title: `칸 ${i}`, text: '', ...(icon === undefined ? {} : { icon }) })) } } });
+  it('예전에 저장한 설정(아이콘 없음)은 글을 살리고 처음 그림으로', () => {
+    const { items } = readShopSite(make(Array(6).fill(undefined))).texts.make;
+    expect(items.map((x) => x.icon)).toEqual(DEFAULT_ICONS);
+    expect(items[2].title).toBe('칸 2');
+  });
+  it('고른 그림 · 올린 그림은 그대로, 모르는 값은 그 칸의 처음 그림', () => {
+    const own = 'data:image/png;base64,iVBORw0KGgo=';
+    const { items } = readShopSite(make(['pet', own, 'nope', 'data:image/svg+xml;base64,AAAA', `${own}") url(x`, 3])).texts.make;
+    expect(items.map((x) => x.icon)).toEqual(['pet', own, 'hat', 'doll', 'keyring', 'home']);
+  });
+  it('아이콘 id 는 겹치지 않고, 처음 그림은 모두 목록에 있다', () => {
+    const ids = ICON_GROUPS.flatMap((g) => g.icons.map((i) => i.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(DEFAULT_ICONS.every((i) => ids.includes(i))).toBe(true);
   });
 });
 
