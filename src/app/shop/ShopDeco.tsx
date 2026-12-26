@@ -82,12 +82,17 @@ export function HeroDeco() {
   );
 }
 
-/** 로딩 표시 — 실타래가 돌면서 실이 감겨 들어간다 */
+/** 로딩 표시 — 실타래가 옆으로 구르며 지나온 자리에 실이 풀린다 */
 export function ShopLoader() {
   return (
-    <svg className={styles.loadYarn} viewBox="0 0 100 100" aria-hidden>
-      <path className={styles.loadWind} d="M-40 88 C -10 70, 20 96, 46 88" />
-      <Ball className={styles.loadBall} />
+    <svg className={styles.loadYarn} viewBox="0 0 220 96" aria-hidden>
+      <path className={styles.loadTail} d="M35 82 C 28 82, 24 77, 17 79 C 11 81, 12 87, 6 86" />
+      <path className={styles.loadThread} pathLength={150} d="M35 82 c 12 -3 18 -2 30 0 s 20 2.5 32 0 s 20 -3 30 -.5 s 20 2.5 32 .5 s 18 -1.5 26 0" />
+      <g className={styles.loadRoll}>
+        <g transform="translate(5.45 26.75) scale(.591)">
+          <Ball className={styles.loadTurn} />
+        </g>
+      </g>
     </svg>
   );
 }

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpToLine, ExternalLink } from 'lucide-react';
 import { pageCount, pageOf } from '@/lib/paging';
-import { SHOWCASE_INTRO_MAX, workYear, type ShopWork } from '@/lib/showcase';
+import { SHOWCASE_INTRO_MAX, WORK_TITLE_MAX, workYear, type ShopWork } from '@/lib/showcase';
 import { HOME_WORKS, kindCounts, moveTo, newKindId, type ShopKind, type WorkKinds } from '@/lib/shopKinds';
 import { AdminPager, MenuButton, SearchField } from './controls';
 import { KindDialog, KindsCard } from './KindsCard';
@@ -15,7 +15,10 @@ export const adminWorkPhoto = (w: Pick<ShopWork, 'id' | 'version'>, size: 'full'
 
 /** 이름으로 찾기 (띄어쓰기 · 대소문자는 가리지 않는다) */
 const flat = (s: string) => s.toLowerCase().replace(/\s+/g, '');
-export const findWorks = (works: ShopWork[], query: string) => (flat(query) ? works.filter((w) => flat(w.title).includes(flat(query))) : works);
+export const findWorks = (works: ShopWork[], query: string, /** 저장된 이름 — 찾은 채로 이름을 고쳐도 목록에서 사라지지 않게 */ savedTitles?: Map<string, string>) => {
+  const q = flat(query);
+  return q ? works.filter((w) => flat(w.title).includes(q) || flat(savedTitles?.get(w.id) ?? '').includes(q)) : works;
+};
 
 const PAGE = 10;
 /** 거르기 메뉴의 «모두» · «분류 없음» */
@@ -25,17 +28,18 @@ const NONE = 'none';
 type Props = {
   /** 공개 · 숨김 모두, 정한 순서대로 */
   works: ShopWork[];
+  savedTitles: Map<string, string>;
   kinds: ShopKind[];
   workKinds: WorkKinds;
-  onWork: (id: string, patch: Partial<Pick<ShopWork, 'on' | 'intro'>>) => void;
+  onWork: (id: string, patch: Partial<Pick<ShopWork, 'on' | 'intro' | 'title'>>) => void;
   onOrder: (ids: string[]) => void;
   onKinds: (kinds: ShopKind[], workKinds: WorkKinds) => void;
   /** 화면 아래 한 줄 알림 */
   onNote: (text: string) => void;
 };
 
-/** 공개 작품 — 카테고리 · 보이기 · 짧은 소개 · 순서 */
-export function WorksTab({ works, kinds, workKinds, onWork, onOrder, onKinds, onNote }: Props) {
+/** 공개 작품 — 이름 · 카테고리 · 보이기 · 짧은 소개 · 순서 */
+export function WorksTab({ works, savedTitles, kinds, workKinds, onWork, onOrder, onKinds, onNote }: Props) {
   const [filter, setFilter] = useState(ALL);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -47,7 +51,7 @@ export function WorksTab({ works, kinds, workKinds, onWork, onOrder, onKinds, on
   const unsorted = works.filter((w) => !workKinds[w.id]).length;
   // 보고 있던 카테고리를 지웠으면 모두 보기로
   const picked = filter === ALL || filter === NONE || kinds.some((k) => k.id === filter) ? filter : ALL;
-  const list = findWorks(works, query).filter((w) => picked === ALL || (workKinds[w.id] ?? NONE) === picked);
+  const list = findWorks(works, query, savedTitles).filter((w) => picked === ALL || (workKinds[w.id] ?? NONE) === picked);
   const view = pageOf(list, page, PAGE);
   const ids = works.map((w) => w.id);
   const name = (id: string) => kinds.find((k) => k.id === id)?.name;
@@ -71,7 +75,7 @@ export function WorksTab({ works, kinds, workKinds, onWork, onOrder, onKinds, on
     <>
       <div className={styles.lead}>
         <h1>공개 작품</h1>
-        <p>완성 사진이 있는 작품이 나와요. 켠 작품이 이 순서대로 보이고, 앞의 {HOME_WORKS}개는 메인의 「최근에 뜬 작품」에도 나와요. 도안은 나가지 않아요.</p>
+        <p>완성 사진이 있는 작품이 나와요. 켠 작품이 이 순서대로 보이고, 앞의 {HOME_WORKS}개는 메인의 「최근에 뜬 작품」에도 나와요. 도안은 나가지 않아요. 여기서 이름을 고치면 뜨개노트의 작품 이름도 함께 바뀌어요.</p>
       </div>
       <KindsCard kinds={kinds} counts={counts} onOrder={(next) => onKinds(next, workKinds)} onEdit={(kind) => setEditing({ kind })} onAdd={() => setEditing({ kind: null })} />
       {works.length === 0 ? (
@@ -110,7 +114,10 @@ export function WorksTab({ works, kinds, workKinds, onWork, onOrder, onKinds, on
               <img src={adminWorkPhoto(w)} alt="" loading="lazy" />
             </div>
             <div className={styles.wbody}>
-              <b>{w.title}</b>
+              <div className={styles.name}>
+                <input value={w.title} placeholder="작품 이름" aria-label={`${savedTitles.get(w.id) ?? w.title} 이름`} aria-invalid={!w.title.trim()} maxLength={WORK_TITLE_MAX} onChange={(e) => onWork(w.id, { title: e.target.value })} />
+                {!w.title.trim() && <p role="alert">작품 이름을 적어 주세요.</p>}
+              </div>
               <small>
                 {workYear(w)} ·{' '}
                 <a href={`/projects/${w.id}`} target="_blank" rel="noreferrer">

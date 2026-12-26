@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { SHOWCASE_INTRO_MAX } from '@/lib/showcase';
+import { SHOWCASE_INTRO_MAX, WORK_TITLE_MAX } from '@/lib/showcase';
 import { shopSiteSchema, usedPhotoIds } from '@/lib/shopSite';
 import { apiError } from '@/lib/server/http';
 import { getRepository, ShopTableMissing } from '@/lib/server/repository';
@@ -17,12 +17,13 @@ export const GET = shopAdminOnly(async () => {
 const bodySchema = z.object({
   site: shopSiteSchema,
   works: z
-    .array(z.object({ id: z.string().uuid(), on: z.boolean(), intro: z.string().max(SHOWCASE_INTRO_MAX) }))
+    .array(z.object({ id: z.string().uuid(), on: z.boolean(), intro: z.string().max(SHOWCASE_INTRO_MAX), title: z.string().trim().min(1).max(WORK_TITLE_MAX).optional() }))
     .max(500),
 });
 
 /**
- * «저장하고 사이트에 올리기» — 글 · 첫 화면 사진 · 공방 소개 사진 · 작품 순서를 한 번에 저장하고, 보이기 · 짧은 소개가 바뀐 작품만 고친다.
+ * «저장하고 사이트에 올리기» — 글 · 첫 화면 사진 · 공방 소개 사진 · 작품 순서를 한 번에 저장하고, 보이기 · 짧은 소개 · 이름이 바뀐 작품만 고친다.
+ * 이름은 뜨개노트의 작품 이름 그대로다(따로 두지 않는다).
  * 이제 안 쓰는 사진 파일은 저장한 뒤에 지운다.
  */
 export const PUT = shopAdminOnly(async (req: Request) => {
@@ -46,6 +47,7 @@ export const PUT = shopAdminOnly(async (req: Request) => {
     const c = current.get(w.id);
     const intro = w.intro.trim();
     if (c && (c.on !== w.on || c.intro !== intro)) await repo.setShowcase(w.id, { on: w.on, intro });
+    if (c && w.title && c.title !== w.title) await repo.update(w.id, { title: w.title });
   }
   await Promise.all([...had].filter((id) => !keep.has(id)).map((id) => repo.removeGalleryPhoto(id).catch(() => undefined)));
   revalidatePath('/shop');
