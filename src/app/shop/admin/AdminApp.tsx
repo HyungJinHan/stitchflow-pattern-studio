@@ -23,6 +23,8 @@ const GROUPS: Record<keyof ShopTexts, string> = { hero: '첫 화면', gallery: '
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+const workChanged = (a: ShopWork, b?: ShopWork) => a.on !== b?.on || a.intro !== b?.intro || a.title !== b?.title;
+
 /** 마지막으로 저장한 것과 다른 곳의 수 */
 function countChanges(a: State, b: State): number {
   const old = new Map(b.works.map((w) => [w.id, w]));
@@ -33,7 +35,7 @@ function countChanges(a: State, b: State): number {
     Number(!same(a.site.kinds, b.site.kinds)) +
     a.works.filter((w) => a.site.workKinds[w.id] !== b.site.workKinds[w.id]).length +
     (Object.keys(GROUPS) as (keyof ShopTexts)[]).filter((k) => !same(a.site.texts[k], b.site.texts[k])).length +
-    a.works.filter((w) => w.on !== old.get(w.id)?.on || w.intro !== old.get(w.id)?.intro).length
+    a.works.filter((w) => workChanged(w, old.get(w.id))).length
   );
 }
 
@@ -59,6 +61,8 @@ export function AdminApp({ initial }: { initial: State }) {
 
   const changes = useMemo(() => countChanges(draft, saved), [draft, saved]);
   const works = useMemo(() => sortByOrder(draft.works, draft.site.workOrder), [draft.works, draft.site.workOrder]);
+  const savedWorks = useMemo(() => new Map(saved.works.map((w) => [w.id, w])), [saved.works]);
+  const savedTitles = useMemo(() => new Map(saved.works.map((w) => [w.id, w.title])), [saved.works]);
   const setSite = (patch: Partial<ShopSite>) => {
     setNote(null);
     setDraft((d) => ({ ...d, site: { ...d.site, ...patch } }));
@@ -112,13 +116,23 @@ export function AdminApp({ initial }: { initial: State }) {
       setNote({ text: at === 'texts' ? `공방 글 「${GROUPS[group as keyof ShopTexts]}」에 비어 있는 칸이 있어요.` : '저장할 수 없는 값이 있어요. 되돌린 뒤 다시 해 주세요.', bad: true });
       return;
     }
+    const nameless = draft.works.find((w) => !w.title.trim());
+    if (nameless) {
+      setTab('works');
+      setNote({ text: `「${savedTitles.get(nameless.id)}」 작품의 이름이 비어 있어요.`, bad: true });
+      return;
+    }
     setSaving(true);
     setNote(null);
     try {
+      // 고친 작품만 보낸다 — 이 창을 열어 둔 사이 뜨개노트에서 고친 이름을 예전 이름으로 덮지 않게
+      const works = draft.works
+        .filter((w) => workChanged(w, savedWorks.get(w.id)))
+        .map(({ id, on, intro, title }) => ({ id, on, intro, ...(title !== savedTitles.get(id) ? { title } : {}) }));
       const next = await send<State>('/api/shop/admin/site', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ site: draft.site, works: draft.works.map(({ id, on, intro }) => ({ id, on, intro })) }),
+        body: JSON.stringify({ site: draft.site, works }),
       });
       setSaved(next);
       setDraft(next);
@@ -188,6 +202,7 @@ export function AdminApp({ initial }: { initial: State }) {
         {tab === 'works' && (
           <WorksTab
             works={works}
+            savedTitles={savedTitles}
             kinds={draft.site.kinds}
             workKinds={draft.site.workKinds}
             onOrder={(workOrder) => setSite({ workOrder })}
