@@ -7,6 +7,9 @@ vi.mock('server-only', () => ({}));
 const BOT = 'stitchflow-note[bot]';
 const calls: { url: string; method: string; auth: string; body?: unknown }[] = [];
 
+let searchDown = false;
+const issue = (number: number, more: object = {}) => ({ number, title: `문의 ${number}`, state: 'open', html_url: 'u', created_at: 't', comments: 0, labels: [], user: { login: BOT, type: 'Bot' }, ...more });
+
 function fakeFetch(url: string, init: RequestInit = {}) {
   const method = init.method ?? 'GET';
   const auth = String((init.headers as Record<string, string>)?.Authorization ?? '');
@@ -25,6 +28,14 @@ function fakeFetch(url: string, init: RequestInit = {}) {
       { id: 2, body: '배포됨', created_at: 't2', issue_url: '.../80', user: { login: 'vercel[bot]', type: 'Bot' } },
       { id: 3, body: '고마워요', created_at: 't3', issue_url: '.../80', user: { login: BOT, type: 'Bot' } },
     ]);
+  // 문의 목록: 최근 100개는 거의 배포(PR)이고, 문의는 검색에서만 다 나온다
+  if (path.startsWith('/repos/o/r/issues?state=all')) return json([issue(300), ...Array.from({ length: 99 }, (_, i) => ({ ...issue(299 - i), pull_request: {} }))]);
+  if (path.startsWith('/search/issues')) {
+    if (searchDown) return json({ message: 'rate limit' }, 403);
+    return json({ items: Array.from({ length: 30 }, (_, i) => issue(150 - i, 150 - i === 122 ? { state: 'open', comments: 1 } : { state: 'closed' })) });
+  }
+  if (path.startsWith('/repos/o/r/issues/comments')) return json([]);
+  if (path.startsWith('/repos/o/r/issues/122/comments')) return json([{ id: 9, body: '답변', created_at: 't9', issue_url: '.../122', user: { login: 'HyungJinHan', type: 'User' } }]);
   return json({ message: 'not found' }, 404);
 }
 
@@ -69,5 +80,21 @@ describe('GitHub 봇(GitHub App)으로 문의 주고받기', () => {
     await getThread(80);
     await getThread(80);
     expect(calls.filter((c) => c.url.endsWith('/access_tokens')).length).toBe(1);
+  });
+
+  it('문의 목록은 PR 에 밀리지 않고 최근 20개, 오래된 진행 중 문의까지 보인다', async () => {
+    const { listIssues } = await import('./github');
+    const list = await listIssues();
+    // 방금 쓴 문의(300)는 검색에 아직 없어도 맨 앞에
+    expect(list.map((i) => i.number)).toEqual([300, ...Array.from({ length: 19 }, (_, i) => 150 - i), 122]);
+    // 최근 댓글에 없던 오래된 문의도 답변이 있으면 «답변 있음»
+    expect(list.at(-1)).toMatchObject({ status: 'answered', lastReplyAt: 't9' });
+  });
+
+  it('검색이 막혀도 최근 목록의 문의는 보인다', async () => {
+    searchDown = true;
+    const { listIssues } = await import('./github');
+    expect((await listIssues()).map((i) => i.number)).toEqual([300]);
+    searchDown = false;
   });
 });

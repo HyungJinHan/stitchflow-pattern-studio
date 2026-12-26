@@ -32,6 +32,12 @@ export async function proxy(req: NextRequest) {
       url.pathname = '/shop';
       return NextResponse.rewrite(url);
     }
+    // 작품 모음 (카테고리로 골라 보기)
+    if (pathname === '/works') {
+      const url = req.nextUrl.clone();
+      url.pathname = '/shop/works';
+      return NextResponse.rewrite(url);
+    }
     // 작품 한 장 (/works/번호/이름) — 주소는 그대로 두고 공방 화면 안의 작품 화면을 보인다.
     // 화면은 먼저 흘려 보내기 시작해서(로딩 화면) 그 안에서는 상태 코드를 못 바꾸므로, 없는 작품(404) ·
     // 이름이 바뀐 주소(308)는 여기서 먼저 가린다 — 검색엔진이 옛 주소를 새 주소로 옮겨 기억하게.

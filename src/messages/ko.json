@@ -454,6 +454,13 @@
       }
     },
     "noMatch": "«{query}» 에 맞는 작품이 없습니다.",
+    "pager": {
+      "label": "작품 목록 쪽 번호",
+      "prev": "이전 쪽",
+      "next": "다음 쪽",
+      "page": "{n}쪽",
+      "range": "{total}개 중 {from}~{to}번째"
+    },
     "appName": "뜨개노트",
     "appSub": "내 도안 모음",
     "newProject": "새 작품",

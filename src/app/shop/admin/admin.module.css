@@ -185,7 +185,7 @@
 
 .pickBody { display: grid; gap: 12px; padding: 14px 20px 22px; }
 .pickTop { display: flex; gap: 8px; }
-.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.picks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .picks button { display: grid; gap: 6px; padding: 6px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
 .picks img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 9px; }
 .picks span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px 2px; }
@@ -199,4 +199,64 @@
   .heroCell { border-radius: 14px; }
   .heroCell:not(:first-child) .heroBar button { min-width: 32px; height: 32px; padding: 0 7px; font-size: 12.5px; }
   .caption, .field input, .field textarea, .intro input { font-size: 16px; }
+}
+
+/* 카테고리 카드 */
+.kindsCard { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px 20px; margin-bottom: 18px; }
+.kindsCard h2 { margin: 0; font-size: 17px; }
+.kindsCard p { margin: 4px 0 14px; color: var(--sub); font-size: 14px; line-height: 1.6; word-break: keep-all; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px 0 0; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.chip i { display: grid; place-items: center; width: 28px; height: 100%; margin-right: -7px; padding-left: 4px; color: #b7a899; cursor: grab; touch-action: none; }
+.chip small { font-weight: 500; color: var(--sub); font-size: 13.5px; }
+.chipLift { border: 1.5px dashed var(--brand); background: var(--soft); color: var(--brand); }
+.chipNew { border: 1.5px dashed #d8c9b8; background: none; color: var(--brand); padding: 0 16px 0 12px; }
+.kindForm input { width: 100%; box-sizing: border-box; margin: 14px 0 18px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: inherit; font-size: 16px; color: var(--ink); }
+.kindForm p { margin: -8px 0 16px; color: #b4402e; font-size: 14px; }
+.kindDel { margin-right: auto; color: #b4402e; }
+
+/* 거르기 · 찾기 */
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; scroll-margin-top: 126px; }
+.filter { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 13px 0 17px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.filter small { font-weight: 500; color: var(--sub); font-size: 13.5px; }
+.search { flex: 1; min-width: 0; max-width: 320px; display: flex; align-items: center; gap: 8px; height: 42px; box-sizing: border-box; padding: 0 6px 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--sub); }
+.search:focus-within { border-color: var(--brand); }
+.page .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 14.5px; color: var(--ink); }
+.search input::placeholder { color: var(--sub); }
+.search button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 999px; background: none; color: var(--sub); cursor: pointer; }
+
+/* 고르기 메뉴 */
+.menuBox { position: relative; }
+.menu { position: absolute; left: 0; top: calc(100% + 6px); z-index: 4; width: 210px; max-height: 340px; overflow: auto; box-sizing: border-box; padding: 6px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 34px rgba(43, 38, 34, .18); }
+.menuUp { top: auto; bottom: calc(100% + 6px); }
+.menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; }
+.menu button span { margin-right: auto; }
+.menu button small { color: var(--sub); font-size: 13.5px; }
+.menu button:hover { background: var(--bg); }
+.menu button[aria-checked='true'] { background: var(--soft); color: var(--brand); font-weight: 700; }
+.menu .menuExtra { position: relative; margin-top: 9px; color: var(--brand); font-weight: 600; }
+.menu .menuExtra::before { content: ''; position: absolute; left: 0; right: 0; top: -5px; border-top: 1px solid var(--line); }
+.kind { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13.5px; color: var(--sub); }
+.kindPick { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.kindPick svg { width: 15px; height: 15px; color: var(--sub); }
+.kindNone { border-style: dashed; border-color: #d8c9b8; color: var(--brand); }
+/* 열린 메뉴가 아래 칸에 가리거나 숨긴 작품처럼 흐려지지 않게 */
+.works li:has([aria-expanded='true']) { position: relative; z-index: 3; opacity: 1; }
+
+/* 쪽 번호 */
+.pager { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 22px; color: var(--sub); font-size: 13.5px; }
+.pager > div { display: flex; gap: 4px; }
+.pager button, .pager span { display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; }
+.pager button { cursor: pointer; }
+.pager button:hover:not(:disabled) { background: var(--soft); }
+.pager button[aria-current], .pager button[aria-current]:hover:not(:disabled) { background: var(--brand); color: #fff; }
+.pager button:disabled { opacity: .35; cursor: default; }
+.pager small { font-size: inherit; }
+.pickBody .pager { margin: 2px 0 6px; }
+
+@media (max-width: 760px) {
+  .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pager button, .pager span { min-width: 42px; height: 42px; }
+  .page .search input { font-size: 16px; }
+  .pickBody .search { max-width: none; }
 }
