@@ -20,6 +20,18 @@ describe('readShopSite', () => {
   });
 });
 
+describe('카테고리', () => {
+  it('예전에 저장한 설정(카테고리 없음)은 기본 카테고리로', () => {
+    const { kinds: _k, workKinds: _w, ...old } = DEFAULT_SITE;
+    expect(readShopSite(old).kinds).toEqual(DEFAULT_SITE.kinds);
+  });
+  it('모두 지웠으면 빈 채로 두고, 없는 카테고리를 가리키는 분류는 버린다', () => {
+    expect(readShopSite({ kinds: [], workKinds: { [A]: 'c-doll' } })).toMatchObject({ kinds: [], workKinds: {} });
+    const site = readShopSite({ kinds: [{ id: 'c-doll', name: '인형' }], workKinds: { [A]: 'c-doll', [B]: 'c-gone' } });
+    expect(site.workKinds).toEqual({ [A]: 'c-doll' });
+  });
+});
+
 describe('shopSiteSchema', () => {
   const photo = (n: number) => ({ id: `g-abcde${n}f`, caption: '', focus: DEFAULT_FOCUS });
   it('공방 소개 사진은 6장까지, 같은 사진은 한 번만', () => {

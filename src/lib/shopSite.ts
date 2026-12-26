@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { cleanWorkKinds, DEFAULT_KINDS, kindsSchema, workKindsSchema, type ShopKind, type WorkKinds } from './shopKinds';
 import { SHOP } from './site';
 
 /**
  * 공방 사이트(monique.co.kr) 설정 — 관리 페이지(/shop/admin)에서 고치는 것.
- * 공방 사진(첫 화면 아래 사진 칸) · 글 · 공개 작품 순서. DB 의 shop_site 표에 한 줄로 저장한다(마이그레이션 0004).
+ * 공방 사진(첫 화면 아래 사진 칸) · 글 · 공개 작품 순서 · 작품 카테고리. DB 의 shop_site 표에 한 줄로 저장한다(마이그레이션 0004).
  * 저장된 값이 없거나 표가 아직 없으면 아래 기본 글로 그린다 — 지금 공방 사이트 글 그대로.
  */
 
@@ -61,6 +62,10 @@ export interface ShopSite {
   gallery: GalleryPhoto[];
   /** 공개 작품을 보일 순서 (작품 id). 비었으면 최근 고친 순, 순서에 없는 새 작품은 맨 앞 */
   workOrder: string[];
+  /** 작품 페이지의 카테고리 (버튼 순서대로) */
+  kinds: ShopKind[];
+  /** 작품마다 고른 카테고리 */
+  workKinds: WorkKinds;
 }
 
 export const DEFAULT_FOCUS: Focus = { x: 50, y: 50, z: 1 };
@@ -114,7 +119,7 @@ export const DEFAULT_TEXTS: ShopTexts = {
   },
 };
 
-export const DEFAULT_SITE: ShopSite = { texts: DEFAULT_TEXTS, hero: [null, null, null], gallery: [], workOrder: [] };
+export const DEFAULT_SITE: ShopSite = { texts: DEFAULT_TEXTS, hero: [null, null, null], gallery: [], workOrder: [], kinds: DEFAULT_KINDS, workKinds: {} };
 
 /** 공방 사진 이름 — 서버가 만든다 */
 export const GALLERY_ID = /^g-[a-z0-9]{6,24}$/;
@@ -154,6 +159,8 @@ export const shopSiteSchema = z.object({
     .max(GALLERY_MAX)
     .refine((g) => new Set(g.map((p) => p.id)).size === g.length, '같은 사진이 두 번 들어 있어요'),
   workOrder: z.array(z.string().uuid()).max(500),
+  kinds: kindsSchema,
+  workKinds: workKindsSchema,
 });
 
 /**
@@ -170,11 +177,16 @@ export function readShopSite(raw: unknown): ShopSite {
   const hero = shopSiteSchema.shape.hero.safeParse(r.hero);
   const gallery = shopSiteSchema.shape.gallery.safeParse(r.gallery);
   const workOrder = shopSiteSchema.shape.workOrder.safeParse(r.workOrder);
+  const kinds = shopSiteSchema.shape.kinds.safeParse(r.kinds);
+  const workKinds = shopSiteSchema.shape.workKinds.safeParse(r.workKinds);
+  const kindList = kinds.success ? kinds.data : DEFAULT_KINDS;
   return {
     texts: { hero: pick('hero'), gallery: pick('gallery'), story: pick('story'), make: pick('make'), klass: pick('klass'), visit: pick('visit') },
     hero: hero.success ? hero.data : DEFAULT_SITE.hero,
     gallery: gallery.success ? gallery.data : [],
     workOrder: workOrder.success ? workOrder.data : [],
+    kinds: kindList,
+    workKinds: workKinds.success ? cleanWorkKinds(workKinds.data, kindList) : {},
   };
 }
 

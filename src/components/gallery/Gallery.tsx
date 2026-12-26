@@ -4,11 +4,14 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ErrorScreen } from '@/components/feedback/ErrorScreen';
 import { useGallery } from '@/hooks/useGallery';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useTheme } from '@/hooks/useTheme';
-import { filterProjects, galleryStats, SORT_LABEL, type GallerySort as Sort } from '@/lib/gallery';
+import { filterProjects, GALLERY_PAGE, galleryStats, SORT_LABEL, type GallerySort as Sort } from '@/lib/gallery';
+import { pageOf } from '@/lib/paging';
+import { Pager } from '@/components/common/Pager';
 import { IssueDialog } from '@/components/dialogs/IssueDialog';
 import { useInquiryBadge } from '@/hooks/useInquiryBadge';
 import { Copyright } from '@/components/common/Copyright';
@@ -23,21 +26,32 @@ import { NewProjectDialog } from './NewProjectDialog';
 import { ProjectCard } from './ProjectCard';
 import styles from './Gallery.module.css';
 
+/** 보던 쪽 · 찾던 말 · 정렬 — 작품을 열었다 돌아와도 그대로 (새로 고치면 처음부터) */
+let lastView = { query: '', sort: 'recent' as Sort, page: 1 };
+
 /** 메인: 전체 작품 종합 정리 화면 */
 export function Gallery() {
   const te = useTranslations('errors');
   const t = useTranslations('gallery');
   const { theme, toggle } = useTheme();
   const { items, config, me, online, error, loadError, busy, loadList, create, remove } = useGallery();
-  const [query, setQuery] = useState('');
+  const [view, setView] = useState(lastView);
+  const { query, sort } = view;
+  // 찾기 · 정렬을 바꾸면 첫 쪽부터
+  const change = (patch: Partial<typeof lastView>) => {
+    lastView = { ...view, page: 1, ...patch };
+    setView(lastView);
+  };
   /** 「새 작품」 바탕 고르기 창 */
   const [picking, setPicking] = useState(false);
-  const [sort, setSort] = useState<Sort>('recent');
   const [issueOpen, setIssueOpen] = useState(false);
   const inquiryCount = useInquiryBadge();
   const news = useReleaseNotice();
 
   const shown = useMemo(() => (items ? filterProjects(items, query, sort) : []), [items, query, sort]);
+  const phone = useMediaQuery('(max-width: 640px)');
+  const paged = pageOf(shown, view.page, phone ? GALLERY_PAGE.phone : GALLERY_PAGE.pc);
+  const top = useRef<HTMLDivElement>(null);
   const stats = useMemo(() => galleryStats(items ?? []), [items]);
 
   return (
@@ -58,16 +72,16 @@ export function Gallery() {
       <main className={styles.main}>
         <GalleryStats stats={stats} loading={!items && !loadError} unknown={!items} />
 
-        <div className={styles.toolbar}>
+        <div className={styles.toolbar} ref={top}>
           <Input
             className="h-9 w-auto flex-[1_1_240px] bg-background text-sm"
             type="search"
             placeholder={t('searchPlaceholder')}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => change({ query: e.target.value })}
             aria-label={t('searchLabel')}
           />
-          <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
+          <Select value={sort} onValueChange={(v) => change({ sort: v as Sort })}>
             <SelectTrigger className="h-9 bg-background text-sm text-foreground" aria-label={t('sortLabel')}>
               <SelectValue />
             </SelectTrigger>
@@ -127,11 +141,24 @@ export function Gallery() {
         {items && items.length > 0 && shown.length === 0 && <p className={styles.empty}>{t('noMatch', { query })}</p>}
 
         {shown.length > 0 && (
-          <ul className={styles.grid}>
-            {shown.map((p) => (
-              <ProjectCard key={p.id} item={p} onRemove={remove} />
-            ))}
-          </ul>
+          <>
+            <ul className={styles.grid}>
+              {paged.items.map((p) => (
+                <ProjectCard key={p.id} item={p} onRemove={remove} />
+              ))}
+            </ul>
+            <Pager
+              className={styles.pager}
+              page={paged.page}
+              pages={paged.pages}
+              onPage={(page) => {
+                change({ page });
+                top.current?.scrollIntoView({ block: 'start' });
+              }}
+              note={t('pager.range', { total: shown.length, from: paged.from, to: paged.to })}
+              labels={{ nav: t('pager.label'), prev: t('pager.prev'), next: t('pager.next'), page: (n) => t('pager.page', { n }) }}
+            />
+          </>
         )}
       </main>
       <Copyright className="mt-auto" />

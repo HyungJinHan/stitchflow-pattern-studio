@@ -88,7 +88,8 @@ function failHint(status: number) {
 }
 
 async function gh<T>(path: string, what: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API}/repos/${env.githubRepo}${path}`, {
+  // «/search/…» 만 저장소 주소 밖에 있다
+  const res = await fetch(path.startsWith('/search/') ? `${API}${path}` : `${API}/repos/${env.githubRepo}${path}`, {
     ...init,
     headers: { ...(await githubHeaders()), ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
     cache: 'no-store',
@@ -122,28 +123,47 @@ export async function createIssue(input: IssueInput): Promise<CreateIssueResult>
   return { mode: 'created', issue: toSummary((await res.json()) as GhIssue) };
 }
 
+/**
+ * 최근 문의 limit 개 + 그보다 오래됐어도 아직 진행 중인 문의 (최신순).
+ * GitHub 의 issues API 는 PR 도 함께 돌려줘서, 배포(PR)가 잦으면 최근 100개 안에 문의가 거의 안 남는다.
+ * 그래서 문의만 돌려주는 검색 API 로 찾는다. 검색에는 방금 쓴 문의가 몇 초 늦게 나오므로 최근 목록도 함께 받아 합친다.
+ */
 export async function listIssues(limit = 20): Promise<IssueSummary[]> {
   if (!env.githubRepo) return [];
-  // GitHub 의 issues API 는 PR 도 함께 돌려주므로 넉넉히 받아 PR 을 거른 뒤 자른다.
   // 캐시하지 않는다: 문의 창은 가끔 열리므로 stale-while-revalidate 캐시면 늘 한 박자 늦은(옛) 목록이 보인다.
   // 상태(답변 대기 · 답변 있음)는 저장소 전체의 최근 댓글 100개로 한 번에 계산한다 (이슈마다 요청하지 않게).
-  const [issues, comments, bot] = await Promise.all([
+  const q = encodeURIComponent(`repo:${env.githubRepo} is:issue`);
+  const [recent, found, comments, bot] = await Promise.all([
     gh<GhIssue[]>('/issues?state=all&per_page=100', 'GitHub 이슈 조회'),
+    gh<{ items: GhIssue[] }>(`/search/issues?q=${q}&sort=created&order=desc&per_page=100`, 'GitHub 문의 찾기').then(
+      (r) => r.items,
+      () => [],
+    ),
     gh<GhComment[]>('/issues/comments?sort=created&direction=desc&per_page=100', 'GitHub 댓글 조회').catch(() => []),
     githubBotLogin(),
   ]);
+  const byNumber = new Map([...found, ...recent].filter((i) => !i.pull_request).map((i) => [i.number, i]));
+  const issues = [...byNumber.values()].sort((a, b) => b.number - a.number).filter((i, at) => at < limit || i.state === 'open');
+
   const byIssue = new Map<number, Brief[]>();
-  for (const c of comments) {
-    if (isOtherBot(c, bot)) continue;
-    const n = Number(c.issue_url.split('/').pop());
+  const add = (n: number, c: GhComment) => {
+    if (isOtherBot(c, bot)) return;
     const list = byIssue.get(n) ?? [];
     list.push({ fromApp: splitAuthor({ body: c.body, login: c.user?.login }, bot).fromApp, createdAt: c.created_at });
     byIssue.set(n, list);
-  }
-  return issues
-    .filter((i) => !i.pull_request)
-    .slice(0, limit)
-    .map((i) => toSummary(i, byIssue.get(i.number)));
+  };
+  for (const c of comments) add(Number(c.issue_url.split('/').pop()), c);
+  // 배포 알림 댓글에 밀려 최근 댓글 100개에 없는 진행 중 문의는 따로 받는다 — 답변했는데 «답변 대기» 로 보이지 않게
+  await Promise.all(
+    issues
+      .filter((i) => i.state === 'open' && i.comments > 0 && !byIssue.has(i.number))
+      .map((i) =>
+        gh<GhComment[]>(`/issues/${i.number}/comments?per_page=100`, `문의 #${i.number} 댓글 조회`)
+          .then((list) => list.reverse().forEach((c) => add(i.number, c)))
+          .catch(() => undefined),
+      ),
+  );
+  return issues.map((i) => toSummary(i, byIssue.get(i.number)));
 }
 
 /** 문의 하나 — 본문과 댓글 전체 (시간순) */

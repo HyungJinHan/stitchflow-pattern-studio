@@ -5,6 +5,7 @@ import { shopSiteAndWorks } from '@/lib/server/shop';
 import { SHOP } from '@/lib/site';
 import { shopPhotoUrl, workKey, workPath, workSlug, workYear, type ShowcaseItem } from '@/lib/showcase';
 import { ShopFooter, ShopNav, shopHome } from '../../../ShopChrome';
+import { BackToWorks } from '../../WorksBrowser';
 import { ShopPhoto } from '../../../ShopPhoto';
 import { ShopWorks } from '../../../ShopWorks';
 import styles from '../../../shop.module.css';
@@ -73,9 +74,7 @@ export default async function WorkPage({ params }: Params) {
       <ShopNav home={home} />
       <main className={styles.work}>
         <div className={styles.inner}>
-          <a className={styles.back} href={`${home}#works`}>
-            ← 작품 모음
-          </a>
+          <BackToWorks className={styles.back} href={`${base}/works`} />
           <figure className={styles.exhibit}>
             <div className={`${styles.ph} ${styles.t1} ${styles.workPhoto}`}>
               <ShopPhoto className={styles.photo} src={shopPhotoUrl(work, 'full')} alt={work.title} />

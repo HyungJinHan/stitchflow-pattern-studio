@@ -8,6 +8,7 @@ import { StoryArt } from './StoryArt';
 import { ShopGallery } from './ShopGallery';
 import { DayNightText, ShopClass, ShopMake, ShopVisit } from './ShopSections';
 import { focusStyle, galleryPhotoUrl, resolveHero } from '@/lib/shopSite';
+import { HOME_WORKS } from '@/lib/shopKinds';
 import { shopSiteAndWorks } from '@/lib/server/shop';
 import { headers } from 'next/headers';
 import { ShopFooter, ShopNav, shopHome } from './ShopChrome';
@@ -121,7 +122,16 @@ export default async function ShopPage() {
             {works.length > 0 && <p>사진을 누르면 작품을 크게 볼 수 있어요</p>}
           </div>
           {works.length > 0 ? (
-            <ShopWorks works={works} base={base} />
+            <>
+              <ShopWorks works={works.slice(0, HOME_WORKS)} base={base} />
+              {works.length > HOME_WORKS && (
+                <div className={styles.more}>
+                  <a className={`${styles.btn} ${styles.line}`} href={`${base}/works`}>
+                    작품 모두 보기 ({works.length})
+                  </a>
+                </div>
+              )}
+            </>
           ) : (
             <p className={styles.empty}>
               곧 작품을 올릴게요. 새로 뜬 작품은{' '}
