@@ -3,14 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Crop, GripVertical, ImagePlus, Images, RotateCcw, X } from 'lucide-react';
 import { useBackLayer } from '@/lib/client/useBackLayer';
+import { pageOf } from '@/lib/paging';
 import type { ShopWork } from '@/lib/showcase';
 import { CAPTION_MAX, DEFAULT_FOCUS, focusStyle, GALLERY_MAX, galleryRatio, heroRatio, resolveHero, type Focus, type GalleryPhoto, type HeroPick, type ShopSite } from '@/lib/shopSite';
 import { FocusDialog } from './FocusDialog';
-import { adminWorkPhoto } from './WorksTab';
+import { AdminPager, SearchField } from './controls';
+import { adminWorkPhoto, findWorks } from './WorksTab';
 import styles from './admin.module.css';
 
 /** 관리 화면의 올린 사진 — 아직 저장하지 않은 사진도 보인다 */
 const adminPhoto = (id: string, size: 'full' | 'thumb' = 'thumb') => `/api/shop/admin/photos?id=${id}${size === 'thumb' ? '&size=thumb' : ''}`;
+/** 사진 고르기 창 한 쪽의 작품 수 (PC 6칸 두 줄 · 휴대폰 3칸 네 줄) */
+const PICK_PAGE = 12;
 const SLOT_NAMES = ['왼쪽 큰 사진', '오른쪽 위', '오른쪽 아래'];
 
 type Props = {
@@ -149,6 +153,10 @@ function PickDialog({ title, current, works, gallery, busy, onPick, onUpload, on
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const list = findWorks(works, query);
+  const view = pageOf(list, page, PICK_PAGE);
   const on = (kind: 'work' | 'photo', id: string) => (current?.kind === kind && current.id === id ? styles.pickOn : '');
   return (
     <div className={styles.dim} onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -170,14 +178,25 @@ function PickDialog({ title, current, works, gallery, busy, onPick, onUpload, on
           </div>
           <div className={styles.sideLabel}>공개 작품 사진</div>
           {works.length === 0 && <p className={styles.none}>공개한 작품이 없어요.</p>}
+          {works.length > PICK_PAGE && (
+            <SearchField
+              value={query}
+              onChange={(v) => {
+                setQuery(v);
+                setPage(1);
+              }}
+            />
+          )}
+          {works.length > 0 && list.length === 0 && <p className={styles.none}>«{query.trim()}» 이름의 작품이 없어요.</p>}
           <div className={styles.picks}>
-            {works.map((w) => (
+            {view.items.map((w) => (
               <button key={w.id} type="button" className={on('work', w.id)} onClick={() => onPick({ kind: 'work', id: w.id, focus: DEFAULT_FOCUS })}>
                 <img src={adminWorkPhoto(w)} alt="" />
                 <span>{w.title}</span>
               </button>
             ))}
           </div>
+          <AdminPager page={view.page} pages={view.pages} onPage={setPage} note={`${query.trim() ? `「${query.trim()}」 ` : ''}${list.length}점 중 ${view.from}~${view.to}`} />
           {gallery.length > 0 && (
             <>
               <div className={styles.sideLabel}>공방 소개 사진</div>

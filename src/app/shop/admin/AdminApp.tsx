@@ -30,6 +30,8 @@ function countChanges(a: State, b: State): number {
     a.site.hero.filter((h, i) => !same(h, b.site.hero[i])).length +
     Number(!same(a.site.gallery, b.site.gallery)) +
     Number(!same(a.site.workOrder, b.site.workOrder)) +
+    Number(!same(a.site.kinds, b.site.kinds)) +
+    a.works.filter((w) => a.site.workKinds[w.id] !== b.site.workKinds[w.id]).length +
     (Object.keys(GROUPS) as (keyof ShopTexts)[]).filter((k) => !same(a.site.texts[k], b.site.texts[k])).length +
     a.works.filter((w) => w.on !== old.get(w.id)?.on || w.intro !== old.get(w.id)?.intro).length
   );
@@ -186,7 +188,11 @@ export function AdminApp({ initial }: { initial: State }) {
         {tab === 'works' && (
           <WorksTab
             works={works}
+            kinds={draft.site.kinds}
+            workKinds={draft.site.workKinds}
             onOrder={(workOrder) => setSite({ workOrder })}
+            onKinds={(kinds, workKinds) => setSite({ kinds, workKinds })}
+            onNote={(text) => setNote({ text })}
             onWork={(id, patch) => {
               setNote(null);
               setDraft((d) => ({ ...d, works: d.works.map((w) => (w.id === id ? { ...w, ...patch } : w)) }));

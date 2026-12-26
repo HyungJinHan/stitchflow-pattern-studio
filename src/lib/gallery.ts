@@ -9,6 +9,9 @@ export const SORT_LABEL: Record<GallerySort, string> = {
   parts: '파츠 많은 순',
 };
 
+/** 목록 한 쪽의 작품 수 — PC 는 넓은 화면 세 줄, 휴대폰은 여섯 장 */
+export const GALLERY_PAGE = { pc: 12, phone: 6 };
+
 /** 작품 이름 · 파츠 이름으로 찾고 정렬한다 (원본 배열은 건드리지 않는다) */
 export function filterProjects(items: ProjectSummary[], query: string, sort: GallerySort): ProjectSummary[] {
   const q = query.trim().toLowerCase();

@@ -260,6 +260,69 @@
   outline-offset: 3px;
 }
 
+/* 작품 모음 (/works) — 카테고리 버튼 · 더 보기 */
+.allWorks {
+  min-height: 62vh;
+  padding-top: 32px;
+  border-top: 0;
+}
+.allWorks h1 {
+  margin: 6px 0 0;
+  font-size: 30px;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.kinds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.kinds button small {
+  font-size: inherit;
+  font-weight: 500;
+  opacity: 0.7;
+}
+.kinds button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--onBrand);
+}
+.more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 36px;
+}
+.more .btn {
+  height: 44px;
+  padding: 0 26px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.more small {
+  color: var(--sub);
+  font-size: 13.5px;
+}
+
 /* 공방 이야기 */
 .story .inner {
   display: grid;
@@ -334,8 +397,12 @@
   .head p {
     margin-top: 8px;
   }
-  .page h2 {
+  .page h2,
+  .allWorks h1 {
     font-size: 24px;
+  }
+  .allWorks {
+    padding-top: 20px;
   }
   .grid {
     grid-template-columns: 1fr 1fr;
