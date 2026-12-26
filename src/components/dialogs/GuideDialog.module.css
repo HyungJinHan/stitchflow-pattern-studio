@@ -230,6 +230,11 @@
   vertical-align: middle;
   color: var(--ink);
 }
+/* 글 줄에 얹힌 그림은 아래에 빈틈이 생겨 이름보다 위로 뜬다 — 위아래를 같게 비워 가운데에 세운다 */
+.table td > svg {
+  display: block;
+  margin: 3px 0;
+}
 .table tbody tr:not(.groupRow):hover td {
   background: var(--panel-2);
 }
