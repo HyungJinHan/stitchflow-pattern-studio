@@ -1,5 +1,6 @@
 'use client';
 
+import { AppPhoto } from '@/components/common/AppPhoto';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { api } from '@/lib/client/api';
@@ -39,8 +40,7 @@ export function PhotoDialog({ open, onClose, project, onUpdated }: Props) {
     <Dialog open={open} onClose={onClose} title={t('title')}>
       <div className={styles.photoBox}>
         {project.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={project.photoUrl} alt={t('alt', { title: project.title })} />
+          <AppPhoto emptyStyle={{ width: '100%', height: 220 }} src={project.photoUrl} alt={t('alt', { title: project.title })} />
         ) : (
           <p className={styles.dim}>{t('none')}</p>
         )}

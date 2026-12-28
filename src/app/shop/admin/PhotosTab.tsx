@@ -6,6 +6,7 @@ import { useBackLayer } from '@/lib/client/useBackLayer';
 import { pageOf } from '@/lib/paging';
 import type { ShopWork } from '@/lib/showcase';
 import { CAPTION_MAX, DEFAULT_FOCUS, focusStyle, GALLERY_MAX, galleryRatio, heroRatio, resolveHero, type Focus, type GalleryPhoto, type HeroPick, type ShopSite } from '@/lib/shopSite';
+import { ShopImg } from '../ShopImg';
 import { FocusDialog } from './FocusDialog';
 import { AdminPager, SearchField } from './controls';
 import { adminWorkPhoto, findWorks } from './WorksTab';
@@ -88,7 +89,7 @@ function HeroPhotos({ site, works, onHero, upload, busy }: Props) {
           const src = srcOf(i);
           return (
             <div key={i} className={styles.heroCell}>
-              {src && c ? <img src={src} alt="" style={focusStyle(c.focus)} /> : <span className={styles.heroNone}>보일 사진이 없어요</span>}
+              {src && c ? <ShopImg tone="day" brokenClass={styles.heroBroken} src={src} alt="" style={focusStyle(c.focus)} /> : <span className={styles.heroNone}>보일 사진이 없어요</span>}
               <span className={`${styles.heroTag} ${auto ? '' : styles.heroPicked}`}>{auto ? '자동' : '직접 고름'}</span>
               <div className={styles.heroBar}>
                 <button type="button" onClick={() => setPicking(i)} aria-label={`${SLOT_NAMES[i]} 사진 고르기`}>
@@ -191,7 +192,7 @@ function PickDialog({ title, current, works, gallery, busy, onPick, onUpload, on
           <div className={styles.picks}>
             {view.items.map((w) => (
               <button key={w.id} type="button" className={on('work', w.id)} onClick={() => onPick({ kind: 'work', id: w.id, focus: DEFAULT_FOCUS })}>
-                <img src={adminWorkPhoto(w)} alt="" />
+                <ShopImg tone="day" brokenClass={styles.broken43} src={adminWorkPhoto(w)} alt="" />
                 <span>{w.title}</span>
               </button>
             ))}
@@ -203,7 +204,7 @@ function PickDialog({ title, current, works, gallery, busy, onPick, onUpload, on
               <div className={styles.picks}>
                 {gallery.map((p, i) => (
                   <button key={p.id} type="button" className={on('photo', p.id)} onClick={() => onPick({ kind: 'photo', id: p.id, focus: DEFAULT_FOCUS })}>
-                    <img src={adminPhoto(p.id)} alt="" />
+                    <ShopImg tone="day" brokenClass={styles.broken43} src={adminPhoto(p.id)} alt="" />
                     <span>{p.caption || `${i + 1}번 사진`}</span>
                   </button>
                 ))}
@@ -264,7 +265,7 @@ function GalleryPhotos({ site, onGallery, upload, busy }: Props) {
           return (
             <div key={p.id} data-photo={p.id} className={`${styles.photoCard} ${lifted ? styles.lifting : ''}`} style={{ order: i }}>
               <div className={styles.thumb}>
-                <img src={adminPhoto(p.id)} alt="" draggable={false} />
+                <ShopImg tone="day" brokenClass={styles.broken43} src={adminPhoto(p.id)} alt="" draggable={false} />
                 <span className={styles.no}>{i + 1}</span>
                 <button type="button" className={styles.grip} aria-label={`${i + 1}번 사진 끌어서 순서 바꾸기`} onPointerDown={(e) => grab(e, p.id)} onPointerMove={over} onPointerUp={drop} onPointerCancel={() => setDrag(null)}>
                   <GripVertical aria-hidden />
@@ -306,7 +307,7 @@ function GalleryPhotos({ site, onGallery, upload, busy }: Props) {
           </FileButton>
         )}
       </div>
-      {drag && <img className={styles.floating} src={adminPhoto(drag.id)} alt="" style={{ left: drag.x, top: drag.y }} />}
+      {drag && <ShopImg tone="day" brokenClass={styles.floating} brokenStyle={{ left: drag.x, top: drag.y }} className={styles.floating} src={adminPhoto(drag.id)} alt="" style={{ left: drag.x, top: drag.y }} />}
       {crop >= 0 && (
         <FocusDialog
           src={adminPhoto(list[crop].id, 'full')}

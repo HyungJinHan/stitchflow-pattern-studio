@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpToLine, ExternalLink } from 'lucide-react';
 import { pageCount, pageOf } from '@/lib/paging';
 import { SHOWCASE_INTRO_MAX, WORK_TITLE_MAX, workYear, type ShopWork } from '@/lib/showcase';
 import { HOME_WORKS, kindCounts, moveTo, newKindId, type ShopKind, type WorkKinds } from '@/lib/shopKinds';
+import { ShopImg } from '../ShopImg';
 import { AdminPager, MenuButton, SearchField } from './controls';
 import { KindDialog, KindsCard } from './KindsCard';
 import styles from './admin.module.css';
@@ -111,7 +112,7 @@ export function WorksTab({ works, savedTitles, kinds, workKinds, onWork, onOrder
         {view.items.map((w) => (
           <li key={w.id} className={w.on ? '' : styles.off}>
             <div className={styles.wthumb}>
-              <img src={adminWorkPhoto(w)} alt="" loading="lazy" />
+              <ShopImg tone="day" src={adminWorkPhoto(w)} alt="" loading="lazy" />
             </div>
             <div className={styles.wbody}>
               <div className={styles.name}>

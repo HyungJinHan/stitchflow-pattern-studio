@@ -10,6 +10,7 @@ import { STITCHES } from '@/lib/crochet/stitches';
 import type { Project, StitchId } from '@/lib/crochet/types';
 import styles from './PrintSheet.module.css';
 import { LineIcon } from '@/components/common/LineIcon';
+import { PhotoImg } from '@/components/common/PhotoImg';
 
 /** 인쇄 전용 종합 도안 (화면에서는 숨김, @media print 에서만 표시) */
 export function PrintSheet({
@@ -51,8 +52,8 @@ export function PrintSheet({
         )}
       </header>
       {project.photoUrl && !only && options.photo && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className={styles.photo} src={project.photoUrl} alt="" />
+        // 못 불러온 사진은 종이에 남기지 않는다
+        <PhotoImg broken={null} className={styles.photo} src={project.photoUrl} alt="" />
       )}
       {parts.map((part) => {
         const ctx = partContext(project.data.parts, part.id);

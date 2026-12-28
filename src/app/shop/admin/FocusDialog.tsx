@@ -1,9 +1,9 @@
 'use client';
-/* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from 'react';
 import { AlignCenterHorizontal, AlignCenterVertical, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useBackLayer } from '@/lib/client/useBackLayer';
 import { focusAt, focusStyle, frameOf, type Focus } from '@/lib/shopSite';
+import { ShopImg } from '../ShopImg';
 import styles from './admin.module.css';
 
 /**
@@ -68,13 +68,12 @@ export function FocusDialog({
             onPointerUp={() => (drag.current = null)}
             onPointerCancel={() => (drag.current = null)}
           >
-            <img
+            <ShopImg
+              tone="day"
+              brokenClass={styles.stageBroken}
               src={src}
               alt=""
               draggable={false}
-              ref={(el) => {
-                if (el?.complete && el.naturalWidth && photo === null) setPhoto(el.naturalWidth / el.naturalHeight);
-              }}
               onLoad={(e) => setPhoto(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
             />
             {photo !== null && (
@@ -94,7 +93,7 @@ export function FocusDialog({
               {(['pc', 'phone'] as const).map((k) => (
                 <figure key={k}>
                   <div style={{ aspectRatio: ratio[k] }}>
-                    <img src={src} alt="" style={focusStyle(f)} />
+                    <ShopImg tone="day" src={src} alt="" style={focusStyle(f)} />
                   </div>
                   <figcaption>{k === 'pc' ? 'PC' : '휴대폰'}</figcaption>
                 </figure>
