@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { StitchLoader } from '@/components/feedback/StitchLoader';
 import { api, type IssueSummary, type IssueThread, type ThreadPost } from '@/lib/client/api';
 import { useLocale, useTranslations } from 'next-intl';
 import styles from './Dialog.module.css';
 import s from './Inquiry.module.css';
 import { CopyPre } from './CopyPre';
 import { MarkdownEditor } from './MarkdownEditor';
+import { InquiryThreadSkeleton } from './InquirySkeleton';
 import { MarkdownText } from './MarkdownText';
 
 interface Props {
@@ -111,11 +111,7 @@ export function IssueThreadView({ number, initial, canReply, onBack, onSeen, onI
       </div>
 
       <div className={s.thread}>
-        {!thread && !err && (
-          <div className={s.loading}>
-            <StitchLoader size={56} label={t('loading')} />
-          </div>
-        )}
+        {!thread && !err && <InquiryThreadSkeleton />}
         {thread && (
           <>
             <Post post={thread.first} first />

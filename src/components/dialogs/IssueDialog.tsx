@@ -13,7 +13,7 @@ import { IssueThreadView } from './IssueThreadView';
 import { InquiryEmpty } from './InquiryEmpty';
 import { MarkdownEditor } from './MarkdownEditor';
 import { Segmented } from '@/components/common/Segmented';
-import { StitchLoader } from '@/components/feedback/StitchLoader';
+import { InquiryListSkeleton } from './InquirySkeleton';
 import styles from './Dialog.module.css';
 import s from './Inquiry.module.css';
 import { useLocale, useTranslations } from 'next-intl';
@@ -190,11 +190,7 @@ export function IssueDialog({ open, onClose, patternContext, onDone }: Props) {
             </form>
           ) : (
             <div className={s.listBox}>
-              {!list && (
-                <div className={s.loading}>
-                  <StitchLoader size={56} label={t('loading')} />
-                </div>
-              )}
+              {!list && !err && <InquiryListSkeleton />}
               {(list?.error || (err && view.mode === 'list')) && <p className={styles.error}>{list?.error ?? err}</p>}
               {list && !list.error && issues.length > 0 && (
                 // GitHub 이슈 목록처럼 «진행 중 · 해결됨 · 전체» 거르기 (12-15 형진님)

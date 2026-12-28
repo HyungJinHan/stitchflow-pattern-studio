@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Link2 } from 'lucide-react';
 import { useMemo } from 'react';
+import { AppPhoto } from '@/components/common/AppPhoto';
 import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import type { ProjectSummary } from '@/lib/client/api';
 import { layoutPart } from '@/lib/crochet/layout';
@@ -113,8 +114,8 @@ function Thumb({ item }: { item: ProjectSummary }) {
   if (item.photoUrl) {
     return (
       <div className={styles.thumb}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- 로그인 쿠키가 필요한 비공개 사진이라 next/image 최적화를 쓰지 않는다 */}
-        <img src={item.thumbUrl ?? item.photoUrl} alt={t('photoAlt', { title: item.title })} loading="lazy" />
+        {/* 로그인 쿠키가 필요한 비공개 사진이라 next/image 최적화를 쓰지 않는다 */}
+        <AppPhoto src={item.thumbUrl ?? item.photoUrl} alt={t('photoAlt', { title: item.title })} loading="lazy" />
         <span className={styles.thumbTag}><IconText text={t('photoTag')} /></span>
       </div>
     );

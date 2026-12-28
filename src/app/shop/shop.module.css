@@ -1575,6 +1575,12 @@
 .lightbox { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; background: rgba(24, 19, 16, .97); touch-action: pan-y; }
 .lbFig { margin: 0; display: grid; justify-items: center; gap: 14px; min-width: 0; }
 .lbFig img { max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; border-radius: 12px; user-select: none; }
+.lbBroken {
+  width: min(640px, calc(100vw - 40px));
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+}
 .lbFig figcaption { display: flex; gap: 14px; align-items: baseline; color: #f2e9de; font-size: 15px; }
 .lbFig small { color: #b3a495; font-size: 13.5px; }
 .lbNav, .lbClose { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; justify-self: center; }

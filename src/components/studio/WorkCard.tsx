@@ -4,6 +4,7 @@ import { Camera, ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { AppPhoto } from '@/components/common/AppPhoto';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useStoredState } from '@/hooks/useStoredState';
@@ -29,8 +30,7 @@ export function WorkCard({ project, onOpen, onShowcase }: { project: Project; on
         {!open && (
           <span className={styles.workPeek}>
             <span className={styles.workPeekThumb}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {src ? <img src={src} alt="" /> : <Camera className="size-3" />}
+              {src ? <AppPhoto src={src} alt="" /> : <Camera className="size-3" />}
             </span>
             {t(src ? 'peekPhoto' : 'peekNoPhoto')} · {t(shown ? 'peekShopOn' : 'peekShopOff')}
           </span>
@@ -44,8 +44,7 @@ export function WorkCard({ project, onOpen, onShowcase }: { project: Project; on
       <div className={styles.work}>
         <button type="button" className={styles.workThumb} onClick={onOpen} data-tip={t('thumbTip')}>
           {src ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={src} alt={t('photoAlt', { title: project.title })} />
+            <AppPhoto src={src} alt={t('photoAlt', { title: project.title })} />
           ) : (
             <Camera className="size-5" />
           )}

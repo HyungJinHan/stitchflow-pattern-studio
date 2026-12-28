@@ -2,6 +2,10 @@
 .bone {
   display: block;
   border-radius: 6px;
+}
+/* .photo: 받는 중인 사진 자리 */
+.bone,
+.photo {
   background: linear-gradient(
     90deg,
     var(--panel-2) 0%,
@@ -72,7 +76,34 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .bone,
+  .photo,
   .fadeIn {
     animation: none;
+  }
+}
+
+/* 휴대폰 편집 화면의 뼈대 — 글 칸이 남는 높이를 채우고, 아래에 탭 자리 */
+.tab {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 7px 0 9px;
+}
+@media (max-width: 900px) {
+  .fill {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+}
+@media (min-width: 700px) and (max-width: 900px) {
+  .tab[data-k='chart'] {
+    display: none;
+  }
+}
+/* 휴대폰 머리줄에서는 숨는 버튼 자리 */
+@media (max-width: 640px) {
+  .wideOnly {
+    display: none;
   }
 }
