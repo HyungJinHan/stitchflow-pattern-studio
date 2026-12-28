@@ -23,10 +23,19 @@
   border-bottom-color: var(--accent);
 }
 
-.loading {
-  display: grid;
-  place-items: center;
-  min-height: 220px;
+/* 불러오는 동안의 말풍선 */
+.bubbleBone {
+  width: min(300px, 86%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.bubbleBone[data-me] {
+  align-self: flex-end;
 }
 
 /* ── 목록 ── */

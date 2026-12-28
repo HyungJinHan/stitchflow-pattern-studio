@@ -1,9 +1,9 @@
 'use client';
-/* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useBackLayer } from '@/lib/client/useBackLayer';
 import { focusStyle, type Focus } from '@/lib/shopSite';
+import { ShopImg } from './ShopImg';
 import styles from './shop.module.css';
 
 /** 화면에 그릴 공방 사진 한 장 */
@@ -45,7 +45,7 @@ export function GalleryGrid({ photos }: { photos: GalleryView[] }) {
         {photos.map((p, i) => (
           <figure key={p.src} className={styles.galleryItem}>
             <button type="button" className={styles.galleryBtn} onClick={() => setOpen(i)} aria-label={`${p.caption || p.alt} 크게 보기`}>
-              <img src={p.src} alt={p.alt} loading="lazy" style={focusStyle(p.focus)} />
+              <ShopImg src={p.src} alt={p.alt} loading="lazy" style={focusStyle(p.focus)} />
             </button>
             
           </figure>
@@ -73,7 +73,7 @@ export function GalleryGrid({ photos }: { photos: GalleryView[] }) {
             <ChevronLeft aria-hidden />
           </button>
           <figure className={styles.lbFig}>
-            <img src={cur.src} alt={cur.alt} draggable={false} />
+            <ShopImg tone="dark" brokenClass={styles.lbBroken} src={cur.src} alt={cur.alt} draggable={false} />
             <figcaption>
               {cur.caption && <span>{cur.caption}</span>}
               <small>

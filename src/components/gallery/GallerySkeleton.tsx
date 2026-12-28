@@ -25,6 +25,7 @@ export function GallerySkeleton({ count = 6 }: { count?: number }) {
                 <Bone w="44%" h={11} />
               </div>
             </div>
+            <Bone w={96} h={14} />
           </div>
         </li>
       ))}

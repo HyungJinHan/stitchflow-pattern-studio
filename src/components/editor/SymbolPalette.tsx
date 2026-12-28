@@ -12,6 +12,7 @@ import { useConfirm } from '@/components/ui/confirm';
 import { CustomSymbolDialog } from './CustomSymbolDialog';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { Bone } from '@/components/feedback/Bone';
 import styles from './SymbolPalette.module.css';
 import { FoldHead } from '@/components/common/FoldHead';
 import { useTranslations } from 'next-intl';
@@ -24,6 +25,8 @@ export interface PaletteCustom {
   usage: Record<string, string[]>;
   /** DB 표가 준비됐는지 (마이그레이션 0003) */
   setup: boolean;
+  /** 목록을 다 받았는지 — 받는 동안은 자리를 흐린 막대로 */
+  loaded: boolean;
   save: (s: CustomSymbol) => Promise<unknown>;
   remove: (id: string) => Promise<void>;
 }
@@ -112,6 +115,7 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
   const usedSyms = [...ALL_SYMS.filter((s) => used.includes(s)), ...used.filter((s) => customIds.has(s))];
   const cats = [...new Set(library.flatMap((s) => (categoryName(s.group) ? [s.group] : [])))];
   const mine = customIn('');
+  const pending = !!custom && !custom.loaded;
 
   let groups: Group[];
   if (only) {
@@ -123,7 +127,7 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
     groups = [
       ...(usedSyms.length ? [{ id: 'used', title: t('paletteUsed'), syms: usedSyms }] : []),
       ...cats.map((c) => ({ id: c, title: `★ ${categoryName(c)}`, syms: customIn(c) })),
-      ...(custom && mine.length ? [{ id: 'mine', title: ts('groupMine'), syms: mine }] : []),
+      ...(custom && (mine.length || pending) ? [{ id: 'mine', title: ts('groupMine'), syms: mine }] : []),
       ...STITCH_GROUPS.map((g) => ({ ...g, syms: [...g.syms, ...customIn(g.id)] })),
     ];
   }
@@ -209,6 +213,7 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
       </button>
     );
   };
+  const bones = [0, 1].map((i) => <Bone key={i} h={52} className={styles.bone} />);
   const makeButton = custom && (
     <button type="button" className={styles.make} onClick={startCreate} data-tip={custom.setup ? undefined : ts('setupNeeded')}>
       {ts('makeButton')}
@@ -244,13 +249,14 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
               onClick={() => pickTab(g.id)}
             >
               {g.title}
-              <small>{g.syms.length}</small>
+              {!(g.id === 'mine' && pending) && <small>{g.syms.length}</small>}
             </button>
           ))}
         </div>
         )}
         <div className={styles.row} role="tabpanel" aria-label={current?.title}>
           {current?.syms.map(item)}
+          {current?.id === 'mine' && pending && bones}
           {current?.id === 'found' && current.syms.length === 0 && <p className={styles.note}>{ts('notFound')}</p>}
           {current?.id !== 'found' && makeButton}
         </div>
@@ -271,10 +277,11 @@ export function SymbolPalette({ tool, onToolChange, used = [], only, note, custo
         )}
         {groups.map((g) => (
           <section key={g.id} className={styles.group}>
-            <FoldHead open={g.id === 'found' || isOpen(open, g.id)} onToggle={() => toggle(g.id)} title={g.title} count={g.syms.length} />
+            <FoldHead open={g.id === 'found' || isOpen(open, g.id)} onToggle={() => toggle(g.id)} title={g.title} count={g.id === 'mine' && pending ? undefined : g.syms.length} />
             {(g.id === 'found' || isOpen(open, g.id)) && (
               <div className={styles.grid}>
                 {g.syms.map(item)}
+                {g.id === 'mine' && pending && bones}
                 {g.id === 'mine' && makeButton}
               </div>
             )}

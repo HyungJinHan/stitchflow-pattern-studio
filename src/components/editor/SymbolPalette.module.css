@@ -234,3 +234,10 @@
 .danger {
   color: #dc2626 !important;
 }
+/* 내 기호를 받는 동안 — 기호 버튼 크기의 흐린 막대 */
+.bone {
+  flex-shrink: 0;
+  width: auto !important;
+  min-width: 52px;
+  border-radius: 8px;
+}

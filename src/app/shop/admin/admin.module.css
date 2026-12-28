@@ -309,3 +309,9 @@
   .iconPrev { gap: 8px; padding: 0 14px; }
   .iconPrev figure > div { height: 124px; }
 }
+
+/* 못 불러온 사진 자리 */
+.heroBroken { position: absolute; inset: 0; padding-bottom: 48px; }
+.broken43 { height: auto; aspect-ratio: 4 / 3; border-radius: 12px; }
+.picks .broken43 { padding: 0; border-radius: 9px; }
+.stageBroken { width: min(440px, 70vw); height: auto; aspect-ratio: 4 / 3; }

@@ -1,0 +1,19 @@
+/* 색은 공방 사이트(shop.module.css)와 같다 — 관리 페이지에는 그 색 이름이 없어 여기에 따로 적는다 */
+.broken {
+  --yarn: #c9714f;
+  --yarnLine: #9c4a2e;
+  --deco: #b89f8c;
+  --broken-text: #7a6f66;
+  --broken-bg: #f6e9df;
+}
+:global(html[data-shop='night']) .broken:not(.day),
+.dark {
+  --yarn: #f1e2c8;
+  --yarnLine: #c9a27c;
+  --deco: #8f7f70;
+  --broken-text: #b3a495;
+  --broken-bg: #2f2722;
+}
+.broken:not(.clear) {
+  background: var(--broken-bg);
+}

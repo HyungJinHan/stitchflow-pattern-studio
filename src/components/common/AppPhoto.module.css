@@ -1,0 +1,6 @@
+.broken {
+  --stitch: #8a94a3;
+  --missing: var(--seam);
+  --broken-text: var(--muted);
+  background: var(--panel-2);
+}
