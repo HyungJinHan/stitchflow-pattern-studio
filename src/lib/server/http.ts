@@ -37,9 +37,9 @@ export function handle<T extends unknown[]>(fn: (...args: T) => Promise<Response
     } catch (e) {
       if (e instanceof AuthError) return apiError(e.status, e.key);
       if (e instanceof ZodError) return jsonError(400, e.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', '));
+      // 까닭은 서버 기록에만 남긴다 — DB 오류 문구에는 표 이름 같은 내부 정보가 들어 있다
       console.error(e);
-      const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : (await apiT())('server');
-      return jsonError(500, msg);
+      return apiError(500, 'server');
     }
   };
 }

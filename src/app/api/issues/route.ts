@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { issueSchema } from '@/lib/schemas';
 import { createIssue, githubStatus, listIssues } from '@/lib/server/github';
 import { authed } from '@/lib/server/auth';
+import { ghError } from './shared';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,5 +17,9 @@ export const GET = authed(async () => {
 
 export const POST = authed(async (req: Request) => {
   const input = issueSchema.parse(await req.json());
-  return NextResponse.json(await createIssue(input), { status: 201 });
+  try {
+    return NextResponse.json(await createIssue(input), { status: 201 });
+  } catch (e) {
+    return ghError(e);
+  }
 });

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { safeNext } from '@/lib/auth/next';
 import { api } from '@/lib/client/api';
 import styles from './login.module.css';
 import { useTranslations } from 'next-intl';
@@ -46,8 +47,7 @@ export function LoginForm() {
                 location.href = '/account/password';
                 return;
               }
-              const next = params.get('next');
-              location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+              location.href = safeNext(params.get('next'), location.origin);
             } catch (e2) {
               setErr(e2 instanceof Error ? e2.message : String(e2));
               setBusy(false);
