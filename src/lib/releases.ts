@@ -40,6 +40,30 @@ export const SECTION_TITLE: Record<SectionKind, string> = {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.1',
+    date: '2026-12-28',
+    title: '더 안전한 로그인',
+    sections: [
+      {
+        kind: 'fix',
+        items: [
+          {
+            title: '더 안전한 로그인',
+            text: '로그인한 뒤에는 늘 뜨개노트 안의 화면으로만 이동해요. 비밀번호를 여러 번 틀리면 잠기는 기능도 더 꼼꼼해졌어요.',
+          },
+          {
+            title: '알아보기 쉬운 오류 안내',
+            text: '문제가 생기면 어려운 오류 문구 대신 «잠시 문제가 생겼어요. 조금 뒤에 다시 시도해 주세요.»라고 알려 줘요.',
+          },
+          {
+            title: '화면 보호',
+            text: '다른 사이트가 뜨개노트 화면을 몰래 끼워 넣지 못하게 막았어요.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '1.24.0',
     date: '2026-12-28',
     title: '타원 도안 줄 맞춤 · 인쇄 정리',
