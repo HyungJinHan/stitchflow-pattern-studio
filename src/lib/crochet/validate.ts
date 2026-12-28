@@ -154,8 +154,8 @@ export function validatePattern(
       }
     } else if (parsed.start.type === 'chain') {
       const base = parsed.start.chains;
-      // 평면: 한쪽만 / 타원: 기초 사슬 양쪽을 돌아가며 뜬다
-      const maxUse = opts.shape === 'flat' ? base : base * 2;
+      // 평면: 한쪽만 / 타원: 기초 사슬 양쪽을 돌아가며 뜨고, 양쪽 끝 사슬에는 여러 코를 떠 넣어 둥글린다 (끝마다 4코까지 더, 문의 #293)
+      const maxUse = opts.shape === 'flat' ? base : base * 2 + 8;
       if (consumed > maxUse) {
         bump('error');
         messages.push(`기초 사슬 ${base}코에 ${consumed}코를 떠 넣을 수 없습니다.`);
