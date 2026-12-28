@@ -91,14 +91,32 @@ export function nextOvalRow(tokens: StitchToken[], prev: OvalRow): OvalRow | nul
     const before = Math.round((right * prev.count[0]) / Math.max(1, prev.count[0] + prev.count[4]));
     row = assign(tokens, sums([before, S, rest - right, S, right - before]), () => 1, standing);
   }
-  // 이음선이 곧은 쪽 바로 앞이면 그 사이에는 코가 들어갈 자리가 없다
-  return row && !(row.count[0] > 0 && prev.count[0] === 0) ? row : null;
+  // 이음선이 곧은 쪽 바로 앞이면 그 사이에는 코가 들어갈 자리가 없다 — 기둥 자리에서 늘린 코만 이음선을 둥근 끝 안으로 밀고 들어간다 (ovalSeam)
+  return row && !(row.count[0] > 0 && prev.count[0] === 0 && !tokens[1]?.same) ? row : null;
 }
 
 /** 이음선이 오른쪽 끝 둥근 부분에서 차지하는 자리 (0 = 위 곧은 쪽 바로 앞) */
 export function seamTurn({ count }: OvalRow, post: boolean): number {
   const [o, m] = [count[0], count[4]];
   return o ? (o + (post ? 0.5 : 0)) / (o + m + (post ? 1 : 0)) : 0;
+}
+
+/**
+ * 모든 단이 함께 쓰는 이음선 자리. 보통은 1단에서 정한다.
+ * 1단에는 이음선과 곧은 쪽 사이에 코가 없는데 기둥 자리에서 늘려 다음 단부터 생기면(문의 #293),
+ * 그 코들이 설 만큼 이음선을 둥근 끝 안쪽에 세운다
+ */
+export function ovalSeam(first: OvalRow, later: { tokens: StitchToken[]; moveBy?: number }[], post: boolean): number {
+  if (first.count[0] > 0) return seamTurn(first, post);
+  let turn = 0;
+  let row: OvalRow | null = first;
+  for (const r of later) {
+    row = r.moveBy ? null : nextOvalRow(r.tokens, row);
+    if (!row) break;
+    turn = Math.max(turn, seamTurn(row, post));
+  }
+  // 가장 많이 밀린 단에 다 맞추면 1단 기둥이 옆으로 누워서 조금 덜 민다
+  return turn * 0.85;
 }
 
 /** 이 단이 둥근 끝에 코를 다 놓으려면 필요한 끝 둘레(px) */

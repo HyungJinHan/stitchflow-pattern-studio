@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { setCustomLibrary } from './custom';
+import { replaceStitch } from './edit';
 import { computeLayout } from './layout';
 import { tightness } from './layout/room';
 import { parsePattern } from './parser';
 import { RoundedRectTrack } from './track';
+import { validatePattern } from './validate';
 
 const oval = (text: string, join: 'joined' | 'spiral' = 'joined') => computeLayout(parsePattern(text), { shape: 'oval', join });
 const TEXT = '시작: 사슬 8코\n1단: 한길긴뜨기 22코\n2단: 한길긴뜨기 28코\n3단: 한길긴뜨기 34코';
@@ -68,6 +70,41 @@ describe('타원: 실제 도안처럼 곧은 쪽은 줄을 맞춘다', () => {
     const r = oval('시작: 사슬 8코\n1단: 짧은뜨기 18코\n2단: 짧은뜨기 늘리기 18번\n3단: 짧은뜨기 36코').rounds[2];
     const g = r.stitches.slice(1).map((s, i) => Math.hypot(s.x - r.stitches[i].x, s.y - r.stitches[i].y));
     expect(Math.min(...g)).toBeGreaterThan(9);
+  });
+});
+
+// 문의 #293 — 짧은뜨기 타원, 2단은 기둥 자리에서 늘리기
+describe('타원: 기둥 자리에서 늘리기', () => {
+  const INQUIRY = `시작: 기둥포함 사슬 8코
+1단: 기둥포함짧은뜨기17코 (18코)
+2단: 늘리기 , 짧은뜨기6코, 늘리기3번, 짧은뜨기6코, 늘리기2번 (24코)
+3단: 기둥포함짧은뜨기 , 늘리기, 짧은뜨기6,(짧은뜨기1, 늘리기)x3, 짧은뜨기6,(짧은뜨기1, 늘리기1) x2 (30코)
+4단: 기둥포함짧은뜨기2, 늘리기, 짧은뜨기6,(짧은뜨기2, 늘리기)x3, 짧은뜨기6,(짧은뜨기2, 늘리기1) x2 (36코)`;
+  const straight = (text: string) => oval(text).rounds.map((r) => r.stitches.filter((s) => Math.abs(s.rot) < 0.01 && !s.standing).map((s) => Math.round(s.x)));
+
+  it('시작 줄의 «기둥포함» 은 모든 단에 걸리고, 콧수 · 기초 사슬 오류가 없다', () => {
+    const p = parsePattern(INQUIRY);
+    expect(p.warnings).toEqual([]);
+    expect(p.rounds.every((r) => r.tokens[0].standing)).toBe(true);
+    expect(p.rounds[1].tokens[1]).toEqual({ sym: 'sc', same: true });
+    const rep = validatePattern(p, { shape: 'oval', join: 'joined' });
+    expect(rep.rounds.map((r) => [r.stitches, r.status])).toEqual([[18, 'ok'], [24, 'ok'], [30, 'ok'], [36, 'ok']]);
+  });
+  it('곧은 쪽 6코가 단마다 같은 자리에 선다', () => {
+    for (const x of straight(INQUIRY)) expect(x).toEqual([50, 30, 10, -10, -30, -50]);
+  });
+  it('뒤에 적은 «사슬 9코 (기둥 포함)» · «기둥 1코» 로 시작한 단은 기둥포함이 아니다', () => {
+    expect(parsePattern('시작: 사슬 9코 (기둥 포함)\n1단: 짧은뜨기 8코').rounds[0].tokens[0].standing).toBeUndefined();
+    expect(parsePattern('시작: 기둥포함 사슬 8코\n1단: 기둥 1코, 짧은뜨기 18코 (18코)').rounds[0].tokens[0].standing).toBeUndefined();
+  });
+  it('기초 사슬에 터무니없이 많이 뜨면 여전히 오류', () => {
+    const rep = validatePattern(parsePattern('시작: 사슬 8코\n1단: 짧은뜨기 30코'), { shape: 'oval', join: 'joined' });
+    expect(rep.rounds[0].status).toBe('error');
+  });
+  it('도식에서 한 코를 바꿔도 다른 단은 그대로다', () => {
+    const next = parsePattern(replaceStitch({ text: INQUIRY, colors: {} }, 2, 5, 'hdc').text);
+    const was = parsePattern(INQUIRY);
+    expect(next.rounds.map((r) => r.tokens)).toEqual(was.rounds.map((r, i) => (i === 2 ? r.tokens.map((t, k) => (k === 5 ? { ...t, sym: 'hdc' } : t)) : r.tokens)));
   });
 });
 

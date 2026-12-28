@@ -4,13 +4,10 @@ import { ChartCanvas } from '@/components/chart/ChartCanvas';
 import { DEFAULT_PRINT, type PrintOptions } from '@/lib/client/printOptions';
 import { compactLines } from '@/lib/crochet/compact';
 import { layoutPart } from '@/lib/crochet/layout';
-import { finishLabel } from '@/lib/crochet/chartMeta';
 import { partContext } from '@/lib/crochet/join';
 import { isMemoLine, parsePattern } from '@/lib/crochet/parser';
-import { SHAPE_LABEL } from '@/lib/crochet/presets';
 import { STITCHES } from '@/lib/crochet/stitches';
 import type { Project, StitchId } from '@/lib/crochet/types';
-import { validatePattern } from '@/lib/crochet/validate';
 import styles from './PrintSheet.module.css';
 import { LineIcon } from '@/components/common/LineIcon';
 
@@ -30,10 +27,15 @@ export function PrintSheet({
   const activeId = project.data.activePartId;
   const only = options.scope === 'part' ? (project.data.parts.find((p) => p.id === activeId) ?? project.data.parts[0]) : undefined;
   const parts = only ? [only] : project.data.parts;
+  // 파츠가 하나뿐인 작품은 이름을 빼고, 여럿이면 어느 그림인지 알게 이름만 (지금 파츠만 인쇄할 때도)
+  const named = project.data.parts.length > 1;
   const used = new Set<StitchId>(showSlip ? ['ch', 'sl'] : ['ch']);
 
   return (
     <div className={`${styles.sheet} ${options.layout === 'stack' ? styles.stack : styles.side}`} aria-hidden>
+      {/* 종이 여백이 0 이면 브라우저가 날짜 · 사이트 이름 · 주소를 붙이지 않는다. 여백은 .sheet 안쪽에서 띄운다.
+          globals.css 에 두면 공방 사이트 인쇄까지 여백이 없어져서 여기에만 둔다 */}
+      <style>{'@media print { @page { size: A4; margin: 0; } }'}</style>
       {watermarkUrl && (
         // 모든 쪽 가운데에 아주 연하게 (position: fixed 는 인쇄 시 쪽마다 반복된다)
         // eslint-disable-next-line @next/next/no-img-element
@@ -42,9 +44,6 @@ export function PrintSheet({
       <header className={styles.head}>
         <div>
           <h1>{project.title}</h1>
-          <p>
-            {only ? `${only.name} 파츠만` : `파츠 ${parts.length}종`} · {new Date().toLocaleDateString('ko-KR')}
-          </p>
         </div>
         {watermarkUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -60,7 +59,6 @@ export function PrintSheet({
         const parsed = parsePattern(part.text, ctx);
         parsed.rounds.forEach((r) => r.tokens.forEach((t) => used.add(t.sym)));
         const layout = layoutPart(parsed, part);
-        const report = validatePattern(parsed, { shape: part.shape, join: part.join, flatDir: part.flatDir });
         const lines = (options.text === 'compact' ? compactLines(part.text, ctx) : part.text.split('\n')).filter((l) => l.trim());
         // 글이 짧은 파츠는 제목 · 도식 · 글을 한 장에 통째로 (긴 파츠만 글이 다음 장으로 이어진다)
         const short = lines.length <= 10 && lines.join('').length <= 500;
@@ -69,12 +67,11 @@ export function PrintSheet({
         return (
           <section key={part.id} className={`${styles.part} ${twoCol ? styles.longText : ''} ${short ? styles.keep : ''}`}>
             <div className={styles.partHead}>
-              <h2>
-                {part.name}{' '}
-                <small>
-                  × {part.qty}개 · {SHAPE_LABEL[part.shape]} · {finishLabel(part)}
-                </small>
-              </h2>
+              {named && (
+                <h2>
+                  {part.name} {part.qty > 1 && <small>× {part.qty}개</small>}
+                </h2>
+              )}
               {options.layout === 'stack' && (
                 // 작은 도식(코가 적은 파츠)을 쪽 너비 가득 키우지 않게 — 화면 1.4배 정도 크기까지만
                 <div className={styles.chart} style={{ maxWidth: `${Math.round(layout.viewBox[2] * 0.37)}mm` }}>
@@ -99,7 +96,6 @@ export function PrintSheet({
                     <li key={i}>{l}</li>
                   ),
                 )}
-                <li className={styles.total}>합계 {report.total}코</li>
               </ol>
             </div>
           </section>

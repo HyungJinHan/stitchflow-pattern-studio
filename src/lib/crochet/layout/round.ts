@@ -3,7 +3,7 @@ import { customOf, isCustom } from '../custom';
 import { consumeOf, STITCHES } from '../stitches';
 import { rotationFor, RoundedRectTrack, ScaledSquareTrack, type Track } from '../track';
 import type { ParsedPattern } from '../types';
-import { arcNeed, firstOvalRow, nextOvalRow, OVAL_GAP, ovalSpans, seamTurn, type OvalRow } from './oval';
+import { arcNeed, firstOvalRow, nextOvalRow, OVAL_GAP, ovalSpans, ovalSeam, type OvalRow } from './oval';
 import { blendSpans, childSpans, clamp, evenSpans, INHERIT_WEIGHT, inheritSpans, isLastSlip, MIN_SPACING, SLIP_OFFSET, thicknessFor } from './shared';
 import { cornerGroups, pinCorners, shapeSquareCorners, type SquareSeam, squareSeamOf } from './square';
 import type { ChartLayout, InsertSlot, LayoutOptions, PlacedChain, PlacedStitch, RoundLayout, Span } from './types';
@@ -108,8 +108,8 @@ function roundAt(parsed: ParsedPattern, opts: LayoutOptions, push: number[], cha
   /** 이음선이 지나는 점: 안쪽 시작점 + 단마다 기둥 사슬 아래 · 위 */
   /** 사각 모티브: 모서리를 맞추느라 돌린 양 — 모서리가 없는 단은 아래 단 것을 물려받아 코 · 이음선이 아래 단과 어긋나지 않게 */
   let lastRot = 0;
-  /** 타원: 이음선이 둥근 끝 안에 있으면 그 자리 (첫 단에서 정해 모든 단이 같은 방향에 선다) */
-  const ovalTurn = ovalRow ? seamTurn(ovalRow, joined) : 0;
+  /** 타원: 이음선이 둥근 끝 안에 있으면 그 자리 (모든 단이 같은 방향에 선다) */
+  const ovalTurn = ovalRow ? ovalSeam(ovalRow, rounds.slice(1), joined) : 0;
   /** 이전 단 가운데 깊이 — 타원은 깊이마다 둘레 비율이 달라 부모 자리를 이 단 깊이로 바꿔 받는다 */
   let prevMid = 0;
   /** 이전 단의 이음선 여백 — 빼뜨기로 옮길 때 이전 단 코 자리를 트랙 위치로 바꾸는 데 쓴다 */

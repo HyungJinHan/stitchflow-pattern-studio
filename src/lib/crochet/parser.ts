@@ -83,6 +83,8 @@ const EXPECT_TAIL_RE = /(?:[([]\s*(?:총\s*)?(\d+)\s*(?:코|sts?)?\s*[)\]]|(?:=|
 const STANDING_WORD = '기둥\\s*(?:코|사슬)?\\s*(?:을|를|도)?\\s*포함(?:해서|하여|해|한|된)?';
 const STANDING_PAREN_RE = new RegExp(`[(（\\[]\\s*${STANDING_WORD}\\s*[)）\\]]`, 'g');
 const STANDING_RE = new RegExp(STANDING_WORD, 'g');
+/** 시작 줄 맨 앞에 적은 «기둥포함 사슬 8코» — 모든 단이 기둥포함 (뒤에 적은 «사슬 9코 (기둥 포함)» 은 기초 사슬 수 이야기라 아니다) */
+const START_STANDING_RE = new RegExp(`^\\s*${STANDING_WORD}`);
 
 /**
  * 단 앞에 기둥 사슬을 직접 적은 도안 — «기둥 사슬 3코, 한길긴뜨기 11코 (12코)» · «기둥 3코, …» · «사슬 3코(기둥), …»
@@ -173,6 +175,8 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
   const result: ParsedPattern = { start: { type: 'none', chains: 0 }, rounds: [], warnings: [] };
 
   let autoIdx = 0;
+  /** 시작 줄이 «기둥포함 …» — 단마다 적지 않아도 모든 단이 기둥포함 (문의 #293) */
+  let allStanding = false;
   /** 기둥 사슬을 직접 적었는데 1코로 세지 않는 단 — 적힌 사슬 수만큼 기둥을 그린다 */
   const ownTurning = new Map<object, number>();
   /** 세트 반복 «first~last단: a~b단 반복» — 앞에 적은 단을 차례로 본떠 넣는다 */
@@ -209,6 +213,7 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
     const sm = line.match(START_RE);
     if (sm) {
       result.start = parseStart(sm[2]);
+      allStanding = START_STANDING_RE.test(sm[2]);
       if (result.start.type === 'join' && ctx) resolveJoin(result, ctx, lineNo + 1);
       return;
     }
@@ -345,6 +350,9 @@ export function parsePattern(text: string, ctx?: ParseContext): ParsedPattern {
       result.warnings.push({ line: lineNo + 1, msg: '기호를 하나도 찾지 못했습니다.' });
       return;
     }
+
+    // 기둥을 직접 적은 단(«기둥 0코, …») · 기둥이 든 내 기호로 시작하는 단은 적힌 대로
+    if (allStanding && leadChains == null && !STITCHES[work[0].sym].standing) standing = true;
 
     let ownChains: number | null = null;
     if (leadChains != null) {
