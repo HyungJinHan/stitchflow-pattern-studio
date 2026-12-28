@@ -119,7 +119,10 @@ export async function createIssue(input: IssueInput): Promise<CreateIssueResult>
     headers: { ...(await githubHeaders()), 'Content-Type': 'application/json' },
     body: JSON.stringify({ title, body, labels: [label.name] }),
   });
-  if (!res.ok) throw new Error(`GitHub 이슈 등록 실패 (${res.status}): ${await res.text()}`);
+  if (!res.ok) {
+    console.error('GitHub 이슈 등록 실패', res.status, await res.text());
+    throw new Error(`GitHub 이슈 등록 실패 (${res.status})${failHint(res.status)}`);
+  }
   return { mode: 'created', issue: toSummary((await res.json()) as GhIssue) };
 }
 

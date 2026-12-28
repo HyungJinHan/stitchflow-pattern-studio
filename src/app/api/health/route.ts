@@ -17,6 +17,7 @@ export async function GET(req: Request) {
     await repo.ping();
     return NextResponse.json({ ok: true, storage: repo.kind, at: new Date().toISOString() });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: String(e) }, { status: 503 });
+    console.error(e);
+    return NextResponse.json({ ok: false }, { status: 503 });
   }
 }

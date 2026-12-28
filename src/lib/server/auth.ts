@@ -21,14 +21,14 @@ export async function checkPassword(username: string, password: string): Promise
   const users = getUserStore();
   const user = await users.findByUsername(username);
 
+  // 비밀번호를 맞춰 보기 전에 시도 횟수부터 올린다 — 나중에 올리면 한꺼번에 몰린 시도가 모두 «아직 안 잠김» 으로 통과한다
+  const lockedUntil = user && (await users.claimAttempt(user.id, LOCK_AFTER, LOCK_MS));
+
   // 아이디가 없어도 같은 시간이 걸리게 (아이디 존재 여부를 흘리지 않는다)
   const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
 
-  if (user?.lockedUntil && user.lockedUntil > Date.now()) {
-    return apiError(429, 'locked', { min: Math.ceil((user.lockedUntil - Date.now()) / 60000) });
-  }
+  if (lockedUntil) return apiError(429, 'locked', { min: Math.max(1, Math.ceil((lockedUntil - Date.now()) / 60000)) });
   if (!user || !ok) {
-    if (user) await users.recordFailure(user.id, LOCK_AFTER, LOCK_MS);
     await new Promise((r) => setTimeout(r, 400));
     return apiError(401, 'loginFail');
   }

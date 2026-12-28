@@ -24,7 +24,11 @@ export interface UserStore {
   /** 없으면 만들고, 있으면 비밀번호를 새로 발급한다 (변경 강제 · 잠금 해제) */
   upsertWithPassword(username: string, passwordHash: string): Promise<{ user: User; created: boolean }>;
   setPassword(id: string, passwordHash: string): Promise<User>;
-  recordFailure(id: string, lockAfter: number, lockMs: number): Promise<void>;
+  /**
+   * 로그인 시도 1번을 센다 (비밀번호를 맞춰 보기 전에). lockAfter 번째 시도에서 잠그고, 그 시도까지는 받아 준다.
+   * 이미 잠겼으면 세지 않고 풀리는 시각을 돌려준다. 맞으면 clearFailures 로 0 으로 되돌린다.
+   */
+  claimAttempt(id: string, lockAfter: number, lockMs: number): Promise<number | null>;
   clearFailures(id: string): Promise<void>;
 }
 
@@ -38,6 +42,13 @@ export function createUserStore(cfg: UserStoreConfig): UserStore {
   return cfg.supabaseUrl && cfg.supabaseServiceKey
     ? new SupabaseUserStore(cfg.supabaseUrl, cfg.supabaseServiceKey)
     : new FileUserStore(cfg.dataDir ?? path.join(process.cwd(), '.data'));
+}
+
+/** 시도를 1번 더 센 값 — 잠겨 있으면 null. 잠금이 풀렸으면 처음부터 다시 센다 */
+function nextAttempt(u: Pick<User, 'failedAttempts' | 'lockedUntil'>, lockAfter: number, lockMs: number, now = Date.now()) {
+  if (u.lockedUntil && u.lockedUntil > now) return null;
+  const failedAttempts = (u.lockedUntil ? 0 : u.failedAttempts) + 1;
+  return { failedAttempts, lockedUntil: failedAttempts >= lockAfter ? now + lockMs : null };
 }
 
 export function normalizeUsername(u: string): string {
@@ -124,18 +135,23 @@ class SupabaseUserStore implements UserStore {
     return user!;
   }
 
-  async recordFailure(id: string, lockAfter: number, lockMs: number) {
-    const u = await this.findById(id);
-    if (!u) return;
-    const failed = u.failedAttempts + 1;
-    const { error } = await this.db
-      .from('users')
-      .update({
-        failed_attempts: failed >= lockAfter ? 0 : failed,
-        locked_until: failed >= lockAfter ? new Date(Date.now() + lockMs).toISOString() : u.lockedUntil ? new Date(u.lockedUntil).toISOString() : null,
-      })
-      .eq('id', id);
-    if (error) throw error;
+  async claimAttempt(id: string, lockAfter: number, lockMs: number) {
+    // 읽은 횟수가 그대로일 때만 올린다 — 동시에 온 시도 중 하나만 성공하고 나머지는 다시 읽는다
+    for (let i = 0; i < 20; i++) {
+      const u = await this.findById(id);
+      if (!u) return null;
+      const next = nextAttempt(u, lockAfter, lockMs);
+      if (!next) return u.lockedUntil;
+      const { data, error } = await this.db
+        .from('users')
+        .update({ failed_attempts: next.failedAttempts, locked_until: next.lockedUntil && new Date(next.lockedUntil).toISOString() })
+        .eq('id', id)
+        .eq('failed_attempts', u.failedAttempts)
+        .select('id');
+      if (error) throw error;
+      if (data.length > 0) return null;
+    }
+    throw new Error('로그인 시도를 세지 못했습니다.');
   }
 
   async clearFailures(id: string) {
@@ -149,6 +165,8 @@ class SupabaseUserStore implements UserStore {
 class FileUserStore implements UserStore {
   readonly kind = 'file' as const;
   private file: string;
+  /** 고치기는 한 번에 하나씩 (동시에 읽고 쓰면 앞의 것이 사라진다) */
+  private last: Promise<unknown> = Promise.resolve();
 
   constructor(dir: string) {
     this.file = path.join(dir, 'users.json');
@@ -168,7 +186,13 @@ class FileUserStore implements UserStore {
     await fs.rename(`${this.file}.tmp`, this.file);
   }
 
-  private async mutate(id: string, fn: (u: User) => void): Promise<User> {
+  private mutate(id: string, fn: (u: User) => void): Promise<User> {
+    const run = this.last.then(() => this.change(id, fn));
+    this.last = run.catch(() => undefined);
+    return run;
+  }
+
+  private async change(id: string, fn: (u: User) => void): Promise<User> {
     const users = await this.load();
     const u = users.find((x) => x.id === id);
     if (!u) throw new Error('사용자를 찾을 수 없습니다.');
@@ -213,14 +237,14 @@ class FileUserStore implements UserStore {
     );
   }
 
-  async recordFailure(id: string, lockAfter: number, lockMs: number) {
+  async claimAttempt(id: string, lockAfter: number, lockMs: number) {
+    let locked: number | null = null;
     await this.mutate(id, (u) => {
-      u.failedAttempts += 1;
-      if (u.failedAttempts >= lockAfter) {
-        u.failedAttempts = 0;
-        u.lockedUntil = Date.now() + lockMs;
-      }
+      const next = nextAttempt(u, lockAfter, lockMs);
+      if (next) Object.assign(u, next);
+      else locked = u.lockedUntil;
     });
+    return locked;
   }
 
   async clearFailures(id: string) {
