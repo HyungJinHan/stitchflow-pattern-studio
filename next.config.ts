@@ -6,6 +6,14 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // 공방 주소의 /favicon.ico — 검색 로봇은 페이지에 적힌 아이콘과 따로 이 주소도 열어 본다
+  async rewrites() {
+    return {
+      beforeFiles: [{ source: '/favicon.ico', has: [{ type: 'host', value: '(www\\.)?monique\\.co\\.kr' }], destination: '/brand/monic.ico' }],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   headers: async () => [
     {
       source: '/:path*',
